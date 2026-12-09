@@ -5,7 +5,7 @@ import { LocalContentStore } from "~/backend/infra/local/local-content-store";
 /**
  * Composition Root: env からコンテンツリポジトリの設定を解決して {@link IContentStore} を生成する。
  *
- * どのコンテンツリポジトリを読むかは wrangler.jsonc の var `CONTENT_SOURCE` で環境ごとに決める
+ * どのコンテンツリポジトリを読むかは cloudflare.config.ts の変数 `CONTENT_SOURCE` で環境ごとに決める
  * (ADR 0034)。存在ベースのフォールバック (secret があれば有効) は採らず、値が無いか
  * 知らない値なら throw する (fail-loud)。
  *
@@ -16,7 +16,7 @@ import { LocalContentStore } from "~/backend/infra/local/local-content-store";
  *   var `LOCAL_CONTENT_URL` で指す。development だけが使う。
  */
 export function resolveContentStore(env: Env): IContentStore {
-  // wrangler が生成する型は、いま設定してある値のリテラルに固まるので文字列として比べる。
+  // cf が生成する型は、いま設定してある値のリテラルに固まるので文字列として比べる。
   const source: string = env.CONTENT_SOURCE;
   if (source === "artifacts") return resolveArtifacts(env);
   if (source === "local") return resolveLocal(env);
@@ -42,7 +42,7 @@ function resolveArtifacts(env: Env): IContentStore {
 }
 
 /**
- * secret と、環境によって置いたり置かなかったりする var は wrangler の型に現れないので、
+ * secret と、環境によって置いたり置かなかったりする変数は cf の生成する型に現れないので、
  * 名前で引いて空なら throw する (secure by default)。
  */
 function readSecret(env: Env, name: string): string {

@@ -48,7 +48,7 @@ export interface ArtifactsTreeEntry {
  * Cloudflare Artifacts のリポジトリをコンテンツリポジトリとして使う {@link IContentStore} 実装。
  *
  * 読むのは REST API だけ (ADR 0034)。Workers binding にはファイルの中身を読む口が無く、
- * ツリーを読む口も wrangler の型に無いため、経路を 1 つに揃えてある。
+ * ツリーを読む口も cf の生成する型に無いため、経路を 1 つに揃えてある。
  *
  * - listTree: `log?ref=<branch>&limit=1` で先頭コミットの tree ハッシュを取り、
  *   `tree/:hash` をディレクトリごとに辿って全ファイルを集める。ハッシュは git の

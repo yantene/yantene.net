@@ -12,12 +12,29 @@ preview デプロイがプレビュー URL を workers.dev 上に作るため、
 production は `workers_dev` を開かない。同じ内容が 2 つの URL で引けると、検索エンジンから
 見て重複コンテンツになるため。
 
-ビルド時に環境を切り替える。
+環境は Vite の mode で選ぶ。**mode の名前がそのまま環境の名前になる** (cf の流儀)。
 
 ```bash
-CLOUDFLARE_ENV=staging pnpm run build
-CLOUDFLARE_ENV=production pnpm run build
+pnpm exec vp build --mode staging
+pnpm exec vp build --mode production
 ```
+
+| コマンド                    | mode          |
+| --------------------------- | ------------- |
+| `pnpm dev`                  | `development` |
+| `--mode` を付けないビルド   | `production`  |
+| `cf d1 ...` などの API 操作 | 無し          |
+
+⚠️ **mode を付けないビルドは production の設定を掴む。** `pnpm run build` も、ビルド無しの
+`cf deploy` もそうなる。手元で development の設定をビルドしたいときは `--mode development`
+を付ける (`pnpm run preview` がそうしている)。知らない mode (`prod` など) は
+`cloudflare.config.ts` が落とす。
+
+⚠️ **`cf` は `--local` を付けない限りリモートに当たる。** wrangler とは既定が逆で、
+`cf d1 raw` も `cf d1 migrations apply` も、付け忘れると本物の DB を触る。手元に当てる
+ものは `package.json` の `db:dev:*` を通すこと。
+
+`pnpm dev` は Workers AI をリモートに繋ぐので、**`cf auth login` が済んでいないと立ち上がらない**。
 
 ## ステージング環境の BASIC 認証
 
@@ -25,21 +42,37 @@ CLOUDFLARE_ENV=production pnpm run build
 
 - ミドルウェア: `middleware/basic-auth.ts` (conditionalBasicAuth)
 - `BASIC_AUTH_USER` と `BASIC_AUTH_PASS` 環境変数が設定されている場合のみ有効化
-- Cloudflare の Secrets として設定する (`wrangler secret put` または Cloudflare ダッシュボード)
+- Cloudflare の Secrets として設定する (`cf workers secrets update` または Cloudflare ダッシュボード)
 - `app/backend/index.ts` で全ルートに適用
 - 認証方式を変更・追加する際にも、この BASIC 認証ミドルウェアを削除してはならない
 
 ## 環境を新しく作るときの手作業
 
-**デプロイだけでは動かない。** バインディング (D1 / R2 / KV) は `wrangler.jsonc` が持つが、
+**デプロイだけでは動かない。** バインディング (D1 / R2 / KV) は `cloudflare.config.ts` が持つが、
 実体・secret・R2 の中身はリポジトリの外にあるため、環境ごとに人が用意する必要がある。
 以下は production を例にした手順で、作り直すときも同じことが要る。
 
 ### 1. secret を設定する
 
 ```bash
-pnpm exec wrangler secret put REFRESH_SECRET --env production  # 同期エンドポイントの保護
+read -rs VALUE   # update は値を引数で受ける。履歴に残さないよう変数に読む
+pnpm exec cf workers secrets update REFRESH_SECRET --worker yantene-production \
+  --type secret_text --text "$VALUE"   # 同期エンドポイントの保護
 ```
+
+対象は `--worker` に Worker の名前で渡す (`yantene-staging` / `yantene-production`)。いま
+入っている名前は `cf workers secrets list --worker <名前>` で引ける。
+
+まとめて入れるなら `cf workers secrets bulk-edit --worker <名前> --file <JSON>` がある
+(`{"secrets": {"<名前>": {"type": "secret_text", "text": "<値>"}}}`)。値をファイルに置くことに
+なるので、入れたら消すこと。
+
+⚠️ **secret を書き込む 2 つのコマンドは `--dry-run` でしか確かめていない** (cf 1.0.0)。
+読むほう (`list`) と、デプロイで値が残ることは実物で確かめてある。
+
+⚠️ **使う secret は `cloudflare.config.ts` に `bindings.secret()` で宣言する。** 宣言の無い
+名前は、手元の `.dev.vars` に書いてあっても Worker に渡らない。デプロイ済みの値は、
+デプロイし直しても残る (staging で確かめた)。
 
 `REFRESH_SECRET` が無いと `POST /api/v1/refresh` を叩けず、**記事が 1 件も入らないまま
 公開される**。
@@ -48,13 +81,15 @@ pnpm exec wrangler secret put REFRESH_SECRET --env production  # 同期エンド
 ([ADR 0034](../../docs/adr/0034-artifacts-as-content-source-of-truth.md))。
 
 ```bash
-pnpm exec wrangler secret put ARTIFACTS_ACCOUNT_ID --env production
-pnpm exec wrangler secret put ARTIFACTS_API_TOKEN --env production
+pnpm exec cf workers secrets update ARTIFACTS_ACCOUNT_ID --worker yantene-production \
+  --type secret_text --text "$VALUE"
+pnpm exec cf workers secrets update ARTIFACTS_API_TOKEN --worker yantene-production \
+  --type secret_text --text "$VALUE"
 ```
 
 `ARTIFACTS_API_TOKEN` は**ダッシュボードの API Tokens で作る**。権限は
 **Account / Artifacts / Read** の 1 つだけにすること。書き込みの権限は要らないし、
-持たせると Worker が漏れたときにコンテンツリポジトリを消せる。wrangler の OAuth トークンを流用しないこと
+持たせると Worker が漏れたときにコンテンツリポジトリを消せる。cf の OAuth トークンを流用しないこと
 (スコープが広すぎる)。
 
 権限はアカウント単位なので、**1 本を全環境で使い回してよい**。読み取り専用で、読める中身は
@@ -68,30 +103,26 @@ preview デプロイは staging の Worker に**バージョンだけ上げて�
 
 手元 (development) には要らない。手元は作業ツリーを読む
 ([ADR 0047](../../docs/adr/0047-read-the-working-tree-in-development.md))。手元から Artifacts を
-読みたいときだけ、`CONTENT_SOURCE` を `artifacts` に替えて `.dev.vars` に 2 つを置く。
+読みたいときだけ、`cloudflare.config.ts` の `CONTENT_SOURCE` を `artifacts` に替え、secret 2 つの
+宣言に付いている「development 以外」の条件を外して、`.dev.vars` に値を置く。
 
 ### 1'. Artifacts のリポジトリを用意する
 
 `CONTENT_SOURCE` が `artifacts` を指す環境で要る。namespace と repo の名前は
-wrangler.jsonc の vars (`ARTIFACTS_NAMESPACE` / `ARTIFACTS_REPO`) が指している。
+`cloudflare.config.ts` の変数 (`ARTIFACTS_NAMESPACE` / `ARTIFACTS_REPO`) が指している。
 
-**namespace を作るコマンドは wrangler に無い** ので REST を叩く。トークンは
-Artifacts > Edit を持つ API トークン。
+namespace は 1 度だけ作る。
 
 ```bash
-export ACCOUNT_ID=<account-id> CF_TOKEN=<artifacts-edit-token>
-curl -sS -X POST \
-  "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/artifacts/namespaces" \
-  -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"namespace":"yantene"}'
+pnpm exec cf artifacts namespaces create --namespace yantene   # --dry-run でしか確かめていない
 ```
 
-repo とトークンは wrangler で足りる。**リポジトリは環境ごとに 1 つ**で、名前は D1 や R2 と
+**リポジトリは環境ごとに 1 つ**で、名前は D1 や R2 と
 同じ `yantene-<環境>` にする (push の購読が 1 リポジトリに 1 つしか張れないため。ADR 0035)。
 
 ```bash
-pnpm exec wrangler artifacts repos create yantene-production --namespace yantene --default-branch main
-pnpm exec wrangler artifacts repos issue-token yantene-production --namespace yantene \
+pnpm exec cf artifacts namespaces repos create yantene --name yantene-production --default-branch main
+pnpm exec cf artifacts namespaces tokens create yantene --repo yantene-production \
   --scope write --ttl 31536000   # TTL は秒。最長 1 年
 ```
 
@@ -121,40 +152,42 @@ printf 'protocol=https\nhost=%s.artifacts.cloudflare.net\npath=git/yantene/%s.gi
 入れたら `git ls-remote <remote>` が `-c http.extraHeader` 無しで通ることを、
 **環境ごとに**確かめる。片方だけ通るなら上書きしている。
 
-⚠️ **トークンは必ず期限が切れる (最長 1 年)。** 切れたら `issue-token` で取り直す。
+⚠️ **トークンは必ず期限が切れる (最長 1 年)。** 切れたら `tokens create` で取り直す。
 
 ### 1''. push で同期が走るようにする
 
 push を Queue に流し、Worker の `queue()` が受けて同期する (ADR 0035)。Queue は環境ごとに
-2 つ。名前は `wrangler.jsonc` の `queues.consumers` が指している。
+2 つ。名前は `cloudflare.config.ts` の `triggers.queue` が指している。
 
 ```bash
-pnpm exec wrangler queues create yantene-production-content-events
-pnpm exec wrangler queues create yantene-production-content-events-dlq
+pnpm exec cf queues create --queue-name yantene-production-content-events
+pnpm exec cf queues create --queue-name yantene-production-content-events-dlq
 ```
 
 `-dlq` のほうは、再試行を 3 回使い切ったメッセージの行き先。ここが無いと落ちた push が
 黙って消え、**push しても同期されていないことに誰も気づけない**。同じ Worker が受けて
 `error` で記録に残すだけで、同期はやり直さない (次の push が最新の姿に揃えるため)。
-気づく手立てはこの記録なので、見るのは Workers Logs か `wrangler tail`。
+気づく手立てはこの記録なので、見るのは Workers Logs か
+`cf observability tail --worker <名前>`。
 
-⚠️ **Queue は deploy より先に作ること。** 無いと `wrangler deploy` が consumer を
+⚠️ **Queue は deploy より先に作ること。** 無いと `cf deploy` が consumer を
 解決できずに失敗する。
 
-購読は **wrangler では張れない** (リポジトリを指す `source.namespace` / `source.repo_name` を
-渡すオプションが CLI に無い)。REST を直接叩く。`queue_id` は `wrangler queues list` で引く。
+購読は `cf queues subscriptions create` で張る。**リポジトリを指すフラグは無い** (`--source-type`
+の選択肢に `artifacts.repo` が無い) ので、`--body` に JSON をまるごと渡す。`queue_id` は
+`cf queues list` で引く。
 
 ```bash
-curl -sS -X POST \
-  "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/event_subscriptions/subscriptions" \
-  -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' \
-  -d '{
-    "name": "yantene-production-content-pushes",
-    "source": { "type": "artifacts.repo", "namespace": "yantene", "repo_name": "yantene-production" },
-    "events": ["pushed"],
-    "destination": { "type": "queues.queue", "queue_id": "<queue-id>" }
-  }'
+pnpm exec cf queues subscriptions create --body '{
+  "name": "yantene-production-content-pushes",
+  "source": { "type": "artifacts.repo", "namespace": "yantene", "repo_name": "yantene-production" },
+  "events": ["pushed"],
+  "destination": { "type": "queues.queue", "queue_id": "<queue-id>" }
+}'
 ```
+
+いま張ってある購読は `cf queues subscriptions list` で見られる。作るほうは `--dry-run` でしか
+確かめていない (送る中身が、以前 REST で通したものと同じになることまで)。
 
 **イベント名は `pushed`。** メッセージ本体の `type` は `cf.artifacts.repo.pushed` だが、
 購読を作るときに渡すのは接頭辞の無いほう。
@@ -170,9 +203,11 @@ Email Sending へ載せること。
 リンクは届かない。
 
 ```bash
-pnpm exec wrangler email sending list                 # いま有効なドメイン
-pnpm exec wrangler email sending enable mail.yantene.net
+pnpm exec cf email-sending subdomains list --zone yantene.net   # いま有効なドメイン
+pnpm exec cf email-sending subdomains create --zone yantene.net --name mail.yantene.net
 ```
+
+`list` と `dns get` は実物で確かめた。`create` と `delete` は `--dry-run` まで。
 
 **`mail.yantene.net` と apex (`yantene.net`) はどちらも有効にしてある。** 前者が
 マジックリンクの差出人、後者は Gmail から `contact@yantene.net` として出すため。
@@ -190,7 +225,7 @@ pnpm exec wrangler email sending enable mail.yantene.net
 **そのドメイン自身の SPF は触らない** (SPF は戻り先の `cf-bounce.` の下に入る)。
 
 **`_dmarc` が既にあるドメインでも上書きされない。** apex (`yantene.net`) を有効にした
-ときに実測した。`wrangler email sending dns get` は `_dmarc` に `v=DMARC1; p=reject;` を
+ときに実測した。`cf email-sending subdomains dns get <id>` は `_dmarc` に `v=DMARC1; p=reject;` を
 出してくるが、**あれは「Cloudflare が望む姿」であって DNS の中身ではない。** 既存の
 `p=quarantine;pct=25;rua=...` はそのまま残った。それでも、既存の `_dmarc` があるゾーンを
 有効にするときは前後で引いて確かめること。
@@ -198,7 +233,7 @@ pnpm exec wrangler email sending enable mail.yantene.net
 ⚠️ **反映には一呼吸ある。** MX と SPF は即入るが、DKIM (`cf-bounce._domainkey.<名前>`) は
 1 〜 2 分遅れる。入る前に送ると署名が検証できない。
 
-`disable` は入れた 4 種類をすべて畳む。**ただし消えるのも遅れる**ので、直後に引いて
+`cf email-sending subdomains delete <id>` は入れた 4 種類をすべて畳む。**ただし消えるのも遅れる**ので、直後に引いて
 残っているように見えても数分待つこと。
 
 **既に別の送信基盤が使っている名前でも構わない。** `mail.yantene.net` には Amazon SES の
@@ -221,7 +256,7 @@ dig +short TXT cf-bounce.<候補のサブドメイン>    # Cloudflare が置く
 届いたメールの envelope-from は `...@ap-northeast-1.amazonses.com` になっていた。
 **SES を畳むときに一緒に消せばよい。**
 
-差出人のアドレスは `wrangler.jsonc` の vars (`MAIL_FROM`) が持つ。有効にしたドメインの
+差出人のアドレスは `cloudflare.config.ts` の変数 (`MAIL_FROM`) が持つ。有効にしたドメインの
 **どのローカル部でも使える**が、**3 環境とも `no-reply@mail.yantene.net` で揃えてある**。
 環境ごとに分けても、どこから来たかは本文のリンクの host で分かる。分けると、読み手が
 一度でも見る字が環境の都合で変わることになる。
@@ -232,11 +267,11 @@ dig +short TXT cf-bounce.<候補のサブドメイン>    # Cloudflare が置く
 
 ### 2. KV namespace を作る
 
-読み手のセッション (ADR 0011) を置く先。作って、返ってきた id を `wrangler.jsonc` の
-該当環境の `kv_namespaces` に書く。
+読み手のセッション (ADR 0011) を置く先。作って、返ってきた id を `cloudflare.config.ts` の
+`RESOURCES` の該当環境 (`sessionsId`) に書く。
 
 ```bash
-pnpm exec wrangler kv namespace create yantene-production-sessions
+pnpm exec cf kv namespaces create --title yantene-production-sessions
 ```
 
 無いとデプロイが `SESSIONS` を解決できずに失敗する。
@@ -247,10 +282,10 @@ OG カードの描画は R2 上のフォント (`og/fonts/*.ttf`) を読む。re
 記事の本文とアセットだけなので、フォントは手で置く。
 
 ```bash
-pnpm exec wrangler r2 object get yantene-staging/og/fonts/noto-sans-jp-700-full.ttf \
-  --file font.ttf --remote
-pnpm exec wrangler r2 object put yantene-production/og/fonts/noto-sans-jp-700-full.ttf \
-  --file font.ttf --content-type font/ttf --remote
+pnpm exec cf r2 objects get og/fonts/noto-sans-jp-700-full.ttf \
+  --bucket-name yantene-staging > font.ttf   # 中身は標準出力に出る
+pnpm exec cf r2 objects put og/fonts/noto-sans-jp-700-full.ttf \
+  --bucket-name yantene-production --file font.ttf --content-type font/ttf
 ```
 
 無いと `/og/*` が 500 になる (`og.handler.ts` が fail-loud で throw する)。豆腐の画像を
@@ -320,13 +355,17 @@ production に乗る前に走る。** つまり次はリリースの瞬間に壊
 
 `migrations/` に破壊的な変更を含む PR は、この 2 段階のどちらなのかを PR に書くこと。
 
-## wrangler.jsonc の注意点
+## cloudflare.config.ts の注意点
 
-- カスタムドメインは `routes` + `custom_domain: true` で指定する
-- CI で `pnpm run wrangler:check` (`scripts/check-wrangler.sh`) により全環境を検証する。
-  各環境でビルドし、生成された `build/server/wrangler.json` に対して
-  `wrangler deploy --dry-run` を実行する。`wrangler.jsonc` の main を直接 dry-run すると
-  React Router の `virtual:react-router/server-build` を解決できず失敗するため
+- 環境ごとに違う値 (Worker の名前、D1 / KV の id、読むリポジトリ) は冒頭の `RESOURCES` に
+  まとめてある。ここに無いものは全環境で同じ
+- カスタムドメインは `domains` で指定する
+- D1 の操作は DB の**名前ではなく id** で指す (`cf d1 migrations apply <id>`)。id は
+  `RESOURCES` と `package.json` の `db:*`、`deploy-*.yml` の 3 か所に書いてある
+- CI で `pnpm run config:check` (`scripts/check-config.sh`) により全環境を検証する。
+  mode ごとにビルドし、成果物 (`.cloudflare/output`) に対して `cf deploy --prebuilt --dry-run`
+  を実行する。**デプロイは必ず「ビルド → `--prebuilt`」の 2 手に分ける。** どの環境に出るかは
+  ビルドした成果物が覚えているので、`cf deploy` の側には mode を渡さない
 
 ## ルール・設定の遵守
 

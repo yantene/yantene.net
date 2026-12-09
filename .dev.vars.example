@@ -6,8 +6,8 @@
 
 REFRESH_SECRET=
 
-# 手元から Cloudflare Artifacts を読みたいときだけ、wrangler.jsonc の CONTENT_SOURCE を
-# "artifacts" に替えて次の 2 つを埋める。読み先は vars が指している
+# 手元から Cloudflare Artifacts を読みたいときだけ、cloudflare.config.ts の CONTENT_SOURCE を
+# "artifacts" に替え、secret の宣言の「development 以外」の条件を外して次の 2 つを埋める。読み先は同じファイルの変数が指している
 # (namespace yantene / repo yantene-staging)。
 #
 # ARTIFACTS_API_TOKEN はダッシュボードの API Tokens で作る。権限は

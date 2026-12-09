@@ -14,7 +14,7 @@ const MAX_BODY = 500;
  * **ack しないと元の queue に戻せる先が無く、メッセージは期限まで滞留する。**
  * 滞留させても誰も見ないので、残すのは記録のほうにする。
  *
- * 気づく手立てはこの `error` の記録そのもの (Workers Logs / `wrangler tail` に出る)。
+ * 気づく手立てはこの `error` の記録そのもの (Workers Logs / `cf observability tail` に出る)。
  * 通知を飛ばすのはここではなく Cloudflare 側の alert で行う。
  */
 export function handleRefreshDeadLetter(batch: MessageBatch, env: Env): void {

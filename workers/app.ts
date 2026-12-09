@@ -25,7 +25,7 @@ const app = getApp(async (request, env, ctx, nonce) => {
   return requestHandler(request, context);
 });
 
-/** 再試行を使い切ったメッセージが回される queue の名前の末尾 (wrangler.jsonc の dead_letter_queue)。 */
+/** 再試行を使い切ったメッセージが回される queue の名前の末尾 (cloudflare.config.ts の deadLetterQueue)。 */
 const DEAD_LETTER_SUFFIX = "-dlq";
 
 export default {

@@ -54,9 +54,9 @@ on the same resource.`)。1 つのリポジトリの push を staging と produc
 
 - **購読するイベントの名前は `pushed`。** メッセージ本体の `type` は
   `cf.artifacts.repo.pushed` だが、購読を作るときに渡すのは接頭辞の無いほう
-- **`wrangler queues subscription create` では張れない。** リポジトリを指す
-  `source.namespace` / `source.repo_name` が必須なのに、それを渡すオプションが CLI に無い
-  (4.130 時点)。`POST /accounts/:id/event_subscriptions/subscriptions` を直接叩く
+- **購読は `cf queues subscriptions create --body` で張る。** リポジトリを指す
+  `source.namespace` / `source.repo_name` が必須なのに、それを渡すフラグが無い
+  (cf 1.0.0 時点) ので、JSON をまるごと渡す
 
 ### 同時に走らせない (競合)
 

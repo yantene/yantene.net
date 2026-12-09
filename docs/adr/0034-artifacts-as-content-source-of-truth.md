@@ -75,7 +75,7 @@ binding からも読める。これでコンテンツも Cloudflare に閉じら
   なので、コンテンツリポジトリを移しても D1 の contentHash は一致し、全記事の再処理は走らない
 - **認証は Cloudflare API トークン。** 権限は Artifacts > Read だけに絞り、secret
   (`ARTIFACTS_API_TOKEN`) で与える。アカウント ID も secret (`ARTIFACTS_ACCOUNT_ID`)。
-  namespace / repo / branch は wrangler の vars。**未設定なら静かに劣化させず throw する**
+  namespace / repo / branch は `cloudflare.config.ts` の変数。**未設定なら静かに劣化させず throw する**
 - **どのコンテンツリポジトリを読むかは var `CONTENT_SOURCE` で環境ごとに決める。** いま読める先は
   `artifacts` だけだが、実装を差し替える口として分岐を残す。値が無いか知らない値なら
   throw する。secret の有無で黙って切り替えることはしない
