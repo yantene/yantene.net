@@ -41,12 +41,12 @@ function resolveArtifacts(env: Env): IContentStore {
   });
 }
 
-/**
- * 環境によって置いたり置かなかったりする secret と変数は、型の上では無いこともある値に
- * なる。名前で引いて、空なら throw する (secure by default)。
- */
-function readSecret(env: Env, name: string): string {
-  const value = (env as unknown as Record<string, unknown>)[name];
+/** 環境によって置いたり置かなかったりする secret と変数。型の上では無いこともある値になる。 */
+type OptionalSetting = "LOCAL_CONTENT_URL" | "ARTIFACTS_ACCOUNT_ID" | "ARTIFACTS_API_TOKEN";
+
+/** 名前で引いて、空なら throw する (secure by default)。 */
+function readSecret(env: Env, name: OptionalSetting): string {
+  const value: unknown = env[name];
   if (typeof value !== "string" || value.length === 0) {
     throw new Error(`${name} is required to read content from ${env.CONTENT_SOURCE}.`);
   }

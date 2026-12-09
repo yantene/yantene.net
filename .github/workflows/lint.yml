@@ -6,6 +6,10 @@ on:
     branches:
       - main
 
+# cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
+env:
+  CF_SEND_TELEMETRY: "false"
+
 jobs:
   code-quality:
     runs-on: ubuntu-latest

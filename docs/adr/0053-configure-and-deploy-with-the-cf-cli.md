@@ -38,8 +38,10 @@ wrangler に残す道もある)、そして mode をどう名付けるか。Vite
 - **知らない mode は落とす** (`prod` と打ったらビルドが止まる)。黙ってどれかの環境に倒さない
 - **mode が無いときは development に倒す。** `cf d1 ...` のような API 操作は mode を渡さずに
   設定ファイルを評価する。ここも落とすと D1 の操作が全部できなくなる
-- **デプロイは「ビルド → `cf deploy --prebuilt`」の 2 手に分ける。** どの環境に出るかは
-  ビルドした成果物が覚えているので、デプロイの側には mode を渡さない
+- **デプロイは「`vp build --mode <環境>` → `cf deploy --prebuilt`」の 2 手に分ける。** どの環境に
+  出るかはビルドした成果物が覚えているので、デプロイの側には mode を渡さない。ビルドまで
+  `cf` に任せる 1 手 (`cf deploy --mode <環境>`) は使えない。`cf` はこのプロジェクトを
+  React Router と見て `react-router build` を呼び、これが `--mode` を受けないため
 - 環境ごとに違う名前と id (Worker の名前、D1 / KV の id、読むリポジトリ) は `RESOURCES` の
   1 か所に置く
 - 使う secret は `bindings.secret()` で宣言する。値はリポジトリに置かない

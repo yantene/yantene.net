@@ -370,6 +370,10 @@ production に乗る前に走る。** つまり次はリリースの瞬間に壊
   mode ごとにビルドし、成果物 (`.cloudflare/output`) に対して `cf deploy --prebuilt --dry-run`
   を実行する。**デプロイは必ず「ビルド → `--prebuilt`」の 2 手に分ける。** どの環境に出るかは
   ビルドした成果物が覚えているので、`cf deploy` の側には mode を渡さない
+- ⚠️ **ビルドは `vp build --mode <環境>` で、`cf build --mode` / `cf deploy --mode` は使えない。**
+  `cf` は React Router を見つけると `react-router build` を呼び、これが `--mode` を受けない
+  (`The detected command react-router build does not currently support --mode` で止まる)。
+  mode を付けない `cf build` は通るが、production の設定しか作れない
 
 ## ルール・設定の遵守
 

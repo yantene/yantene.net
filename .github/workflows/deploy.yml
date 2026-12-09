@@ -17,6 +17,10 @@ on:
       CLOUDFLARE_ACCOUNT_ID:
         required: true
 
+# cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
+env:
+  CF_SEND_TELEMETRY: "false"
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
