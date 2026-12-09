@@ -13,8 +13,8 @@
 # - 画面から起動する (workflow_dispatch): ブランチ名を preview/ に変えたくないときや、
 #   alias を別に付けたいとき。**既定ブランチにこのファイルが無いと口が出ない**
 #
-# **staging.yantene.net が出すものは動かない。** 打つのは versions upload だけで、
-# 配信を切り替える versions deploy は打たない。
+# **staging.yantene.net が出すものは動かない。** 打つのは cf workers versions create だけで、
+# 配信は切り替えない。
 name: Preview
 
 on:
@@ -43,7 +43,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # alias は URL のホスト名の一部になる。wrangler 側でも弾かれるが、弾かれ方が
+      # alias は URL のホスト名の一部になる。cf 側でも弾かれるが、弾かれ方が
       # 分かりにくいので、読める形で先に止める。
       #
       # push から来たときはブランチ名の preview/ から後ろを使う。スラッシュを含む名前
@@ -72,30 +72,40 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build
-        run: CLOUDFLARE_ENV=staging pnpm run build
+        run: pnpm exec vp build --mode staging
 
       # migration は当てない。当てる先は staging の共有 DB で、確認のために上げた版の
       # 都合でスキーマを動かすと staging.yantene.net を見ている側に影響する。
       # migration を含むブランチは今までどおり PR の deploy-preview.yml に任せること。
+      # cf の出力をそのまま後段へ渡す。pipefail で cf の失敗をジョブの失敗にする。
       - name: Upload preview version
         id: preview
-        uses: cloudflare/wrangler-action@da0e0dfe58b7a431659754fdf3f186c529afbe65 # v3.14.1
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: versions upload --env staging --preview-alias ${{ steps.alias.outputs.value }}
+        shell: bash
+        run: |
+          set -o pipefail
+          pnpm exec cf workers versions create --prebuilt --preview-alias "$ALIAS" 2>&1 | tee cf-output.txt
+          {
+            echo "command-output<<CF_OUTPUT_EOF"
+            cat cf-output.txt
+            echo "CF_OUTPUT_EOF"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          ALIAS: ${{ steps.alias.outputs.value }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # 起動した本人がログを開かずに URL を読めるように、ジョブの要約に出す。
       # PR が無いのでコメントの貼り先が無い。
       - name: Summarize
         if: always()
         env:
-          WRANGLER_OUTPUT: ${{ steps.preview.outputs.command-output }}
+          CF_OUTPUT: ${{ steps.preview.outputs.command-output }}
           ALIAS: ${{ steps.alias.outputs.value }}
         run: |
-          URL=$(printf '%s' "$WRANGLER_OUTPUT" \
-            | grep -oE 'Version Preview Alias URL:[[:space:]]+https://[^[:space:]]+' \
-            | grep -oE 'https://.*' | head -1)
+          # cf workers versions create は "Version Preview Alias URL: https://<alias>-..." を出す
+          # (cf 1.0.0 で確かめた)。
+          URL=$(printf '%s' "$CF_OUTPUT" \
+            | sed -nE 's/.*Version Preview Alias URL:[[:space:]]*(https:[^[:space:]]+).*/\1/p' | head -1)
           {
             echo "## Preview"
             echo
@@ -107,10 +117,10 @@ jobs:
               echo "- URL: 取れなかった (下のログを見ること)"
             fi
             echo
-            echo "<details><summary>Wrangler Output</summary>"
+            echo "<details><summary>cf Output</summary>"
             echo
             echo '```'
-            printf '%s\n' "$WRANGLER_OUTPUT"
+            printf '%s\n' "$CF_OUTPUT"
             echo '```'
             echo
             echo "</details>"

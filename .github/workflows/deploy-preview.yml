@@ -25,22 +25,30 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build
-        run: CLOUDFLARE_ENV=staging pnpm run build
+        run: pnpm exec vp build --mode staging
 
       - name: Migrate D1 (Staging)
-        uses: cloudflare/wrangler-action@da0e0dfe58b7a431659754fdf3f186c529afbe65 # v3.14.1
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: d1 migrations apply yantene-staging --env staging --remote
+        run: pnpm exec cf d1 migrations apply a49de19e-eb9c-48f6-bbb4-67e7839e1b49
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      # cf の出力をそのまま後段へ渡す。pipefail で cf の失敗をジョブの失敗にする。
       - name: Upload preview version
         id: preview
-        uses: cloudflare/wrangler-action@da0e0dfe58b7a431659754fdf3f186c529afbe65 # v3.14.1
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: versions upload --env staging --preview-alias pr-${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -o pipefail
+          pnpm exec cf workers versions create --prebuilt --preview-alias "$ALIAS" 2>&1 | tee cf-output.txt
+          {
+            echo "command-output<<CF_OUTPUT_EOF"
+            cat cf-output.txt
+            echo "CF_OUTPUT_EOF"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          ALIAS: pr-${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # このジョブが答えるべき問いは「staging へデプロイできたか」であって
       # 「GitHub のコメント API が生きているか」ではない。GitHub の一時的な不調で
@@ -53,15 +61,20 @@ jobs:
       - name: Comment on PR
         uses: actions/github-script@v8
         env:
-          WRANGLER_OUTPUT: ${{ steps.preview.outputs.command-output }}
+          CF_OUTPUT: ${{ steps.preview.outputs.command-output }}
         with:
           script: |
-            const output = process.env.WRANGLER_OUTPUT ?? '';
-            const versionIdMatch = output.match(/Version ID:\s+([a-fA-F0-9-]+)/);
-            const versionId = versionIdMatch ? versionIdMatch[1] : 'unknown';
-            const aliasUrlMatch = output.match(/Version Preview Alias URL:\s+(https:\/\/\S+)/);
-            const versionUrlMatch = output.match(/Version Preview URL:\s+(https:\/\/\S+)/);
-            const previewUrl = aliasUrlMatch?.[1] ?? versionUrlMatch?.[1] ?? null;
+            // cf workers versions create は次の 3 行を出す (cf 1.0.0 で確かめた)。
+            //   Worker Version ID: <uuid>
+            //   Version Preview URL: https://<id の頭 8 桁>-<worker>.<subdomain>.workers.dev
+            //   Version Preview Alias URL: https://<alias>-<worker>.<subdomain>.workers.dev
+            // 見出しで拾う。PR に貼るのは alias のほう (push のたびに変わらない)。
+            const output = process.env.CF_OUTPUT ?? '';
+            const versionId = output.match(/Worker Version ID:\s*([a-f0-9-]{36})/)?.[1] ?? 'unknown';
+            const previewUrl =
+              output.match(/Version Preview Alias URL:\s*(https:\/\/\S+)/)?.[1] ??
+              output.match(/Version Preview URL:\s*(https:\/\/\S+)/)?.[1] ??
+              null;
 
             const extractionFailed = versionId === 'unknown' || !previewUrl;
 
@@ -72,7 +85,7 @@ jobs:
               previewUrl ? `**Preview URL:** ${previewUrl}` : null,
               `**Version ID:** \`${versionId}\``,
               '',
-              '<details><summary>Wrangler Output</summary>',
+              '<details><summary>cf Output</summary>',
               '',
               '```',
               output,
