@@ -75,8 +75,7 @@ function skippedTypes(messages: MessageBatch["messages"]): readonly string[] {
 export async function handleRefreshQueue(batch: MessageBatch, env: Env): Promise<void> {
   const logger = new ConsoleLogger({ component: "refresh-queue" });
 
-  // cf が生成する型は、いま設定してある値のリテラルに固まる。切り替えの前後で
-  // 型エラーにならないよう、ここでは文字列として比べる (resolve-content-store と同じ)。
+  // 設定から導かれる型はただの文字列なので、文字列として比べる (resolve-content-store と同じ)。
   const contentSource: string = env.CONTENT_SOURCE;
   if (contentSource !== "artifacts") {
     logger.info("コンテンツリポジトリが Artifacts ではないので push イベントを読み飛ばす", {

@@ -13,7 +13,7 @@ import { bindings, defineConfig, triggers } from "cf/config";
  * ⚠️ **mode を付けないビルドは production の設定になる。** 手元で development の設定を
  * ビルドしたいときは `--mode development` を付ける (`pnpm run preview` がそうしている)。
  *
- * API コマンドは accountId を読むためだけにこのファイルを評価する。mode が無いので
+ * API コマンドも、mode を渡さずにこのファイルを評価する。mode が無いので
  * development に倒す。知らない mode は、黙ってどれかに倒さずに落とす (fail-loud)。
  */
 type Environment = "development" | "staging" | "production";
@@ -36,7 +36,10 @@ function environmentOf(mode: string | undefined): Environment {
   }
 }
 
-/** 環境ごとに違う値。ここに無いものは全環境で同じ。 */
+/**
+ * 環境ごとに違う名前と id。ある環境にしか置かないもの (ドメイン、queue、secret の一部) は
+ * 下の設定の中で環境を見て分けている。
+ */
 const RESOURCES = {
   development: {
     workerName: "yantene",
@@ -117,8 +120,9 @@ export default defineConfig((ctx) => {
       // staging は workers.dev も残す。PR ごとの preview が URL を workers.dev 上に作るため。
       // production は開かない。同じ内容が 2 つの URL で引けると、検索エンジンから見て
       // 重複コンテンツになるため。
-      ...(environment === "staging" && { workersDev: true }),
-      ...(environment === "production" && { workersDev: false }),
+      // バージョンごとの URL (previewUrls) も同じ線引きで、黙って既定に任せない。
+      ...(environment === "staging" && { workersDev: true, previewUrls: true }),
+      ...(environment === "production" && { workersDev: false, previewUrls: false }),
       // staging は BASIC 認証があるので、公開ドメインに出しても中身は見えない。
       ...(environment === "staging" && { domains: ["staging.yantene.net"] }),
       ...(environment === "production" && { domains: ["yantene.net"] }),
@@ -172,7 +176,7 @@ export default defineConfig((ctx) => {
         // Email Sending: マジックリンク (ADR 0039) とリアクションの通知 (#593) の配信。
         // 送信元のドメインは先に Email Sending を有効にしておくこと。
         EMAIL: bindings.sendEmail({}),
-        // Workers AI: 記事のベクトル (関連ノートの並び)。モデルは infra 側が持つ。
+        // Workers AI: 記事のベクトル (関連記事の並び)。モデルは infra 側が持つ。
         AI: bindings.ai({}),
         // Rate Limiting: ログインの依頼の連打を止める (ADR 0039)。**窓は 10 秒か 60 秒しか
         // 選べない**ので、担えるのは瞬間的な連打まで。受信箱を埋めさせない側の上限は

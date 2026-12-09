@@ -56,7 +56,7 @@ app/
 │   ├── services/           # アプリケーションサービス (ユースケース)
 │   ├── handlers/           # HTTP ハンドラ (Composition Root): articles/ / feed / og / seo
 │   ├── middleware/         # BASIC 認証
-│   └── index.ts            # Hono アプリ (Hono アプリを組み立てて返す)
+│   └── index.ts            # getApp(): Hono アプリを組み立てて返す
 ├── frontend/               # React Router v7 アプリケーション
 │   ├── routes/             # ページルート (loader / meta / component を同居)
 │   ├── routes.ts           # ルート定義

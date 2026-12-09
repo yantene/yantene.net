@@ -9,7 +9,7 @@
 staging は workers.dev (`yantene-staging.yantene.workers.dev`) からも引ける。PR ごとの
 preview デプロイがプレビュー URL を workers.dev 上に作るため、両方を有効にしている。
 
-production は `workers_dev` を開かない。同じ内容が 2 つの URL で引けると、検索エンジンから
+production は workers.dev を開かない (`workersDev: false`)。同じ内容が 2 つの URL で引けると、検索エンジンから
 見て重複コンテンツになるため。
 
 環境は Vite の mode で選ぶ。**mode の名前がそのまま環境の名前になる** (cf の流儀)。
@@ -81,8 +81,10 @@ pnpm exec cf workers secrets update REFRESH_SECRET --worker yantene-production \
 ([ADR 0034](../../docs/adr/0034-artifacts-as-content-source-of-truth.md))。
 
 ```bash
+read -rs VALUE
 pnpm exec cf workers secrets update ARTIFACTS_ACCOUNT_ID --worker yantene-production \
   --type secret_text --text "$VALUE"
+read -rs VALUE   # 値ごとに読み直す
 pnpm exec cf workers secrets update ARTIFACTS_API_TOKEN --worker yantene-production \
   --type secret_text --text "$VALUE"
 ```
@@ -357,11 +359,13 @@ production に乗る前に走る。** つまり次はリリースの瞬間に壊
 
 ## cloudflare.config.ts の注意点
 
-- 環境ごとに違う値 (Worker の名前、D1 / KV の id、読むリポジトリ) は冒頭の `RESOURCES` に
-  まとめてある。ここに無いものは全環境で同じ
+- 環境ごとに違う名前と id (Worker の名前、D1 / KV の id、読むリポジトリ) は冒頭の `RESOURCES` に
+  まとめてある。ある環境にしか置かないもの (ドメイン、queue の consumer、secret の一部) は
+  設定の中で環境を見て分けている
 - カスタムドメインは `domains` で指定する
 - D1 の操作は DB の**名前ではなく id** で指す (`cf d1 migrations apply <id>`)。id は
-  `RESOURCES` と `package.json` の `db:*`、`deploy-*.yml` の 3 か所に書いてある
+  `RESOURCES`、`package.json` の `db:*`、`deploy-*.yml`、それに product.md の手順
+  (production の id) に書いてある。**DB を作り直したら 4 か所とも直す**
 - CI で `pnpm run config:check` (`scripts/check-config.sh`) により全環境を検証する。
   mode ごとにビルドし、成果物 (`.cloudflare/output`) に対して `cf deploy --prebuilt --dry-run`
   を実行する。**デプロイは必ず「ビルド → `--prebuilt`」の 2 手に分ける。** どの環境に出るかは

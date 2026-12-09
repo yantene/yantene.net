@@ -11,7 +11,9 @@ import { resolveLocaleOrDefault } from "~/lib/i18n/resolve-locale";
 
 const requestHandler = createRequestHandler(
   async () => import("virtual:react-router/server-build"),
-  import.meta.env.MODE,
+  // Vite の mode は環境の名前 (development / staging / production) なので、そのまま渡さない。
+  // `--mode development` でビルドした preview まで React Router の開発モードで動いてしまう。
+  import.meta.env.DEV ? "development" : "production",
 );
 
 const app = getApp(async (request, env, ctx, nonce) => {

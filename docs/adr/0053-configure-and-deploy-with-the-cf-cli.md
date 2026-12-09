@@ -18,7 +18,7 @@ wrangler に残す道もある)、そして mode をどう名付けるか。Vite
 ## 検討した選択肢
 
 - **案 A: デプロイだけ `cf` に移し、手作業 (secret / queue / Artifacts / メール) は wrangler に残す**
-  - Pros: 手順書をほとんど直さずに済む
+  - Pros: 手作業の手順が、実物で確かめ終えた wrangler のコマンドのままで済む
   - Cons: 道具が 2 つ残る。D1 の既定が逆 (`cf` は `--local` を付けないとリモート、wrangler は
     `--remote` を付けないと手元) なので、手が覚えた既定のまま別の道具を打つ事故が起きる
 - **案 B: 全部 `cf` に寄せ、production の mode だけ `prod` と名付ける**
@@ -31,7 +31,7 @@ wrangler に残す道もある)、そして mode をどう名付けるか。Vite
 
 ## 決定
 
-**案 C。** wrangler は依存からも手順書からも外す。
+**案 C。** 設定・ビルド・デプロイ・環境づくりの手作業を、すべて `cf` で行う。
 
 - 環境は `development` / `staging` / `production` の 3 つで、**mode の名前がそのまま環境の名前**。
   `cloudflare.config.ts` は mode を受けて 1 つの設定を返す
@@ -40,7 +40,8 @@ wrangler に残す道もある)、そして mode をどう名付けるか。Vite
   設定ファイルを評価する。ここも落とすと D1 の操作が全部できなくなる
 - **デプロイは「ビルド → `cf deploy --prebuilt`」の 2 手に分ける。** どの環境に出るかは
   ビルドした成果物が覚えているので、デプロイの側には mode を渡さない
-- 環境ごとに違う値 (Worker の名前、D1 / KV の id、読むリポジトリ) は `RESOURCES` の 1 か所に置く
+- 環境ごとに違う名前と id (Worker の名前、D1 / KV の id、読むリポジトリ) は `RESOURCES` の
+  1 か所に置く
 - 使う secret は `bindings.secret()` で宣言する。値はリポジトリに置かない
 
 案 C の Cons (mode の付け忘れ) は受け入れる。CI は必ず `--mode` を明示し、手元から本番に出すには
@@ -49,15 +50,14 @@ wrangler に残す道もある)、そして mode をどう名付けるか。Vite
 
 ## 帰結 / Consequences
 
-- 良い面: 道具が 1 つになる。namespace の作成と push の購読にも `cf` の口がある
-  (curl で REST を組み立てなくてよい)
+- 良い面: 道具が 1 つになる。Artifacts の namespace の作成と push の購読も `cf` で行える
 - 悪い面・トレードオフ:
   - ⚠️ **mode を付けない `vp build` / `cf deploy` は production の設定を掴む。** 手元で
     development の設定をビルドするときは `--mode development` を付ける (`pnpm run preview`)
   - ⚠️ **`cf` は `--local` を付けない限りリモートに当たる。** 手元の DB に当てる操作は
     `package.json` の `db:dev:*` を通す
   - D1 は名前ではなく id で指す。id が `cloudflare.config.ts`・`package.json`・デプロイの
-    ワークフローの 3 か所に出る
+    ワークフロー・手順書 (product.md) に出る
   - secret を 1 つ入れる `cf workers secrets update` は値を引数で受ける (標準入力から読む口が
     無い)。シェルの履歴に残さないよう、変数に読んでから渡す
   - `pnpm dev` は Workers AI をリモートに繋ぐので、`cf auth login` が済んでいないと立ち上がらない

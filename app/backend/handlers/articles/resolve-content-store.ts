@@ -16,7 +16,7 @@ import { LocalContentStore } from "~/backend/infra/local/local-content-store";
  *   var `LOCAL_CONTENT_URL` で指す。development だけが使う。
  */
 export function resolveContentStore(env: Env): IContentStore {
-  // cf が生成する型は、いま設定してある値のリテラルに固まるので文字列として比べる。
+  // 設定から導かれる型はただの文字列なので、知らない値はここで落とす。
   const source: string = env.CONTENT_SOURCE;
   if (source === "artifacts") return resolveArtifacts(env);
   if (source === "local") return resolveLocal(env);
@@ -42,8 +42,8 @@ function resolveArtifacts(env: Env): IContentStore {
 }
 
 /**
- * secret と、環境によって置いたり置かなかったりする変数は cf の生成する型に現れないので、
- * 名前で引いて空なら throw する (secure by default)。
+ * 環境によって置いたり置かなかったりする secret と変数は、型の上では無いこともある値に
+ * なる。名前で引いて、空なら throw する (secure by default)。
  */
 function readSecret(env: Env, name: string): string {
   const value = (env as unknown as Record<string, unknown>)[name];

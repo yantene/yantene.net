@@ -10,7 +10,7 @@ PWA としてインストールできるようにしたい ([#123](https://githu
 Chrome がインストール可能と判断するには manifest だけでは足りず、fetch を扱う Service
 Worker が要る。あわせて、一度読んだページは電波の無い場所でも開けるようにしたい。
 
-このサイトは React Router の SSR 構成で、ビルドが `build/client` と `build/server` に
+このサイトは React Router の SSR 構成で、ビルドがクライアントとサーバーに
 分かれる ([0006](0006-react-router-framework-mode.md))。プラグインに precache manifest を
 生成させるなら、どの出力を拾うかを設定で調整し続けることになる。
 
