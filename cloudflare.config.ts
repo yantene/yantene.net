@@ -50,6 +50,7 @@ const RESOURCES = {
     rateLimitNamespace: "1001",
     // 手元から production のリポジトリを読まないよう staging 側を指す。
     artifactsRepo: "yantene-staging",
+    basicAuth: false,
   },
   staging: {
     workerName: "yantene-staging",
@@ -59,6 +60,8 @@ const RESOURCES = {
     // 環境ごとに別のリポジトリを読む。push の購読は 1 リポジトリに 1 つしか
     // 張れないので、同じリポジトリを両環境から自動同期できない。
     artifactsRepo: "yantene-staging",
+    // ⚠️ **外さないこと。** 公開ドメインに出しているので、外すと公開前の姿が読める。
+    basicAuth: true,
   },
   production: {
     workerName: "yantene-production",
@@ -66,6 +69,7 @@ const RESOURCES = {
     sessionsId: "4710c1549b9c40ba97e0c05131caff53",
     rateLimitNamespace: "1003",
     artifactsRepo: "yantene-production",
+    basicAuth: false,
   },
 } as const satisfies Record<Environment, unknown>;
 
@@ -134,9 +138,11 @@ export default defineConfig((ctx) => {
         //
         // 同期エンドポイント (POST /api/v1/refresh) の保護。
         REFRESH_SECRET: bindings.secret(),
-        // staging の BASIC 認証。**外さないこと** (アプリの認証とは独立した層)。
-        BASIC_AUTH_USER: environment === "staging" && bindings.secret(),
-        BASIC_AUTH_PASS: environment === "staging" && bindings.secret(),
+        // BASIC 認証 (アプリの認証とは独立した層)。かける環境は上の RESOURCES の basicAuth が
+        // 決める。かけると決めた環境に資格情報が無ければ、素通しにせず落とす。
+        BASIC_AUTH: bindings.text(resources.basicAuth ? "required" : "off"),
+        BASIC_AUTH_USER: resources.basicAuth && bindings.secret(),
+        BASIC_AUTH_PASS: resources.basicAuth && bindings.secret(),
         // コンテンツリポジトリ (Cloudflare Artifacts) の読み取り (ADR 0034)。手元は作業ツリーを
         // 読むので要らない。手元から Artifacts を読みたいときは、この条件を外して .dev.vars に置く。
         ARTIFACTS_ACCOUNT_ID: environment !== "development" && bindings.secret(),

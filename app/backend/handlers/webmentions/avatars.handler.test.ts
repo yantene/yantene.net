@@ -7,7 +7,7 @@ import { createTestR2 } from "~/backend/infra/r2/test-helper";
 const id = "ab".repeat(16);
 
 function envWith(bucket: R2Bucket): Env {
-  return { R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", R2: bucket } as unknown as Env;
 }
 
 async function seed(bucket: R2Bucket, bytes: Uint8Array): Promise<void> {

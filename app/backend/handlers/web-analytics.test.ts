@@ -11,7 +11,7 @@ import { WEB_ANALYTICS_BEACON_SRC, WEB_ANALYTICS_SITE_TOKEN } from "~/lib/consta
  */
 describe("resolveWebAnalyticsBeacon", () => {
   function env(appEnv: string): Env {
-    return { APP_ENV: appEnv } as unknown as Env;
+    return { BASIC_AUTH: "off", APP_ENV: appEnv } as unknown as Env;
   }
 
   it("does not measure in development", () => {

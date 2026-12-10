@@ -32,7 +32,7 @@ const BODY: Root = {
 };
 
 function envWith(d1: D1Database, bucket: R2Bucket): Env {
-  return { D1: d1, R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1, R2: bucket } as unknown as Env;
 }
 
 async function seedWork(

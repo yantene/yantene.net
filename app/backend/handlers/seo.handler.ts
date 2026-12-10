@@ -1,4 +1,5 @@
 // XML/MIME 文字列を秘匿情報と誤検知するため無効化 (秘密は含まない)。
+import { isBehindBasicAuth } from "~/backend/basic-auth-policy";
 import { Hono } from "hono";
 import { articlePath } from "~/backend/domain/article";
 import { workPath } from "~/backend/domain/work";
@@ -80,9 +81,8 @@ ${[...staticUrls, ...articleUrls, ...workUrls].join("\n")}
 
   router.get("/robots.txt", (c) => {
     const origin = new URL(c.req.url).origin;
-    // staging は BASIC 認証が有効 = 非公開環境。存在ベースで確実にクロールを止める
-    // (fail-loud / secure by default)。production は BASIC 認証を持たない。
-    const isPrivate = Boolean(c.env.BASIC_AUTH_USER);
+    // BASIC 認証の内側 = 非公開環境。クロールを止める (secure by default)。
+    const isPrivate = isBehindBasicAuth(c.env);
     const body = isPrivate
       ? "User-agent: *\nDisallow: /\n"
       : // ログインの入口はクロールさせない。中身ではないので検索結果に出す意味が無い。

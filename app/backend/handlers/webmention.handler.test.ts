@@ -52,7 +52,7 @@ async function setup(): Promise<Harness> {
 
   const pending: Promise<unknown>[] = [];
   return {
-    env: { D1: d1, APP_ENV: "test" } as unknown as Env,
+    env: { BASIC_AUTH: "off", D1: d1, APP_ENV: "test" } as unknown as Env,
     articleId: article.id,
     settle: async () => {
       await Promise.all(pending);

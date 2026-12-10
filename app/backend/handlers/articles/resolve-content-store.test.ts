@@ -10,7 +10,7 @@ const VARS = {
 };
 
 function env(overrides: Record<string, unknown>): Env {
-  return { ...VARS, ...overrides } as unknown as Env;
+  return { BASIC_AUTH: "off", ...VARS, ...overrides } as unknown as Env;
 }
 
 describe("resolveContentStore", () => {
