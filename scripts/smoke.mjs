@@ -165,7 +165,10 @@ for (const { label, path, headers, expectContentType, expectBodyIncludes } of pa
     status = res.status;
     contentType = res.headers.get("content-type") ?? "";
     // 本文を見るのは求められたときだけ。全件読むと OG 画像まで丸ごと落としてしまう。
-    if (expectBodyIncludes !== undefined) body = await res.text();
+    // 読まない本文は捨てる。放っておくと接続が開いたままになり、全部確かめ終えたあとも
+    // プロセスが数分居座る (CI で 6 分半待たされた)。
+    if (expectBodyIncludes === undefined) await res.body?.cancel();
+    else body = await res.text();
   } catch (error) {
     console.log(`x ERR ${label} (${error.message})`);
     failed += 1;
