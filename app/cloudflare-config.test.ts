@@ -33,6 +33,25 @@ describe("cloudflare.config.ts", () => {
     },
   );
 
+  describe("previews", () => {
+    const preview = config({ mode: "staging", isPreview: true }).worker;
+
+    it("requires BASIC auth, because preview URLs are public by default", () => {
+      expect(preview.env.BASIC_AUTH).toMatchObject({ type: "text", value: "required" });
+      expect(preview.env.BASIC_AUTH_USER).toMatchObject({ type: "secret" });
+      expect(preview.env.BASIC_AUTH_PASS).toMatchObject({ type: "secret" });
+    });
+
+    it("takes neither the domain nor the queue consumers of staging", () => {
+      expect(preview).not.toHaveProperty("domains");
+      expect(preview).not.toHaveProperty("triggers");
+    });
+
+    it.each([undefined, "development", "production"])("refuses mode %s", (mode) => {
+      expect(() => config({ mode, isPreview: true })).toThrow(/staging only/);
+    });
+  });
+
   it("rejects a mode it does not know", () => {
     expect(() => (config as (context: object) => unknown)({ mode: "prod" })).toThrow(
       /Unknown mode/,

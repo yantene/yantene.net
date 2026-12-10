@@ -265,6 +265,9 @@ Vite の dev サーバーは HMR で CSS を inline `<style>` として注入す
 pnpm run preview:staging   # --mode staging でビルドして CSP 有効な状態を再現する
 ```
 
+staging の設定なので BASIC 認証がかかる。`.dev.vars` に `BASIC_AUTH_USER` /
+`BASIC_AUTH_PASS` を置いておくこと (無いと全リクエストが 500 になる)。
+
 確認の目安。CSP ヘッダーの `nonce-...` と、HTML の `<script nonce="...">` が
 同一リクエスト内で一致していること。付けそこねた inline script / style はここで落ちる。
 

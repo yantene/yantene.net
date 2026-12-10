@@ -4,14 +4,43 @@ on:
   pull_request:
     types: [closed]
 
+# cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
+env:
+  CF_SEND_TELEMETRY: "false"
+
 jobs:
   cleanup:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
+      contents: read
       pull-requests: write
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup
+
+      # PR のプレビュー (deploy-preview.yml が立てた pr-<番号>) を消す。URL もここで死ぬ。
+      #
+      # プレビューを立てなかった PR (dependabot、deploy が通る前に閉じた PR) には消すものが
+      # 無い。そこで赤くしても直す手が無いので、消せなかったことは警告に落とす。
+      - name: Delete preview
+        id: delete
+        continue-on-error: true
+        run: pnpm exec cf previews delete "$NAME" --worker yantene-staging --force
+        env:
+          NAME: pr-${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Warn when nothing was deleted
+        if: steps.delete.outcome == 'failure'
+        run: echo "::warning::プレビュー pr-${{ github.event.pull_request.number }} を消せなかった (立っていなかったか、削除に失敗した)。"
+
       - name: Update preview comment
+        if: steps.delete.outcome == 'success'
         uses: actions/github-script@v8
         with:
           script: |
@@ -35,6 +64,6 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 comment_id: botComment.id,
-                body: '## Cloudflare Workers Preview\n\n> Preview deployment has been deactivated (PR closed).',
+                body: '## Cloudflare Workers Preview\n\n> The preview has been deleted (PR closed).',
               });
             }

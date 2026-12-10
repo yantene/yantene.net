@@ -18,6 +18,9 @@ jobs:
     with:
       mode: staging
       d1-database-id: a49de19e-eb9c-48f6-bbb4-67e7839e1b49
+      smoke-base: https://staging.yantene.net
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BASIC_AUTH_USER: ${{ secrets.STAGING_BASIC_AUTH_USER }}
+      BASIC_AUTH_PASS: ${{ secrets.STAGING_BASIC_AUTH_PASS }}

@@ -17,6 +17,7 @@ jobs:
     with:
       mode: production
       d1-database-id: 32bddf3b-622f-4fb7-ad09-bafdb8f2dda7
+      smoke-base: https://yantene.net
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

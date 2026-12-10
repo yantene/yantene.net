@@ -7,7 +7,7 @@
 | production  | GitHub Release    | https://yantene.net         | yantene-production          |
 
 staging は workers.dev (`yantene-staging.yantene.workers.dev`) からも引ける。PR ごとの
-preview デプロイがプレビュー URL を workers.dev 上に作るため、両方を有効にしている。
+プレビューが URL を workers.dev 上に作るため、両方を有効にしている。
 
 production は workers.dev を開かない (`workersDev: false`)。同じ内容が 2 つの URL で引けると、検索エンジンから
 見て重複コンテンツになるため。
@@ -40,11 +40,68 @@ pnpm exec vp build --mode production
 
 ステージング環境には必ず BASIC 認証をかけること。これは絶対的なルールである。
 
-- ミドルウェア: `middleware/basic-auth.ts` (conditionalBasicAuth)
-- `BASIC_AUTH_USER` と `BASIC_AUTH_PASS` 環境変数が設定されている場合のみ有効化
-- Cloudflare の Secrets として設定する (`cf workers secrets update` または Cloudflare ダッシュボード)
-- `app/backend/index.ts` で全ルートに適用
+- ミドルウェア: `middleware/basic-auth.ts` (conditionalBasicAuth)。`app/backend/index.ts` で
+  全ルートに適用
+- **かける環境は `cloudflare.config.ts` が決める** (`RESOURCES` の `basicAuth`)。Worker には
+  変数 `BASIC_AUTH` (`required` / `off`) として渡る。**PR のプレビューは、この表に関係なく
+  常にかける** (プレビューの URL は既定で公開されるため)
+- **secret の有無では決めない。** かけると決めた環境に `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` が
+  無ければ、素通しにせず全リクエストを 500 にする。`BASIC_AUTH` が読めないときも同じ。
+  「あれば有効、無ければ素通し」だと、secret を入れ忘れた環境が黙って公開される
+- 資格情報は Cloudflare の Secrets として設定する (`cf workers secrets update` または
+  Cloudflare ダッシュボード)
+- staging の設定から外すと `app/cloudflare-config.test.ts` が落ちる
 - 認証方式を変更・追加する際にも、この BASIC 認証ミドルウェアを削除してはならない
+
+⚠️ **手元の `pnpm run preview:staging` も staging の設定なので、資格情報が要る。**
+`.dev.vars` に `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` を置く (値は何でもよい)。無いと
+全リクエストが 500 になる。
+
+## PR のプレビュー (Worker Previews)
+
+PR ごとに、staging の Worker の下へ **Worker Preview** を 1 つ立てる (`pr-<番号>`)。
+URL は `https://pr-<番号>-yantene-staging.yantene.workers.dev` で、push し直しても変わらない。
+**PR を閉じると消える** (`cleanup-preview.yml`)。設計判断は
+[ADR 0054](../../docs/adr/0054-preview-pull-requests-with-worker-previews.md) を参照。
+
+| もの                   | プレビューでは                                                  |
+| ---------------------- | --------------------------------------------------------------- |
+| D1 / R2 / KV           | **staging のものを共有する** (同じ id・名前に繋ぐため)          |
+| secret                 | **引き継がない。** 渡すのは BASIC 認証の 2 つだけ               |
+| ドメイン               | 持たない。`staging.yantene.net` が出すものは動かない            |
+| push での同期 (queue)  | 走らない (プレビューは queue の consumer になれない)            |
+| `POST /api/v1/refresh` | 500 (`REFRESH_SECRET` を渡していない)                           |
+| migration              | **staging の D1 に当たる** (プレビューを立てる前に CI が当てる) |
+
+- **プレビューからの書き込みは staging に載る。** リアクション、閲覧数、ログインのトークン。
+  migration を含む PR は、マージする前に staging のスキーマを動かす
+- BASIC 認証の値は GitHub の Secrets (`STAGING_BASIC_AUTH_USER` / `STAGING_BASIC_AUTH_PASS`) に
+  置いてあり、CI がプレビューを立てるたびにファイルで渡す。**staging の Worker の secret を
+  替えたら、こちらも合わせること** (合わせなくてもプレビューは動くが、staging とプレビューで
+  合言葉が食い違う)
+- 立てた直後に CI がスモークを流す。落ちたら `deploy` が赤くなる
+- **mode は staging だけ。** ほかの mode でプレビュー用にビルドすると設定が throw する
+  (production の D1 に繋がったプレビューを作らせないため)
+
+手元から立てる・消す。
+
+```bash
+pnpm run build:preview
+pnpm exec cf previews deploy --prebuilt --mode staging --preview-name <名前> --secrets-file <JSON>
+pnpm exec cf previews delete <名前> --worker yantene-staging
+```
+
+`--secrets-file` は `{"BASIC_AUTH_USER":"…","BASIC_AUTH_PASS":"…"}` の形。**渡し忘れると
+全リクエストが 500 になる** (公開はされない)。
+
+⚠️ **`preview/<名前>` のブランチや画面から立てたプレビュー (`preview.yml`) は勝手に消えない。**
+用が済んだら上の `delete` で消す。
+
+⚠️ **`pnpm run build:preview` は `CLOUDFLARE_PREVIEW_BUILD` という変数に頼っている。**
+`@cloudflare/vite-plugin` が読む変数で、公式の手順には出てこない。`cf previews deploy` に
+ビルドを任せるのが表の手段だが、React Router では `--mode` を渡せない (下の
+「cloudflare.config.ts の注意点」と同じ理由)。効かなくなれば `scripts/build-preview.sh` の
+検査と CI の `cloudflare-config` が落ちる。
 
 ## 環境を新しく作るときの手作業
 
@@ -97,11 +154,11 @@ pnpm exec cf workers secrets update ARTIFACTS_API_TOKEN --worker yantene-product
 権限はアカウント単位なので、**1 本を全環境で使い回してよい**。読み取り専用で、読める中身は
 公開されているサイトそのものなので、環境ごとに分ける実益が無い。
 
-⚠️ **最新バージョンが配信中でないと secret を編集できない** (`code: 10215`)。PR の
-preview デプロイは staging の Worker に**バージョンだけ上げて配信はしない**ので、PR が
-開いている間、staging の secret の追加・削除はこれで弾かれる。main のデプロイが走った
-直後の窓で叩くか、ダッシュボードから触ること。production には preview が飛ばないので
-この問題は出ない。
+⚠️ **最新バージョンが配信中でないと secret を編集できない** (`code: 10215`)。配信して
+いないバージョンを staging の Worker に上げたあと (`cf workers versions create`) は、
+secret の追加・削除がこれで弾かれる。main のデプロイが走った直後の窓で叩くか、
+ダッシュボードから触ること。PR のプレビューは Worker Preview で、staging の Worker に
+バージョンを足さない作りだが、**それでこの制約に掛からなくなるかは確かめていない**。
 
 手元 (development) には要らない。手元は作業ツリーを読む
 ([ADR 0047](../../docs/adr/0047-read-the-working-tree-in-development.md))。手元から Artifacts を

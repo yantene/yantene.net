@@ -111,6 +111,14 @@ function contentEventConsumers(
 export default defineConfig((ctx) => {
   const environment = environmentOf(ctx.mode);
   const resources = RESOURCES[environment];
+  const { isPreview } = ctx;
+  // プレビューは繋いだ先の D1 / R2 / KV を本体と共有する。production に繋いだプレビューは
+  // 公開中のデータを書き換えられるので、作らせない。
+  if (isPreview && environment !== "staging") {
+    throw new Error(`Previews are built with --mode staging only (got "${environment}").`);
+  }
+  // プレビューの URL は既定で公開される。どの環境の設定で組んでも BASIC 認証を求める。
+  const basicAuth = isPreview || resources.basicAuth;
 
   return {
     worker: {
@@ -128,9 +136,12 @@ export default defineConfig((ctx) => {
       ...(environment === "staging" && { workersDev: true, previewUrls: true }),
       ...(environment === "production" && { workersDev: false, previewUrls: false }),
       // staging は BASIC 認証があるので、公開ドメインに出しても中身は見えない。
-      ...(environment === "staging" && { domains: ["staging.yantene.net"] }),
+      // プレビューはドメインも queue の consumer も持たない (本体のものを奪わせない)。
+      // push での同期はプレビューでは走らない。
+      ...(environment === "staging" && !isPreview && { domains: ["staging.yantene.net"] }),
       ...(environment === "production" && { domains: ["yantene.net"] }),
-      ...(environment !== "development" && { triggers: contentEventConsumers(environment) }),
+      ...(environment !== "development" &&
+        !isPreview && { triggers: contentEventConsumers(environment) }),
       env: {
         // secret。値は Cloudflare 側に置く (cf workers secrets update)。手元は .dev.vars。
         // ⚠️ **ここに宣言していない secret は、手元の .dev.vars に書いても Worker に渡らない。**
@@ -139,10 +150,11 @@ export default defineConfig((ctx) => {
         // 同期エンドポイント (POST /api/v1/refresh) の保護。
         REFRESH_SECRET: bindings.secret(),
         // BASIC 認証 (アプリの認証とは独立した層)。かける環境は上の RESOURCES の basicAuth が
-        // 決める。かけると決めた環境に資格情報が無ければ、素通しにせず落とす。
-        BASIC_AUTH: bindings.text(resources.basicAuth ? "required" : "off"),
-        BASIC_AUTH_USER: resources.basicAuth && bindings.secret(),
-        BASIC_AUTH_PASS: resources.basicAuth && bindings.secret(),
+        // 決める (プレビューは常にかける)。かけると決めた環境に資格情報が無ければ、
+        // 素通しにせず落とす。
+        BASIC_AUTH: bindings.text(basicAuth ? "required" : "off"),
+        BASIC_AUTH_USER: basicAuth && bindings.secret(),
+        BASIC_AUTH_PASS: basicAuth && bindings.secret(),
         // コンテンツリポジトリ (Cloudflare Artifacts) の読み取り (ADR 0034)。手元は作業ツリーを
         // 読むので要らない。手元から Artifacts を読みたいときは、この条件を外して .dev.vars に置く。
         ARTIFACTS_ACCOUNT_ID: environment !== "development" && bindings.secret(),

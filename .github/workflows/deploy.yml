@@ -11,11 +11,20 @@ on:
       d1-database-id:
         required: true
         type: string
+      # デプロイ後にスモークを流す先。
+      smoke-base:
+        required: true
+        type: string
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: true
       CLOUDFLARE_ACCOUNT_ID:
         required: true
+      # BASIC 認証をかけている環境 (staging) のスモークに要る。かけていない環境では渡さない。
+      BASIC_AUTH_USER:
+        required: false
+      BASIC_AUTH_PASS:
+        required: false
 
 # cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
 env:
@@ -51,3 +60,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # 全ページ共通の描画経路と、env / binding 起因の実行時の回帰を、出した先で確かめる。
+      # 落ちたらジョブは赤くなるが、デプロイは既に終わっている (戻すのは人が決める)。
+      - name: Smoke
+        run: pnpm run smoke
+        env:
+          SMOKE_BASE: ${{ inputs.smoke-base }}
+          SMOKE_USER: ${{ secrets.BASIC_AUTH_USER }}
+          SMOKE_PASS: ${{ secrets.BASIC_AUTH_PASS }}

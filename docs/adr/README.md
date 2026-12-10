@@ -66,6 +66,7 @@ ADR は「いま、この設計がどうなっていて、なぜそうなのか�
 | [0051](0051-keep-reactions-and-views-per-content-kind.md)            | リアクションと閲覧数を、種別と id の対で指す表に持つ                                  | Accepted   |
 | [0052](0052-show-share-marks-in-each-brands-required-color.md)       | 共有先の印は、黒を許す社は黒、許さない社は正式な色で出す                              | Accepted   |
 | [0053](0053-configure-and-deploy-with-the-cf-cli.md)                 | 設定とデプロイは cf CLI と cloudflare.config.ts で行い、mode の名前を環境の名前にする | Accepted   |
+| [0054](0054-preview-pull-requests-with-worker-previews.md)           | PR は Worker Previews で確かめ、BASIC 認証をかける環境は設定が決める                  | Accepted   |
 
 ## 統合した番号
 

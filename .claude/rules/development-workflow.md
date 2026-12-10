@@ -93,7 +93,9 @@ commit / push する。
 
 - **自動 (CI)**: `page-meta.test.ts` が jsonLd 有無の両パスを検証する。
   共有描画経路を変えたら同種のテストを足す。
-- **手動 (デプロイ後)**: staging へ deploy したら主要 URL のスモークを走らせる。
+- **自動 (デプロイ後)**: PR のプレビュー、staging、production のどれも、出した直後に CI が
+  スモークを流す。落ちたらそのジョブが赤くなる (デプロイは既に終わっている)。
+- **手動**: 手元から叩くときは次のとおり。
 
 ```bash
 SMOKE_BASE=https://staging.yantene.net \

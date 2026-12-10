@@ -14,4 +14,9 @@ for mode in development staging production; do
   pnpm exec cf deploy --prebuilt --dry-run
 done
 
-echo "✓ development / staging / production の設定を検証した"
+# Worker Preview 用の成果物も組めることを確かめる (cf previews deploy の --dry-run は
+# 引数しか見ないので、ここで見るのはビルドと成果物の中身まで)。
+echo "==> preview (staging)"
+bash scripts/build-preview.sh
+
+echo "✓ development / staging / production と preview の設定を検証した"

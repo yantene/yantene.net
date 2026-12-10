@@ -13,8 +13,11 @@
 # - 画面から起動する (workflow_dispatch): ブランチ名を preview/ に変えたくないときや、
 #   alias を別に付けたいとき。**既定ブランチにこのファイルが無いと口が出ない**
 #
-# **staging.yantene.net が出すものは動かない。** 打つのは cf workers versions create だけで、
-# 配信は切り替えない。
+# **staging.yantene.net が出すものは動かない。** 立てるのは Worker Preview (cf previews deploy) で、
+# staging の配信は切り替えない。
+#
+# ⚠️ **PR のプレビューと違い、勝手には消えない。** 用が済んだら手で消す。
+#   pnpm exec cf previews delete <名前> --worker yantene-staging
 name: Preview
 
 on:
@@ -24,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       alias:
-        description: "Preview alias (英小文字・数字・ハイフン。URL の頭に出る)"
+        description: "Preview の名前 (英小文字・数字・ハイフン。URL の頭に出る)"
         required: true
         type: string
 
@@ -75,57 +78,37 @@ jobs:
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
 
-      - name: Build
-        run: pnpm exec vp build --mode staging
-
       # migration は当てない。当てる先は staging の共有 DB で、確認のために上げた版の
       # 都合でスキーマを動かすと staging.yantene.net を見ている側に影響する。
       # migration を含むブランチは今までどおり PR の deploy-preview.yml に任せること。
-      # cf の出力をそのまま後段へ渡す。pipefail で cf の失敗をジョブの失敗にする。
-      - name: Upload preview version
+      - name: Deploy preview
         id: preview
-        shell: bash
-        run: |
-          set -o pipefail
-          pnpm exec cf workers versions create --prebuilt --preview-alias "$ALIAS" 2>&1 | tee cf-output.txt
-          {
-            echo "command-output<<CF_OUTPUT_EOF"
-            cat cf-output.txt
-            echo "CF_OUTPUT_EOF"
-          } >> "$GITHUB_OUTPUT"
-        env:
-          ALIAS: ${{ steps.alias.outputs.value }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        uses: ./.github/actions/deploy-preview
+        with:
+          name: ${{ steps.alias.outputs.value }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          basic-auth-user: ${{ secrets.STAGING_BASIC_AUTH_USER }}
+          basic-auth-pass: ${{ secrets.STAGING_BASIC_AUTH_PASS }}
 
       # 起動した本人がログを開かずに URL を読めるように、ジョブの要約に出す。
       # PR が無いのでコメントの貼り先が無い。
       - name: Summarize
         if: always()
         env:
-          CF_OUTPUT: ${{ steps.preview.outputs.command-output }}
+          URL: ${{ steps.preview.outputs.url }}
           ALIAS: ${{ steps.alias.outputs.value }}
         run: |
-          # cf workers versions create は "Version Preview Alias URL: https://<alias>-..." を出す
-          # (cf 1.0.0 で確かめた)。
-          URL=$(printf '%s' "$CF_OUTPUT" \
-            | sed -nE 's/.*Version Preview Alias URL:[[:space:]]*(https:[^[:space:]]+).*/\1/p' | head -1)
           {
             echo "## Preview"
             echo
             echo "- ref: \`${{ github.ref_name }}\`"
-            echo "- alias: \`$ALIAS\`"
+            echo "- name: \`$ALIAS\`"
             if [ -n "$URL" ]; then
               echo "- URL: $URL"
             else
-              echo "- URL: 取れなかった (下のログを見ること)"
+              echo "- URL: 取れなかった (上の段のログを見ること)"
             fi
             echo
-            echo "<details><summary>cf Output</summary>"
-            echo
-            echo '```'
-            printf '%s\n' "$CF_OUTPUT"
-            echo '```'
-            echo
-            echo "</details>"
+            echo "消すときは \`pnpm exec cf previews delete $ALIAS --worker yantene-staging\`。"
           } >> "$GITHUB_STEP_SUMMARY"

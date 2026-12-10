@@ -6,6 +6,12 @@
 
 REFRESH_SECRET=
 
+# `pnpm run preview:staging` (staging の設定で手元に立てる) のときだけ要る。staging は
+# BASIC 認証を求めるので、無いと全リクエストが 500 になる。値は何でもよい。
+#
+# BASIC_AUTH_USER=
+# BASIC_AUTH_PASS=
+
 # 手元から Cloudflare Artifacts を読みたいときだけ、cloudflare.config.ts の CONTENT_SOURCE を
 # "artifacts" に替え、secret の宣言の「development 以外」の条件を外して次の 2 つを埋める。読み先は同じファイルの変数が指している
 # (namespace yantene / repo yantene-staging)。

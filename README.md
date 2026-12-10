@@ -154,7 +154,7 @@ pnpm run release              # GitHub Release を切る (production デプロ�
 - production は `pnpm run release` → GitHub Release 公開 → `deploy-production.yml` で自動デプロイ。
 
 > ⚠️ ステージング環境の BASIC 認証 (`middleware/basic-auth.ts`) は削除しないこと。
-> `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` が設定されている場合のみ有効化される。
+> かける環境は `cloudflare.config.ts` が決め、資格情報が無ければ素通しにせず 500 を返す。
 
 ## アーキテクチャと規約
 

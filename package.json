@@ -17,6 +17,7 @@
     "test": "vp test watch",
     "test:run": "vp test run",
     "smoke": "node scripts/smoke.mjs",
+    "build:preview": "bash scripts/build-preview.sh",
     "storybook:dev": "storybook dev -p 6006 --host 0.0.0.0",
     "storybook:build": "storybook build",
     "db:generate": "drizzle-kit generate",
