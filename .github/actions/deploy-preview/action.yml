@@ -1,9 +1,12 @@
 name: Deploy a Worker Preview
-description: Build for staging, deploy it as a Worker Preview, and smoke it
+description: Deploy the preview build as a Worker Preview, and smoke it
 
 # Worker Preview は staging の Worker の下に立つ別の環境で、staging.yantene.net が出すものは
 # 動かない。D1 / R2 / KV は staging のものを共有する。secret は本体から引き継がれないので、
 # BASIC 認証の値だけをここで渡す (無いと全リクエストが 500 になる)。
+#
+# ビルドは呼ぶ側が先に済ませる (`pnpm run build:preview`)。ビルドが通ってから migration を
+# 当てたいので、ここには入れていない。
 inputs:
   name:
     description: Preview の名前 (URL の頭に出る)
@@ -32,11 +35,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Build
-      shell: bash
-      run: bash scripts/build-preview.sh
-
-    # 値は引数にもログにも出さず、ファイルで渡す。渡し終えたら消す。
+    # 値は cf の引数に出さず、ファイルで渡す。渡し終えたら消す。
     - name: Deploy
       id: deploy
       shell: bash
@@ -62,21 +61,33 @@ runs:
         cat preview.json
 
         url=$(jq -er '.preview_urls[0]' preview.json)
+        deployment_id=$(jq -er '.deployment_id' preview.json)
         {
           echo "url=$url"
-          echo "deployment-id=$(jq -er '.deployment_id' preview.json)"
+          echo "deployment-id=$deployment_id"
         } >> "$GITHUB_OUTPUT"
 
-    # 出した直後は URL がまだ引けないことがあるので、引けるまで待ってから叩く。
+    # 認証なしで叩いて 401 が返ることを確かめる。出した直後は URL がまだ引けないことが
+    # あるので、少し待つ。**401 以外のまま終われば落とす** (200 なら壁が無い)。
+    - name: Check that the preview demands BASIC auth
+      shell: bash
+      env:
+        URL: ${{ steps.deploy.outputs.url }}
+      run: |
+        set -euo pipefail
+        for _ in $(seq 1 10); do
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$URL/health" || true)
+          if [ "$status" = "401" ]; then exit 0; fi
+          if [ "$status" = "200" ]; then break; fi
+          sleep 3
+        done
+        echo "::error::認証なしの $URL/health が 401 を返さない (最後の応答: $status)。"
+        exit 1
+
     - name: Smoke
       shell: bash
       env:
         SMOKE_BASE: ${{ steps.deploy.outputs.url }}
         SMOKE_USER: ${{ inputs.basic-auth-user }}
         SMOKE_PASS: ${{ inputs.basic-auth-pass }}
-      run: |
-        set -euo pipefail
-        curl --fail --silent --show-error --output /dev/null \
-          --retry 10 --retry-delay 3 --retry-all-errors \
-          --user "$SMOKE_USER:$SMOKE_PASS" "$SMOKE_BASE/health"
-        pnpm run smoke
+      run: pnpm run smoke

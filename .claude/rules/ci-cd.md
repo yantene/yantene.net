@@ -36,7 +36,8 @@ PR を main にマージする前に、以下のチェックがすべて pass �
 
 **マージ判断基準: 上記が全て pass であること。** 一部ジョブが失敗した状態でのマージは禁止。
 
-> ⚠️ デプロイ系の 3 つはいずれも共有の `deploy.yml` を呼んでおり、**その環境の D1 に
+> ⚠️ staging と production のデプロイは共有の `deploy.yml` を呼び、PR のプレビュー
+> (`deploy-preview.yml`) は自前の手順で同じ順を踏む。どれも**その環境の D1 に
 > migration を当ててからデプロイする**。staging も production も同じで、非対称は無い。
 > 後方互換でない変更をリリースするときの注意は environments.md を参照。
 

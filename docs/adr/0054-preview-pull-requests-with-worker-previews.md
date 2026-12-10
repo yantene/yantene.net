@@ -24,22 +24,17 @@ secret を渡し忘れたプレビューは**公開前の姿を誰にでも見�
 
 ## 検討した選択肢
 
-### A. バージョンの URL のまま
-
-- Pros: secret を渡す手間が無い。BASIC 認証は本体の secret で効く
-- Cons: Cloudflare が PR の確認に使うなと言っている手段。PR を閉じても消す手立てが無く、
-  バージョンの保持期限で勝手に切れる
-
-### B. Worker Previews にし、BASIC 認証は今までどおり secret の有無で決める
-
-- Pros: 変えるのは CI だけ
-- Cons: secret を渡し忘れたプレビューが丸裸で公開される。渡し忘れは、気づけない形で起きる
-
-### C. Worker Previews にし、BASIC 認証をかける環境は設定が決める
-
-- Pros: secret の渡し忘れが「公開」ではなく「全リクエストが 500」になる。プレビューに
-  限らず、作りたての環境でも同じ
-- Cons: BASIC 認証の値を GitHub の Secrets にも置くことになる (置き場が 2 つ)
+- **案 A: バージョンの URL で確かめる**
+  - Pros: secret を渡す手間が無い。BASIC 認証は本体の secret で効く
+  - Cons: Cloudflare が PR の確認に使うなと言っている手段。PR を閉じても消す手立てが無く、
+    バージョンの保持期限で勝手に切れる
+- **案 B: Worker Previews で確かめ、BASIC 認証は secret の有無で決める**
+  - Pros: 設定に BASIC 認証の欄を持たずに済む
+  - Cons: secret を渡し忘れたプレビューが丸裸で公開される。渡し忘れは、気づけない形で起きる
+- **案 C: Worker Previews で確かめ、BASIC 認証をかける環境は設定が決める**
+  - Pros: secret の渡し忘れが「公開」ではなく「全リクエストが 500」になる。プレビューに
+    限らず、作りたての環境でも同じ
+  - Cons: BASIC 認証の値を GitHub の Secrets にも置くことになる (置き場が 2 つ)
 
 ## 決定
 
@@ -78,6 +73,13 @@ secret を渡し忘れたプレビューは**公開前の姿を誰にでも見�
     効かなくなれば `scripts/build-preview.sh` の検査が落ちる
   - 手元で staging の設定を立てるとき (`pnpm run preview:staging`) も資格情報が要る
   - プレビューでは push での同期が走らない
+
+- 検証方法
+  - `app/backend/middleware/basic-auth.test.ts`: 資格情報の欠けと読めない設定が 500 になること
+  - `app/cloudflare-config.test.ts`: staging とプレビューが BASIC 認証を求め、プレビューが
+    staging 以外の mode で組めないこと
+  - `scripts/build-preview.sh`: プレビュー用の成果物が staging の設定で、BASIC 認証を求めること
+  - CI (`deploy`): 立てたプレビューが認証なしで 401 を返し、認証付きでスモークが通ること
 
 ## 参考 / More Information
 

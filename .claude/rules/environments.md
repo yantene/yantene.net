@@ -379,8 +379,9 @@ Release が公開されると `deploy-production.yml` が自動起動し product
 
 ### migration は全環境で自動適用される
 
-デプロイ系のワークフローは 3 つとも共有の `.github/workflows/deploy.yml` を呼んでいて、
-そこが **その環境の D1 に migration を当ててからデプロイする**。staging と production で
+staging と production のデプロイは共有の `.github/workflows/deploy.yml` を呼び、PR の
+プレビュー (`deploy-preview.yml`) は自前の手順で同じ順を踏む。どれも **その環境の D1 に
+migration を当ててからデプロイする**。staging と production で
 非対称は無い。
 
 | 環境       | 誰が当てるか                                           |

@@ -5,8 +5,10 @@ on:
     branches:
       - main
 
+# cleanup-preview.yml と同じ group。PR を閉じたら、走っている途中のデプロイを止めてから消す
+# (別の group だと、消したあとにデプロイが終わってプレビューが立ち直る)。
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: preview-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 # cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
@@ -28,8 +30,11 @@ jobs:
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
 
+      - name: Build
+        run: pnpm run build:preview
+
       # プレビューは staging の D1 を共有する。migration を含む PR は、ここで staging の
-      # スキーマを動かす。
+      # スキーマを動かす。ビルドが通ってから当てる。
       - name: Migrate D1 (Staging)
         run: pnpm exec cf d1 migrations apply a49de19e-eb9c-48f6-bbb4-67e7839e1b49
         env:
@@ -46,7 +51,7 @@ jobs:
           basic-auth-user: ${{ secrets.STAGING_BASIC_AUTH_USER }}
           basic-auth-pass: ${{ secrets.STAGING_BASIC_AUTH_PASS }}
 
-      # このジョブが答えるべき問いは「staging へデプロイできたか」であって
+      # このジョブが答えるべき問いは「プレビューを立てられて、スモークが通ったか」であって
       # 「GitHub のコメント API が生きているか」ではない。GitHub の一時的な不調で
       # 投稿が 503 を返しただけで deploy が赤くなると、デプロイは通っているのに
       # マージできない状態になる (2026-08-18 に #334 / #336 / #338 で踏んだ)。

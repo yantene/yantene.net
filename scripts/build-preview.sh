@@ -11,8 +11,18 @@ set -euo pipefail
 
 CLOUDFLARE_PREVIEW_BUILD=true pnpm exec vp build --mode staging
 
-# 成果物がプレビュー用で、staging の設定で組まれていることを確かめる。プレビューの URL は
-# 既定で公開されるので、違う設定で組んだものを出さない。
-config=.cloudflare/output/v1/config.json
-grep -q '"isPreview":true' "${config}"
-grep -q '"mode":"staging"' "${config}"
+# 成果物がプレビュー用で、staging の設定で組まれ、BASIC 認証を求めることを確かめる。
+# プレビューの URL は既定で公開されるので、違う設定で組んだものを出さない。
+output=.cloudflare/output/v1
+
+if ! jq -e '.buildContext.isPreview == true and .buildContext.mode == "staging"' \
+  "${output}/config.json" > /dev/null; then
+  echo "x プレビュー用 (staging) の成果物になっていない: $(cat "${output}/config.json")" >&2
+  exit 1
+fi
+
+if ! jq -e '.env.BASIC_AUTH.value == "required"' \
+  "${output}/workers/default/worker.config.json" > /dev/null; then
+  echo "x プレビューの成果物が BASIC 認証を求めていない (env.BASIC_AUTH)" >&2
+  exit 1
+fi

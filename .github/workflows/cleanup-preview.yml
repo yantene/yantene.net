@@ -4,6 +4,11 @@ on:
   pull_request:
     types: [closed]
 
+# deploy-preview.yml と同じ group。走っている途中のデプロイを止めてから消す。
+concurrency:
+  group: preview-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 # cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
 env:
   CF_SEND_TELEMETRY: "false"
@@ -25,22 +30,31 @@ jobs:
       # PR のプレビュー (deploy-preview.yml が立てた pr-<番号>) を消す。URL もここで死ぬ。
       #
       # プレビューを立てなかった PR (dependabot、deploy が通る前に閉じた PR) には消すものが
-      # 無い。そこで赤くしても直す手が無いので、消せなかったことは警告に落とす。
+      # 無い。「無かった」(10025 Preview not found) は警告に落とし、**それ以外の失敗は赤くする**
+      # (消せていないのに緑だと、公開前の姿を出す URL が残っていることに気づけない)。
       - name: Delete preview
         id: delete
-        continue-on-error: true
-        run: pnpm exec cf previews delete "$NAME" --worker yantene-staging --force
+        shell: bash
+        run: |
+          set -uo pipefail
+          if pnpm exec cf previews delete "$NAME" --worker yantene-staging --force 2>&1 | tee delete.log; then
+            echo "deleted=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if grep -q 'Preview not found' delete.log; then
+            echo "::warning::プレビュー $NAME は立っていなかった。"
+            echo "deleted=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::error::プレビュー $NAME を消せなかった。"
+          exit 1
         env:
           NAME: pr-${{ github.event.pull_request.number }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Warn when nothing was deleted
-        if: steps.delete.outcome == 'failure'
-        run: echo "::warning::プレビュー pr-${{ github.event.pull_request.number }} を消せなかった (立っていなかったか、削除に失敗した)。"
-
       - name: Update preview comment
-        if: steps.delete.outcome == 'success'
+        if: steps.delete.outputs.deleted == 'true'
         uses: actions/github-script@v8
         with:
           script: |
