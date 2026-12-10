@@ -31,6 +31,7 @@ function setup(options?: { readonly rateLimited?: boolean }): Harness {
   const sent: SentMail[] = [];
 
   const env = {
+    BASIC_AUTH: "off",
     D1: createTestD1(),
     SESSIONS: createTestKv().kv,
     APP_ENV: "test",

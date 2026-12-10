@@ -8,7 +8,7 @@ import { createTestR2 } from "~/backend/infra/r2/test-helper";
 import { createTestApp } from "~/backend/test-app";
 
 function envWith(d1: D1Database, bucket: R2Bucket): Env {
-  return { D1: d1, R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1, R2: bucket } as unknown as Env;
 }
 
 /** 索引に作品を入れる。配信はこの行が在ることを条件にする (#316)。 */
@@ -118,6 +118,7 @@ describe("createWorkAssetsRouter GET /:slug/assets/:path", () => {
     const env = {
       D1: d1,
       R2: bucket,
+      BASIC_AUTH: "required",
       BASIC_AUTH_USER: "u",
       BASIC_AUTH_PASS: "p",
     } as unknown as Env;

@@ -21,7 +21,7 @@ Body with an inline image ![alt](./inline.png).
 `;
 
 function env(d1: D1Database, bucket: R2Bucket): Env {
-  return { D1: d1, R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1, R2: bucket } as unknown as Env;
 }
 
 /** D1 のメタデータだけを入れる (R2 の原文は入れない)。 */
@@ -89,6 +89,7 @@ describe("createArticleMarkdownRouter GET /:slug.md", () => {
       {},
       {
         ...env(d1, bucket),
+        BASIC_AUTH: "required",
         BASIC_AUTH_USER: "u",
         BASIC_AUTH_PASS: "p",
       },
@@ -165,7 +166,10 @@ const markdownAccept = { Accept: "text/markdown" };
 /** BASIC 認証の有無で Cache-Control が変わらないことを見るための env の差分。 */
 const basicAuthEnvs: readonly (readonly [string, Partial<Env>])[] = [
   ["BASIC auth off", {}],
-  ["BASIC auth on (staging)", { BASIC_AUTH_USER: "u", BASIC_AUTH_PASS: "p" }],
+  [
+    "BASIC auth on (staging)",
+    { BASIC_AUTH: "required", BASIC_AUTH_USER: "u", BASIC_AUTH_PASS: "p" },
+  ],
 ];
 
 describe("createArticleMarkdownRouter GET /:slug with Accept: text/markdown", () => {

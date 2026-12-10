@@ -1,0 +1,93 @@
+name: Deploy a Worker Preview
+description: Deploy the preview build as a Worker Preview, and smoke it
+
+# Worker Preview は staging の Worker の下に立つ別の環境で、staging.yantene.net が出すものは
+# 動かない。D1 / R2 / KV は staging のものを共有する。secret は本体から引き継がれないので、
+# BASIC 認証の値だけをここで渡す (無いと全リクエストが 500 になる)。
+#
+# ビルドは呼ぶ側が先に済ませる (`pnpm run build:preview`)。ビルドが通ってから migration を
+# 当てたいので、ここには入れていない。
+inputs:
+  name:
+    description: Preview の名前 (URL の頭に出る)
+    required: true
+  cloudflare-api-token:
+    description: Cloudflare の API トークン
+    required: true
+  cloudflare-account-id:
+    description: Cloudflare のアカウント id
+    required: true
+  basic-auth-user:
+    description: プレビューにかける BASIC 認証のユーザー名
+    required: true
+  basic-auth-pass:
+    description: プレビューにかける BASIC 認証のパスワード
+    required: true
+
+outputs:
+  url:
+    description: Preview の URL (同じ名前で出し直しても変わらない)
+    value: ${{ steps.deploy.outputs.url }}
+  deployment-id:
+    description: 今回のデプロイの id
+    value: ${{ steps.deploy.outputs.deployment-id }}
+
+runs:
+  using: composite
+  steps:
+    # 値は cf の引数に出さず、ファイルで渡す。渡し終えたら消す。
+    - name: Deploy
+      id: deploy
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+        BASIC_AUTH_USER: ${{ inputs.basic-auth-user }}
+        BASIC_AUTH_PASS: ${{ inputs.basic-auth-pass }}
+        CLOUDFLARE_API_TOKEN: ${{ inputs.cloudflare-api-token }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare-account-id }}
+      run: |
+        set -euo pipefail
+        if [ -z "$BASIC_AUTH_USER" ] || [ -z "$BASIC_AUTH_PASS" ]; then
+          echo "::error::STAGING_BASIC_AUTH_USER / STAGING_BASIC_AUTH_PASS が GitHub の Secrets に無い。"
+          exit 1
+        fi
+
+        secrets_file="$RUNNER_TEMP/preview-secrets.json"
+        trap 'rm -f "$secrets_file"' EXIT
+        (umask 077 && jq -n '{BASIC_AUTH_USER: env.BASIC_AUTH_USER, BASIC_AUTH_PASS: env.BASIC_AUTH_PASS}' > "$secrets_file")
+
+        pnpm exec cf previews deploy --prebuilt --mode staging \
+          --preview-name "$NAME" --secrets-file "$secrets_file" > preview.json
+        cat preview.json
+
+        url=$(jq -er '.preview_urls[0]' preview.json)
+        deployment_id=$(jq -er '.deployment_id' preview.json)
+        {
+          echo "url=$url"
+          echo "deployment-id=$deployment_id"
+        } >> "$GITHUB_OUTPUT"
+
+    # 認証なしで叩いて 401 が返ることを確かめる。出した直後は URL がまだ引けないことが
+    # あるので、少し待つ。**401 以外のまま終われば落とす** (200 なら壁が無い)。
+    - name: Check that the preview demands BASIC auth
+      shell: bash
+      env:
+        URL: ${{ steps.deploy.outputs.url }}
+      run: |
+        set -euo pipefail
+        for _ in $(seq 1 10); do
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$URL/health" || true)
+          if [ "$status" = "401" ]; then exit 0; fi
+          if [ "$status" = "200" ]; then break; fi
+          sleep 3
+        done
+        echo "::error::認証なしの $URL/health が 401 を返さない (最後の応答: $status)。"
+        exit 1
+
+    - name: Smoke
+      shell: bash
+      env:
+        SMOKE_BASE: ${{ steps.deploy.outputs.url }}
+        SMOKE_USER: ${{ inputs.basic-auth-user }}
+        SMOKE_PASS: ${{ inputs.basic-auth-pass }}
+      run: pnpm run smoke

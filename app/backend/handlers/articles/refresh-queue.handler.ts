@@ -75,8 +75,7 @@ function skippedTypes(messages: MessageBatch["messages"]): readonly string[] {
 export async function handleRefreshQueue(batch: MessageBatch, env: Env): Promise<void> {
   const logger = new ConsoleLogger({ component: "refresh-queue" });
 
-  // wrangler が生成する型は、いま設定してある値のリテラルに固まる。切り替えの前後で
-  // 型エラーにならないよう、ここでは文字列として比べる (resolve-content-store と同じ)。
+  // 設定から導かれる型はただの文字列なので、文字列として比べる (resolve-content-store と同じ)。
   const contentSource: string = env.CONTENT_SOURCE;
   if (contentSource !== "artifacts") {
     logger.info("コンテンツリポジトリが Artifacts ではないので push イベントを読み飛ばす", {
@@ -103,7 +102,7 @@ export async function handleRefreshQueue(batch: MessageBatch, env: Env): Promise
 
   const pushes = verdicts.filter((verdict) => verdict === "refresh").length;
   if (pushes === 0 && unrecognized === 0) {
-    // 読み飛ばした種別を載せる。実 push で初めて分かることがあるので、`wrangler tail` から
+    // 読み飛ばした種別を載せる。実 push で初めて分かることがあるので、`cf observability tail` から
     // 「何が来て読み飛ばされたのか」を追えるようにしておく。
     logger.info("同期の要らないイベントだった", {
       branch,

@@ -11,7 +11,7 @@
       "Bash(pnpm run fix)",
       "Bash(pnpm run test:run)",
       "Bash(pnpm run build)",
-      "Bash(pnpm run wrangler:check)",
+      "Bash(pnpm run config:check)",
       "Bash(git status)",
       "Bash(git status:*)",
       "Bash(git diff:*)",

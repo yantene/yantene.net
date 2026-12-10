@@ -4,7 +4,7 @@ import { createTestApp } from "~/backend/test-app";
 const ORIGIN = "https://yantene.net";
 
 function get(path: string, init: RequestInit = {}): Promise<Response> {
-  return Promise.resolve(createTestApp().request(`${ORIGIN}${path}`, init, {}));
+  return Promise.resolve(createTestApp().request(`${ORIGIN}${path}`, init, { BASIC_AUTH: "off" }));
 }
 
 /*
@@ -100,7 +100,11 @@ describe("redirectTrailingSlash (full app)", () => {
 
   /* staging の壁の内側に置く。認証の前に行き先 (どの URL が在るか) を答えない。 */
   it("BASIC 認証が先に効く", async () => {
-    const env = { BASIC_AUTH_USER: "u", BASIC_AUTH_PASS: "p" } as unknown as Env;
+    const env = {
+      BASIC_AUTH: "required",
+      BASIC_AUTH_USER: "u",
+      BASIC_AUTH_PASS: "p",
+    } as unknown as Env;
 
     const res = await createTestApp().request(`${ORIGIN}/articles/`, {}, env);
 

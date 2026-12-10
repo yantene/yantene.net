@@ -1,4 +1,5 @@
-# ブランチから staging に preview を上げる。
+# ブランチから staging の下に Worker Preview を立てる。ここで alias と呼んでいるのは
+# プレビューの名前のこと (URL の頭に出る)。
 #
 # deploy-preview.yml が走るのは PR のときだけで、alias も pr-<番号> に固定されている。
 # そのため「複数の PR を合わせた姿を見たい」「まだ PR にしていないブランチを触りたい」
@@ -13,8 +14,11 @@
 # - 画面から起動する (workflow_dispatch): ブランチ名を preview/ に変えたくないときや、
 #   alias を別に付けたいとき。**既定ブランチにこのファイルが無いと口が出ない**
 #
-# **staging.yantene.net が出すものは動かない。** 打つのは versions upload だけで、
-# 配信を切り替える versions deploy は打たない。
+# **staging.yantene.net が出すものは動かない。** 立てるのは Worker Preview (cf previews deploy) で、
+# staging の配信は切り替えない。
+#
+# ⚠️ **PR のプレビューと違い、勝手には消えない。** 用が済んだら手で消す。
+#   pnpm exec cf previews delete <名前> --worker yantene-staging
 name: Preview
 
 on:
@@ -24,7 +28,7 @@ on:
   workflow_dispatch:
     inputs:
       alias:
-        description: "Preview alias (英小文字・数字・ハイフン。URL の頭に出る)"
+        description: "Preview の名前 (英小文字・数字・ハイフン。URL の頭に出る)"
         required: true
         type: string
 
@@ -32,6 +36,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ inputs.alias || github.ref_name }}
   cancel-in-progress: true
+
+# cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
+env:
+  CF_SEND_TELEMETRY: "false"
 
 jobs:
   preview:
@@ -43,7 +51,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # alias は URL のホスト名の一部になる。wrangler 側でも弾かれるが、弾かれ方が
+      # alias は URL のホスト名の一部になる。cf 側でも弾かれるが、弾かれ方が
       # 分かりにくいので、読める形で先に止める。
       #
       # push から来たときはブランチ名の preview/ から後ろを使う。スラッシュを含む名前
@@ -72,46 +80,40 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build
-        run: CLOUDFLARE_ENV=staging pnpm run build
+        run: pnpm run build:preview
 
       # migration は当てない。当てる先は staging の共有 DB で、確認のために上げた版の
       # 都合でスキーマを動かすと staging.yantene.net を見ている側に影響する。
       # migration を含むブランチは今までどおり PR の deploy-preview.yml に任せること。
-      - name: Upload preview version
+      - name: Deploy preview
         id: preview
-        uses: cloudflare/wrangler-action@da0e0dfe58b7a431659754fdf3f186c529afbe65 # v3.14.1
+        uses: ./.github/actions/deploy-preview
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: versions upload --env staging --preview-alias ${{ steps.alias.outputs.value }}
+          name: ${{ steps.alias.outputs.value }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          basic-auth-user: ${{ secrets.STAGING_BASIC_AUTH_USER }}
+          basic-auth-pass: ${{ secrets.STAGING_BASIC_AUTH_PASS }}
 
       # 起動した本人がログを開かずに URL を読めるように、ジョブの要約に出す。
       # PR が無いのでコメントの貼り先が無い。
       - name: Summarize
         if: always()
         env:
-          WRANGLER_OUTPUT: ${{ steps.preview.outputs.command-output }}
+          URL: ${{ steps.preview.outputs.url }}
           ALIAS: ${{ steps.alias.outputs.value }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          URL=$(printf '%s' "$WRANGLER_OUTPUT" \
-            | grep -oE 'Version Preview Alias URL:[[:space:]]+https://[^[:space:]]+' \
-            | grep -oE 'https://.*' | head -1)
           {
             echo "## Preview"
             echo
-            echo "- ref: \`${{ github.ref_name }}\`"
-            echo "- alias: \`$ALIAS\`"
+            echo "- ref: \`$REF_NAME\`"
+            echo "- name: \`$ALIAS\`"
             if [ -n "$URL" ]; then
               echo "- URL: $URL"
             else
-              echo "- URL: 取れなかった (下のログを見ること)"
+              echo "- URL: 取れなかった (上の段のログを見ること)"
             fi
             echo
-            echo "<details><summary>Wrangler Output</summary>"
-            echo
-            echo '```'
-            printf '%s\n' "$WRANGLER_OUTPUT"
-            echo '```'
-            echo
-            echo "</details>"
+            echo "消すときは \`pnpm exec cf previews delete $ALIAS --worker yantene-staging\`。"
           } >> "$GITHUB_STEP_SUMMARY"

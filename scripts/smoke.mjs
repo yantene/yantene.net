@@ -38,7 +38,8 @@ if (base === undefined || base.length === 0) {
 const user = process.env.SMOKE_USER;
 const pass = process.env.SMOKE_PASS;
 let authHeader = {};
-if (user !== undefined && pass !== undefined) {
+// CI は渡していない secret を空文字にして寄こすので、空も「無い」として扱う。
+if (user !== undefined && user !== "" && pass !== undefined && pass !== "") {
   // eslint-disable-next-line unicorn/prefer-uint8array-base64 -- Uint8Array#toBase64 は Node 24.18 に未実装。
   const encoded = Buffer.from(`${user}:${pass}`).toString("base64");
   authHeader = { Authorization: `Basic ${encoded}` };
@@ -164,7 +165,10 @@ for (const { label, path, headers, expectContentType, expectBodyIncludes } of pa
     status = res.status;
     contentType = res.headers.get("content-type") ?? "";
     // 本文を見るのは求められたときだけ。全件読むと OG 画像まで丸ごと落としてしまう。
-    if (expectBodyIncludes !== undefined) body = await res.text();
+    // 読まない本文は捨てる。放っておくと接続が開いたままになり、全部確かめ終えたあとも
+    // プロセスが数分居座る (CI で 6 分半待たされた)。
+    if (expectBodyIncludes === undefined) await res.body?.cancel();
+    else body = await res.text();
   } catch (error) {
     console.log(`x ERR ${label} (${error.message})`);
     failed += 1;

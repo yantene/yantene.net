@@ -113,7 +113,7 @@ type AnyLoader = (args: never) => unknown;
 async function loaderDataOf(loader: AnyLoader, path: string): Promise<object> {
   const context = new RouterContextProvider();
   context.set(cloudflareContext, {
-    env: { APP_ENV: "test" } as unknown as Env,
+    env: { BASIC_AUTH: "off", APP_ENV: "test" } as unknown as Env,
     ctx: {} as unknown as ExecutionContext,
   });
   // クエリを付けておく。構造化データの `url` に、絞り込みやトークンを載せないこと。

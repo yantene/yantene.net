@@ -38,7 +38,7 @@ Cloudflare Workers + Hono + React Router v7 + React + Drizzle ORM で構築。
 前提: Node.js 24 系・pnpm 11 系 (DevContainer を使う場合は同梱の `.devcontainer/` で自動構築)。
 
 ```bash
-pnpm install            # 依存導入 + 型生成 (postinstall で wrangler types)
+pnpm install            # 依存導入 + 型生成 (postinstall で cf workers types)
 pnpm run db:dev:migrate # ローカル D1 にマイグレーション適用 (初回必須)
 pnpm dev                # 開発サーバー (http://localhost:5173)
 ```
@@ -56,7 +56,7 @@ app/
 │   ├── services/           # アプリケーションサービス (ユースケース)
 │   ├── handlers/           # HTTP ハンドラ (Composition Root): articles/ / feed / og / seo
 │   ├── middleware/         # BASIC 認証
-│   └── index.ts            # Hono アプリ (default export, wrangler の main)
+│   └── index.ts            # getApp(): Hono アプリを組み立てて返す
 ├── frontend/               # React Router v7 アプリケーション
 │   ├── routes/             # ページルート (loader / meta / component を同居)
 │   ├── routes.ts           # ルート定義
@@ -150,11 +150,11 @@ pnpm run release              # GitHub Release を切る (production デプロ�
 | staging     | PR / push to main | 検証環境 (BASIC 認証付き) |
 | production  | GitHub Release    | 本番環境                  |
 
-- ビルド時に `CLOUDFLARE_ENV=staging|production pnpm run build` で環境を切り替える。
+- ビルド時に `vp build --mode staging|production` で環境を切り替える (mode の名前 = 環境の名前)。
 - production は `pnpm run release` → GitHub Release 公開 → `deploy-production.yml` で自動デプロイ。
 
 > ⚠️ ステージング環境の BASIC 認証 (`middleware/basic-auth.ts`) は削除しないこと。
-> `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` が設定されている場合のみ有効化される。
+> かける環境は `cloudflare.config.ts` が決め、資格情報が無ければ素通しにせず 500 を返す。
 
 ## アーキテクチャと規約
 
