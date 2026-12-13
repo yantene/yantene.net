@@ -42,7 +42,7 @@ Web サイトは自己表現の場であり、Web 屋として細部にこだわ
 コンテンツリポジトリは Cloudflare Artifacts に置く
 ([ADR 0034](../../docs/adr/0034-artifacts-as-content-source-of-truth.md))。環境ごとに
 リポジトリを分け (`yantene/yantene-production` / `yantene/yantene-staging`)、どちらも
-`main` だけを見る。どれを読むかは `wrangler.jsonc` の vars
+`main` だけを見る。どれを読むかは `cloudflare.config.ts` の変数
 (`CONTENT_SOURCE` / `ARTIFACTS_REPO`) が決める。**staging と production は `artifacts`、
 手元 (development) は `local`。**
 
@@ -61,9 +61,9 @@ curl -X POST http://localhost:5173/api/v1/refresh -H "X-Refresh-Token: <.dev.var
 - 読む範囲は push すれば載るものと同じ (`git ls-files`)。`.gitignore` で外したものは読まない
 - Worker からホストのファイルは読めないので、**Vite の dev サーバーが口を出している**
   (`vite/content-bridge.ts`)。`pnpm run preview` には口が無い。ポートを 5173 から動かしたら
-  wrangler.jsonc の `LOCAL_CONTENT_URL` も合わせる
+  `cloudflare.config.ts` の `LOCAL_CONTENT_URL` も合わせる
 - `draft` は管理者にしか見えない。手元のログインはメールが届かない代わりに、本文が
-  `.wrangler/tmp/email/` にファイルで書き出される (dev サーバーのログにパスが出る)。
+  `.cloudflare/tmp/email/` にファイルで書き出される (dev サーバーのログにパスが出る)。
   そこにあるリンクを開く
 - 同期が `no such table` で落ちたら、手元の D1 に migration が当たっていない
   (`pnpm run db:dev:migrate`)
@@ -327,7 +327,7 @@ refresh はコンテンツの push で走る。**3 週間 push が無ければ�
 直接消すことになる。
 
 ```bash
-pnpm exec wrangler d1 execute yantene-production --env production --remote --command \
+pnpm exec cf d1 raw 32bddf3b-622f-4fb7-ad09-bafdb8f2dda7 --sql \
   "DELETE FROM link_cards WHERE url = 'https://dead.example/';"
 ```
 
@@ -953,7 +953,7 @@ upsert 1 手。** KV で読んで足して書くと、各国に散った相手�
 止めるときは D1 に 1 行足す。**登録したホストの下位ドメインも一緒に止まる。**
 
 ```bash
-pnpm exec wrangler d1 execute yantene-production --env production --remote --command \
+pnpm exec cf d1 raw 32bddf3b-622f-4fb7-ad09-bafdb8f2dda7 --sql \
   "INSERT INTO webmention_blocks (host, reason, created_at) VALUES ('spam.example', '理由', unixepoch());"
 ```
 

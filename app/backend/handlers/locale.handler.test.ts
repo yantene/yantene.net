@@ -4,7 +4,7 @@ import { createTestApp } from "~/backend/test-app";
 import { localeCookieName, localeField, localePath, localeReturnToField } from "~/lib/i18n/locale";
 
 function env(appEnv: string): Env {
-  return { APP_ENV: appEnv } as unknown as Env;
+  return { BASIC_AUTH: "off", APP_ENV: appEnv } as unknown as Env;
 }
 
 /**

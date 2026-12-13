@@ -29,6 +29,7 @@ function fetchPreview(d1: D1Database, slug: string, extra: Partial<Env> = {}): P
       `/api/v1/articles/${slug}/preview`,
       {},
       {
+        BASIC_AUTH: "off",
         D1: d1,
         ...extra,
       },
@@ -75,7 +76,11 @@ describe("createArticlePreviewApiRouter GET /:slug/preview", () => {
     const d1 = createTestD1();
     await seedWith(d1, "published");
 
-    const credentials = { BASIC_AUTH_USER: "user", BASIC_AUTH_PASS: "pass" };
+    const credentials = {
+      BASIC_AUTH: "required",
+      BASIC_AUTH_USER: "user",
+      BASIC_AUTH_PASS: "pass",
+    };
     const res = await createTestApp().request(
       "/api/v1/articles/hello/preview",
       { headers: { Authorization: `Basic ${btoa("user:pass")}` } },
@@ -175,7 +180,7 @@ describe("createArticlePreviewApiRouter GET /:slug/preview", () => {
   it("keeps the whole app on the faster router", async () => {
     const d1 = createTestD1();
     const app = createTestApp();
-    await app.request("/api/v1/articles/hello/preview", {}, { D1: d1 });
+    await app.request("/api/v1/articles/hello/preview", {}, { BASIC_AUTH: "off", D1: d1 });
 
     expect(app.router.name).toBe("SmartRouter + RegExpRouter");
   });

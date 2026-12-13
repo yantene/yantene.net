@@ -51,6 +51,7 @@ async function setup(): Promise<Harness> {
 
   return {
     env: {
+      BASIC_AUTH: "off",
       D1: d1,
       SESSIONS: kv,
       APP_ENV: "test",

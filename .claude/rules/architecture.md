@@ -42,7 +42,7 @@ scripts/       # 運用スクリプト (release.sh / validate-migrations.mjs / d
 .claude/
 └── rules/     # プロジェクト規約 (CLAUDE.md が @ で読み込む。本ファイルもここ)
 .github/       # CI/CD ワークフロー・composite action (詳細は ci-cd.md)
-wrangler.jsonc # Cloudflare Workers 設定 (main は app/backend/index.ts を直接指定)
+cloudflare.config.ts # Cloudflare Workers 設定 (entrypoint は workers/app.ts。環境は mode で選ぶ)
 ```
 
 ### app/ 詳細
@@ -98,7 +98,7 @@ workers/
 ```
 
 Cloudflare Worker のエントリポイントは `workers/app.ts`。`getApp()` で組み立てた Hono の
-`fetch` を default export し、`wrangler.jsonc` の `main` に指定する。
+`fetch` を default export し、`cloudflare.config.ts` の `entrypoint` に指定する。
 
 ### 配置ルール
 
@@ -257,13 +257,16 @@ Vite の dev サーバーは HMR で CSS を inline `<style>` として注入す
 
 - **inline style / inline script / 外部リソースの追加など CSP に関わる変更をしたら、
   `pnpm run preview:staging` で必ず確認する** (dev で動いても本番で落ちる)
-- **`pnpm run preview` では確認できない。** こちらは `CLOUDFLARE_ENV` を指定しない
+- **`pnpm run preview` では確認できない。** こちらは `--mode development` の
   ビルドなので `APP_ENV=development` になり、CSP が付かない
 - Storybook にも CSP は無いので、CSP の確認には使えない
 
 ```bash
-pnpm run preview:staging   # CLOUDFLARE_ENV=staging でビルドして CSP 有効な状態を再現する
+pnpm run preview:staging   # --mode staging でビルドして CSP 有効な状態を再現する
 ```
+
+staging の設定なので BASIC 認証がかかる。`.dev.vars` に `BASIC_AUTH_USER` /
+`BASIC_AUTH_PASS` を置いておくこと (無いと全リクエストが 500 になる)。
 
 確認の目安。CSP ヘッダーの `nonce-...` と、HTML の `<script nonce="...">` が
 同一リクエスト内で一致していること。付けそこねた inline script / style はここで落ちる。

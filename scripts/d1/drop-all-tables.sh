@@ -7,35 +7,30 @@ if ! command -v jq &> /dev/null; then
 fi
 
 if [ "$#" -lt 1 ]; then
-  echo "Usage: $0 <database_name> [wrangler flags...]"
-  echo "  e.g. $0 my-db --remote --env staging"
+  echo "Usage: $0 <database_id> [cf flags...]"
+  echo "  e.g. $0 00000000-0000-4000-8000-000000000000 --local"
   exit 1
 fi
 
-# 1 番目を DB 名として取り出し、残りは wrangler d1 execute へそのまま透過する。
-# --remote だけでなく --env staging / --env production も渡せるようにし、
-# migrate と同じ解決コンテキストで drop する (reset の drop/migrate 不整合を防ぐ)。
-DB_NAME="$1"
+# 1 番目を DB の id として取り出し、残りは cf d1 raw へそのまま透過する。
+# ⚠️ cf は --local を付けない限りリモートの DB に当たる (wrangler とは既定が逆)。
+DB_ID="$1"
 shift
-wrangler_args=("$@")
+cf_args=("$@")
 
-tables=$(pnpm exec wrangler d1 execute "$DB_NAME" \
-  --json \
-  "${wrangler_args[@]}" \
-  --command "SELECT * FROM sqlite_master WHERE type='table';" \
-  | jq -r ".[0].results[].name")
+tables=$(pnpm exec cf d1 raw "$DB_ID" \
+  "${cf_args[@]}" \
+  --sql "SELECT name FROM sqlite_master WHERE type='table';" \
+  | jq -r ".[0].results.rows[][0]")
 
-sql_file=$(mktemp)
-trap 'rm -f "$sql_file"' EXIT
-
-echo "PRAGMA foreign_keys = OFF;" > "$sql_file"
+statements="PRAGMA foreign_keys = OFF;"
 for table in $tables; do
   if [[ $table != _cf_* && $table != "sqlite_sequence" ]]; then
-    echo "DROP TABLE IF EXISTS \"$table\";" >> "$sql_file"
+    statements+=" DROP TABLE IF EXISTS \"$table\";"
   fi
 done
-echo "DELETE FROM sqlite_sequence;" >> "$sql_file"
+statements+=" DELETE FROM sqlite_sequence;"
 
-pnpm exec wrangler d1 execute "$DB_NAME" "${wrangler_args[@]}" --file "$sql_file"
+pnpm exec cf d1 raw "$DB_ID" "${cf_args[@]}" --sql "$statements" > /dev/null
 
-echo "All tables dropped (except _cf_* and sqlite_sequence) from database '$DB_NAME'."
+echo "All tables dropped (except _cf_* and sqlite_sequence) from database '$DB_ID'."

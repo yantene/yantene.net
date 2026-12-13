@@ -27,7 +27,7 @@ async function seed(d1: D1Database): Promise<void> {
 }
 
 function envWith(d1: D1Database): Env {
-  return { D1: d1 } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1 } as unknown as Env;
 }
 
 /**

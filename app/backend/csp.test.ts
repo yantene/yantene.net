@@ -13,7 +13,7 @@ import { createTestApp } from "~/backend/test-app";
  */
 describe("content security policy", () => {
   function env(appEnv: string): Env {
-    return { APP_ENV: appEnv } as unknown as Env;
+    return { BASIC_AUTH: "off", APP_ENV: appEnv } as unknown as Env;
   }
 
   async function cspOf(appEnv: string): Promise<string | null> {

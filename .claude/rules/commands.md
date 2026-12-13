@@ -5,6 +5,7 @@
 pnpm dev              # 開発サーバー起動 (CSP は付かない: ADR 0007)
 pnpm run preview      # 本番ビルドをローカルで確認 (development 相当・CSP なし)
 pnpm run preview:staging  # staging ビルドで確認。CSP を検証したいときはこちら
+pnpm run build:preview    # Worker Preview 用に staging の設定でビルドする (cf previews deploy --prebuilt に渡す)
 pnpm test             # テスト watch mode
 pnpm run test:run     # テスト 1 回実行
 

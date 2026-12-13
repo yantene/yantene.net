@@ -27,7 +27,7 @@ export const WEB_ANALYTICS_REPORT_ORIGIN = "https://cloudflareinsights.com";
  * 計測先のサイトトークン。
  *
  * **秘密ではない。** 読み手に配る HTML にそのまま載る値で、隠す意味がない。secret や
- * wrangler.jsonc の vars に逃がさずここに置いてあるのは、環境ごとの設定漏れという失敗の
+ * cloudflare.config.ts の変数に逃がさずここに置いてあるのは、環境ごとの設定漏れという失敗の
  * 形そのものを無くすため。入れ忘れても「ビーコンの無い正常なページ」に見えるだけなので、
  * 数が入っていないと気づくまでの手がかりが何も無い。
  *

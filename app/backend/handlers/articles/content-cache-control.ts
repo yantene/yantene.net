@@ -1,3 +1,5 @@
+import { isBehindBasicAuth } from "~/backend/basic-auth-policy";
+
 /** 記事のコンテンツ配信 (アセット・原文 Markdown) に付ける max-age。 */
 const MAX_AGE_SECONDS = 3600;
 
@@ -10,8 +12,7 @@ const MAX_AGE_SECONDS = 3600;
  * refresh で内容が更新され得るため immutable にはしない。
  */
 export function contentCacheControlFor(env: Env): string {
-  const isBasicAuthEnabled = env.BASIC_AUTH_USER !== undefined && env.BASIC_AUTH_PASS !== undefined;
-  const scope = isBasicAuthEnabled ? "private" : "public";
+  const scope = isBehindBasicAuth(env) ? "private" : "public";
   return `${scope}, max-age=${String(MAX_AGE_SECONDS)}`;
 }
 

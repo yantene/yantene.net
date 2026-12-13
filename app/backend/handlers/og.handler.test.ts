@@ -4,7 +4,7 @@ import { createTestD1 } from "~/backend/infra/d1/test-helper";
 
 /** カードを描くところまでは行かないので、D1 だけあればよい。 */
 function envWith(d1: D1Database): Env {
-  return { D1: d1 } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1 } as unknown as Env;
 }
 
 /** 応答を、断り方として見比べられる形に均す。 */

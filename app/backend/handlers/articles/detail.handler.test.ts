@@ -54,7 +54,7 @@ async function seed(d1: D1Database, bucket: R2Bucket): Promise<void> {
 }
 
 function env(d1: D1Database, bucket: R2Bucket): Env {
-  return { D1: d1, R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1, R2: bucket } as unknown as Env;
 }
 
 async function fetchDetail(

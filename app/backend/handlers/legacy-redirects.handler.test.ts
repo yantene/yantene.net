@@ -4,7 +4,7 @@ import { slugsRedirectedFromFormerPath } from "~/backend/domain/article";
 import { createTestApp } from "~/backend/test-app";
 
 function env(): Env {
-  return {} as unknown as Env;
+  return { BASIC_AUTH: "off" } as unknown as Env;
 }
 
 /**

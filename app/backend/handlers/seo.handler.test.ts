@@ -12,7 +12,9 @@ function envFor(options: { readonly private: boolean }): Env {
   return {
     D1: createTestD1(),
     APP_ENV: "test",
-    ...(options.private ? { BASIC_AUTH_USER: "user", BASIC_AUTH_PASS: "pass" } : {}),
+    ...(options.private
+      ? { BASIC_AUTH: "required", BASIC_AUTH_USER: "user", BASIC_AUTH_PASS: "pass" }
+      : { BASIC_AUTH: "off" }),
   } as unknown as Env;
 }
 
@@ -87,6 +89,7 @@ describe("GET /sitemap.xml", () => {
       "https://yantene.net/sitemap.xml",
       {},
       {
+        BASIC_AUTH: "off",
         D1: d1,
         APP_ENV: "test",
       },
@@ -120,7 +123,7 @@ describe("GET /sitemap.xml", () => {
     const response = await createTestApp().request(
       "https://yantene.net/sitemap.xml",
       {},
-      { D1: d1, APP_ENV: "test" },
+      { BASIC_AUTH: "off", D1: d1, APP_ENV: "test" },
     );
     const body = await response.text();
 

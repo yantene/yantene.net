@@ -15,7 +15,7 @@ import { createTestApp } from "~/backend/test-app";
 import { ArticlesRefreshService } from "~/backend/services/articles-refresh.service";
 
 function envWith(d1: D1Database, bucket: R2Bucket): Env {
-  return { D1: d1, R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1, R2: bucket } as unknown as Env;
 }
 
 /** 索引に記事を 1 本入れる。配信はこの行が在ることを条件にする (#316)。 */
@@ -182,6 +182,7 @@ describe("createArticleAssetsRouter GET /:slug/assets/:path", () => {
     const env = {
       D1: d1,
       R2: bucket,
+      BASIC_AUTH: "required",
       BASIC_AUTH_USER: "u",
       BASIC_AUTH_PASS: "p",
     } as unknown as Env;
@@ -198,7 +199,7 @@ describe("article asset public routing (full app)", () => {
     const { bucket } = createTestR2();
     await seedArticle(d1);
     await seedAsset(bucket);
-    const env = { R2: bucket, D1: d1 } as unknown as Env;
+    const env = { BASIC_AUTH: "off", R2: bucket, D1: d1 } as unknown as Env;
 
     const res = await createTestApp().request("/api/v1/articles/hello/assets/cover.png", {}, env);
     // React Router へ落ちず Hono 側が応答している (ダミー委譲は 404 を返す)。
