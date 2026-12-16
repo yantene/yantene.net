@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { Temporal } from "@js-temporal/polyfill";
 import type { Context } from "hono";
 import type { SignInToken } from "~/backend/domain/auth";
 import { EmailAddress, SignInRequestId, SignInToken as SignInTokenVo } from "~/backend/domain/auth";

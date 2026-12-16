@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { ArticleSlug } from "~/backend/domain/article";
 import { viewWeightLog } from "~/backend/domain/content-view";
 import { Session, SessionId } from "~/backend/domain/session";

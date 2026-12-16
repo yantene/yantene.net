@@ -2,7 +2,6 @@ import type { Root } from "mdast";
 import { describe, expect, it } from "vitest";
 import { loadWorkDetailPage, loadWorks, loadWorksPage } from "./pages.handler";
 import type { ArticleStatus } from "~/backend/domain/article";
-import { Temporal } from "@js-temporal/polyfill";
 import { Article, ArticleSlug, ArticleTitle } from "~/backend/domain/article";
 import { Profile, ProfileName, Tagline } from "~/backend/domain/profile";
 import {

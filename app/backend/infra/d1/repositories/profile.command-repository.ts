@@ -1,6 +1,5 @@
 import type { HistoryEntry, IProfileCommandRepository, Profile } from "~/backend/domain/profile";
 import type { IUnpersisted } from "~/backend/domain/shared";
-import { Temporal } from "@js-temporal/polyfill";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { PROFILE_ID } from "~/backend/domain/profile";

@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { mf2 } from "microformats-parser";
 import {
   WebmentionAuthor,
