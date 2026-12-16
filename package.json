@@ -102,7 +102,7 @@
     "vitest": "^4.1.11"
   },
   "engines": {
-    "node": "24.15.0"
+    "node": "26.15.0"
   },
   "packageManager": "pnpm@11.1.2"
 }
