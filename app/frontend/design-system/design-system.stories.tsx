@@ -18,6 +18,8 @@ const COLORS = [
   { token: "--sheet-line", note: "罫。箱の縁、行の区切り" },
   { token: "--sheet-link", note: "押せる字" },
   { token: "--sheet-hover", note: "押せるものの hover" },
+  { token: "--sheet-on-ink", note: "濃紺の地の上の字" },
+  { token: "--sheet-on-ink-soft", note: "濃紺の地の上の補足の字" },
 ] as const;
 
 function Swatches(): React.JSX.Element {

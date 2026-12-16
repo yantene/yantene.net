@@ -88,8 +88,8 @@ button.article-actions-pill {
 .article-actions-share-panel {
   margin: 0;
   padding: 0.375rem;
-  border: 1px solid var(--color-base-300);
-  border-radius: 0.75rem;
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
   background-color: var(--color-base-100);
   color: inherit;
 }

@@ -131,7 +131,7 @@ export function ProfileHistory({ history }: ProfileHistoryProps): React.JSX.Elem
                           取り残される (#522)。WORD JOINER を挟んでも止まらない — Chrome は
                           atomic inline (inline-block の中の SVG) の直前では、WJ があっても
                           折る。実機で確かめた。**リンクは段落の先頭から始まる**ので、
-                          前に置けば取り残されようがない (`WorkList` と同じ置き方)。
+                          前に置けば取り残されようがない。
                         */}
                         <span
                           className="profile-history-external mr-1 align-baseline text-base-content/40 transition-colors group-hover:text-primary"

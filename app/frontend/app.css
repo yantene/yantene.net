@@ -60,7 +60,6 @@
 @import "./design-system/tokens.css";
 @import "./design-system/parts.css";
 @import "./routes/home.css";
-@import "./routes/page-intro.css";
 @import "./routes/articles.css";
 @import "./routes/articles.$slug.css";
 /*

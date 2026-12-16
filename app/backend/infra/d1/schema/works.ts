@@ -44,7 +44,7 @@ export const works = sqliteTable(
 );
 
 /**
- * 作品のスクリーンショット。書いた順 (`position`) に `/works/<slug>` の頭に並ぶ。
+ * 作品のスクリーンショット。書いた順 (`position`) に持つ。1 枚目が `/works` の札の表紙になる。
  *
  * - src: アセット API の URL (`/api/v1/works/<slug>/assets/<path>`)。同期のときに解決して
  *   入れるので、描く側はそのまま `src` に置ける

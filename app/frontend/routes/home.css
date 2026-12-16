@@ -340,7 +340,7 @@
   left: calc(var(--home-timeline-dot-column) / 2);
   width: 0.5rem;
   height: 0.5rem;
-  border: 1px solid var(--color-base-300);
+  border: var(--sheet-edge);
   border-radius: 50%;
   background: var(--color-base-100);
   translate: -50% -50%;

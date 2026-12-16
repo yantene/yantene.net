@@ -73,6 +73,15 @@
   background: var(--sheet-hover);
 }
 
+.ds-swatch--sheet-on-ink {
+  background: var(--sheet-on-ink);
+}
+
+/* 薄い白は白の地では見えないので、濃紺の上に重ねて見せる。 */
+.ds-swatch--sheet-on-ink-soft {
+  background: linear-gradient(var(--sheet-on-ink-soft), var(--sheet-on-ink-soft)), var(--sheet-ink);
+}
+
 .ds-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

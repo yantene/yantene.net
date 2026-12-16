@@ -1,6 +1,6 @@
 # 0048. 書き手とサイトに `@id` を付け、どのページの構造化データからも指す
 
-- Status: Accepted
+- Status: Accepted (作品ごとのページと `CreativeWork` は [ADR 0056](0056-show-works-on-one-page-and-link-straight-to-them.md) で畳んだ)
 - Date: 2026-11-16
 - Deciders: @yantene
 

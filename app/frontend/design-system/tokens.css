@@ -23,6 +23,11 @@
   --sheet-link: #2b4a76;
   /* 押せるものにカーソルを載せたときの地。 */
   --sheet-hover: #f4f6fa;
+  /* 濃紺の地 (作品の表紙の板) に載せる字と方眼。紺と白の 2 色の中で、白の濃さだけを変える。 */
+  --sheet-on-ink: #ffffff;
+  --sheet-on-ink-soft: rgb(255 255 255 / 0.75);
+  --sheet-grid: rgb(255 255 255 / 0.12);
+  --sheet-grid-fine: rgb(255 255 255 / 0.05);
   /* ヒーローとページ末尾で共有する街の筆。 */
   --sheet-city-line: var(--sheet-ink);
   --sheet-city-stroke: 1.5px;
@@ -38,7 +43,7 @@
   --color-base-300: var(--sheet-line);
   --color-base-content: var(--sheet-ink);
   --color-primary: var(--sheet-link);
-  --color-primary-content: #ffffff;
+  --color-primary-content: var(--sheet-on-ink);
   --color-foreground: var(--sheet-ink);
   --color-muted-foreground: var(--sheet-ink-soft);
   --color-border: var(--sheet-line);

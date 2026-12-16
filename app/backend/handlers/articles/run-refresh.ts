@@ -78,7 +78,7 @@ export async function runRefresh(
   // 本文に貼られた URL のカードを揃える。記事の同期とは失敗の扱いが違う
   // (外部サイトが落ちていることは異常ではない) ので、別のサービスに分けている。
   // 長い自己紹介と作品の説明が貼った URL も同じ表に入れる
-  // (`/about` と `/works/<slug>` だけカードにならない、を避ける)。
+  // (`/about` と `/works` だけカードにならない、を避ける)。
   const logger = new ConsoleLogger({ component: "link-cards" });
   const linkedUrls = [
     ...new Set([...result.linkedUrls, ...profile.linkedUrls, ...works.linkedUrls]),
@@ -117,7 +117,7 @@ export async function runRefresh(
   ).sync({ force });
 
   // linkedUrls は 3 つを合わせたもの (カードの同期に渡したものと同じ) を返す。
-  // 記事の分だけを返すと、`/about` と `/works/<slug>` のカードが取れたか取れなかったかを
+  // 記事の分だけを返すと、`/about` と `/works` のカードが取れたか取れなかったかを
   // 結果から辿れない。
   return { ...result, linkedUrls, profile, works, linkCards, embeddings };
 }

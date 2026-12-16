@@ -66,7 +66,7 @@ function WorkCover({ work }: { readonly work: PublicWork }): React.JSX.Element {
     <span className="sheet-window work-showcase-cover">
       <img
         src={shot.src}
-        alt=""
+        alt={shot.alt}
         width={shot.width ?? undefined}
         height={shot.height ?? undefined}
         decoding="async"

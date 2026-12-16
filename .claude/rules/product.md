@@ -697,9 +697,9 @@ push を合図に D1 と R2 へ同期される
 欄を無視したままハッシュを覚えるので、コードが出たあとの同期でも「変わっていない」と
 飛ばされる。先に push してしまったら force refresh を流す。
 
-⚠️ **一覧の名乗り (題 + 一文) は `page-intro` / `page-heading` / `page-lead`。**
-`/articles` と `/works` が `routes/page-intro.css` を共有する。片方だけ直すと、同じ役の
-見出しが場所によって違う大きさで出る。
+⚠️ **一覧の名乗り (題 + 一文) は `PageHead` (`components/sheet/`)。** `/articles` と
+`/works` が同じ部品を使う。ページごとに書き写すと、同じ役の見出しが場所によって違う
+大きさで出る。
 
 ## サイトの案内 (ヘッダー)
 
