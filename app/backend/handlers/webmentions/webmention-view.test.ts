@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { toWebmentionGroups, toWebmentionView } from "./webmention-view";
 import { ArticleSlug } from "~/backend/domain/article";

@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LinkCardsRefreshService } from "./link-cards-refresh.service";
 import type {

@@ -6,7 +6,6 @@
  * 受ける」ところを確かめるので、ヘッダーをそのまま通す node で走らせる
  * (reaction.handler.test.ts と同じ理由)。
  */
-import { Temporal } from "@js-temporal/polyfill";
 import { RouterContextProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { action, headers } from "./articles.$slug";

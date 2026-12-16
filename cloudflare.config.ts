@@ -124,7 +124,9 @@ export default defineConfig((ctx) => {
     worker: {
       name: resources.workerName,
       compatibilityDate: "2026-01-27",
-      compatibilityFlags: ["nodejs_compat"],
+      // temporal: Temporal をランタイムの実装で使う (compatibility date 2026-12-01 以降は既定)。
+      // 日付を上げると関係ない挙動の変更までまとめて入るため、フラグだけを足している。
+      compatibilityFlags: ["nodejs_compat", "temporal"],
       entrypoint: "./workers/app.ts",
       observability: {
         enabled: true,

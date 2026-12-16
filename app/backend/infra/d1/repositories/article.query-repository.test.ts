@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { D1ArticleSearchIndex } from "./article-search-index";
 import { D1ArticleCommandRepository } from "./article.command-repository";

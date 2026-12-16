@@ -5,7 +5,6 @@
  * ストリームとして読ませる。happy-dom の Response は body の扱いが素の実装と
  * 異なるので、ここは node で走らせる。
  */
-import { Temporal } from "@js-temporal/polyfill";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ArticleId } from "~/backend/domain/article";
 import { Article, ArticleSlug, ArticleTitle } from "~/backend/domain/article";

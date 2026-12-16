@@ -1,6 +1,5 @@
 import type { IUnpersisted } from "~/backend/domain/shared";
 import type { IWorkCommandRepository, Work, WorkSlug } from "~/backend/domain/work";
-import { Temporal } from "@js-temporal/polyfill";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { workArticles, workScreenshots, works } from "~/backend/infra/d1/schema";

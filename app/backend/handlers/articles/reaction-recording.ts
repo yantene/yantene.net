@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import type { ArticleSlug } from "~/backend/domain/article";
 import type { ReactionEmoji } from "~/backend/domain/content-reaction";
 import type { Session, SessionId } from "~/backend/domain/session";

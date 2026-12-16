@@ -40,7 +40,6 @@
     "emoji:svg": "node scripts/copy-emoji-svg.mjs"
   },
   "dependencies": {
-    "@js-temporal/polyfill": "^0.5.1",
     "@sableclient/twemoji-font": "^1.0.4",
     "daisyui": "^5.7.27",
     "drizzle-orm": "^0.45.2",
@@ -102,7 +101,7 @@
     "vitest": "^4.1.11"
   },
   "engines": {
-    "node": "24.15.0"
+    "node": "26.15.0"
   },
   "packageManager": "pnpm@11.1.2"
 }

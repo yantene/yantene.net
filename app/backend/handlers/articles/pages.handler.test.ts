@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { loadArticlesListPage, loadHomePage } from "./pages.handler";
 import type { ArticlesListPageData } from "./pages.handler";

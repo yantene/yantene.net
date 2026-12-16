@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import type { AuthSessionId } from "~/backend/domain/auth";
 import { AuthSession, EmailAddress } from "~/backend/domain/auth";
 

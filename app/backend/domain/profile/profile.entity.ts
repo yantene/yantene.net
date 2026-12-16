@@ -2,7 +2,6 @@ import type { ProfileName } from "./profile-name.vo";
 import { ProfileIdentity } from "./profile-identity.vo";
 import type { SocialAccount } from "./social-account.vo";
 import type { Tagline } from "./tagline.vo";
-import type { Temporal } from "@js-temporal/polyfill";
 import type { EntityId, IPersisted, IUnpersisted } from "~/backend/domain/shared";
 
 export type ProfileId = EntityId<"Profile">;

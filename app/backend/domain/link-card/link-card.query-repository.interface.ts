@@ -1,6 +1,5 @@
 import type { LinkCardUrl } from "./link-card-url.vo";
 import type { LinkCard } from "./link-card.entity";
-import type { Temporal } from "@js-temporal/polyfill";
 
 /** 期限切れを絞り込むための境目。値の決め方はドメイン (staleCutoffs) が持つ。 */
 export interface StaleLinkCardQuery {

@@ -5,7 +5,6 @@
  * リクエストにセッションを載せられない。ここはセッションの往復そのものを確かめるので、
  * ヘッダーをそのまま通す node で走らせる。
  */
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it, vi } from "vitest";
 import type { ReactionsPayload } from "./reaction.handler";
 import { REACTION_MAIL_DAILY_LIMIT } from "./reaction-notification";
@@ -183,9 +182,13 @@ describe("リアクション API", () => {
      * 公開日の重みとの開きが広がるほど、足して引いたあとの丸めの誤差も大きくなる。実物の
      * 時計で流すと、公開日を固定したこのテストは日が経つだけで落ちるようになる (#565 の
      * 作業中に実際に落ちた)。止めるのは Date だけ (D1 の待ちに使うタイマーは動かす)。
+     * ネイティブの Temporal.Now は偽の時計に従わないので、押した日を読むところも止める。
      */
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-02-01T00:00:00Z"));
+    const today = vi
+      .spyOn(Temporal.Now, "plainDateISO")
+      .mockReturnValue(Temporal.PlainDate.from("2026-02-01"));
     try {
       const harness = await setup();
       const before = await logScore(harness);
@@ -198,6 +201,7 @@ describe("リアクション API", () => {
       expect(reacted).toBeGreaterThan(before ?? 0);
       expect(after).toBeCloseTo(before ?? 0, 10);
     } finally {
+      today.mockRestore();
       vi.useRealTimers();
     }
   });

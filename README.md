@@ -35,7 +35,7 @@ Cloudflare Workers + Hono + React Router v7 + React + Drizzle ORM で構築。
 
 ## クイックスタート
 
-前提: Node.js 24 系・pnpm 11 系 (DevContainer を使う場合は同梱の `.devcontainer/` で自動構築)。
+前提: Node.js 26 系・pnpm 11 系 (DevContainer を使う場合は同梱の `.devcontainer/` で自動構築)。
 
 ```bash
 pnpm install            # 依存導入 + 型生成 (postinstall で cf workers types)

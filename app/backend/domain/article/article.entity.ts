@@ -1,7 +1,6 @@
 import type { ArticleSlug } from "./article-slug.vo";
 import type { ArticleTitle } from "./article-title.vo";
 import type { ArticleStatus } from "./article-status";
-import type { Temporal } from "@js-temporal/polyfill";
 import type { EntityId, ImageUrl, IPersisted, IUnpersisted } from "~/backend/domain/shared";
 
 export type ArticleId = EntityId<"Article">;

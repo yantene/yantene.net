@@ -5,7 +5,6 @@ import type { WorkScreenshot } from "./work-screenshot.vo";
 import type { WorkSlug } from "./work-slug.vo";
 import type { WorkSummary } from "./work-summary.vo";
 import type { WorkUrl } from "./work-url.vo";
-import type { Temporal } from "@js-temporal/polyfill";
 import type { ArticleSlug } from "~/backend/domain/article";
 import { WorkStack } from "./work-stack.vo";
 import type { EntityId, IPersisted, IUnpersisted } from "~/backend/domain/shared";

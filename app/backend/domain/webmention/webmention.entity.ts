@@ -2,7 +2,6 @@ import type { WebmentionAuthor } from "./webmention-author.vo";
 import type { WebmentionContent } from "./webmention-content.vo";
 import type { WebmentionType } from "./webmention-type.vo";
 import type { WebmentionUrl } from "./webmention-url.vo";
-import type { Temporal } from "@js-temporal/polyfill";
 import type { ArticleId, ArticleSlug } from "~/backend/domain/article";
 import type { EntityId, IPersisted, IUnpersisted } from "~/backend/domain/shared";
 

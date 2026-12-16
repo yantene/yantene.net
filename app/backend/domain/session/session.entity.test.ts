@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { SessionId } from "./session-id.vo";
 import { Session } from "./session.entity";

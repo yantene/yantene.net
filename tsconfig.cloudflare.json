@@ -11,7 +11,8 @@
   "compilerOptions": {
     // strict / paths は親 tsconfig.json から継承する
     "composite": true,
-    "lib": ["DOM", "DOM.Iterable", "ES2023"],
+    // Temporal は Workers のネイティブ実装を使う (cloudflare.config.ts の temporal フラグ)。
+    "lib": ["DOM", "DOM.Iterable", "ES2023", "ESNext.Temporal"],
     // vite-plugin-svgr/client は `import X from "./x.svg?react"` の型を与える。
     "types": ["vite/client", "vite-plugin-svgr/client", "@testing-library/jest-dom"],
     "target": "ES2023",

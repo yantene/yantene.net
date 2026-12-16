@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { ImageUrl, entityId } from "~/backend/domain/shared";
 import { ArticleSlug } from "./article-slug.vo";

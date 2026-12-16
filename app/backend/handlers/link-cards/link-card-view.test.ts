@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { toLinkCardMap, toLinkCardView } from "./link-card-view";
 import type { LinkCardImageState } from "~/backend/domain/link-card";
