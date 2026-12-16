@@ -1,0 +1,96 @@
+/* デザインシステムの見本 (Storybook) だけが使う組み。画面からは読まない。 */
+.ds-page {
+  padding: 2rem;
+  background: var(--sheet-paper);
+}
+
+.ds-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  max-width: 56rem;
+}
+
+.ds-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.ds-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+.ds-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.ds-swatch-chip {
+  height: 4rem;
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
+}
+
+.ds-swatch-name {
+  font-family: var(--sheet-mono);
+  font-weight: 700;
+}
+
+.ds-swatch-note {
+  color: var(--sheet-ink-soft);
+}
+
+.ds-swatch--sheet-paper {
+  background: var(--sheet-paper);
+}
+
+.ds-swatch--sheet-sunk {
+  background: var(--sheet-sunk);
+}
+
+.ds-swatch--sheet-ink {
+  background: var(--sheet-ink);
+}
+
+.ds-swatch--sheet-ink-soft {
+  background: var(--sheet-ink-soft);
+}
+
+.ds-swatch--sheet-line {
+  background: var(--sheet-line);
+}
+
+.ds-swatch--sheet-link {
+  background: var(--sheet-link);
+}
+
+.ds-swatch--sheet-hover {
+  background: var(--sheet-hover);
+}
+
+.ds-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem;
+}
+
+.ds-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ds-card-boxed {
+  padding: 1.125rem;
+}
+
+.ds-card-window {
+  width: 100%;
+  height: 8rem;
+}

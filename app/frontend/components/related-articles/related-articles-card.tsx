@@ -1,6 +1,5 @@
 import { HiOutlineDocumentText, HiOutlineTag } from "react-icons/hi2";
 import { Link } from "react-router";
-import { toDisplayDate } from "~/frontend/lib/display-date";
 
 export interface RelatedArticleItem {
   readonly slug: string;
@@ -64,7 +63,7 @@ export function RelatedArticlesCard({
                   {article.title}
                 </span>
                 <time dateTime={article.publishedOn} className="related-card-date">
-                  {toDisplayDate(article.publishedOn)}
+                  {article.publishedOn}
                 </time>
               </span>
             </Link>

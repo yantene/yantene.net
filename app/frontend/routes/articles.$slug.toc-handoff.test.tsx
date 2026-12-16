@@ -43,19 +43,18 @@ function setPassedToc(passed: boolean): void {
   });
 }
 
-/** 現在地の見張り手に「この見出しだけが帯に入っている」と伝える。 */
+/** 「この見出しの節を読んでいる」位置までスクロールしたことにする (位置を差し替えてスクロールを起こす)。 */
 function setBand(activeIds: readonly string[]): void {
-  const observer = observers.find((o) => o.rootMargin === "0px 0px -80% 0px");
-  if (observer === undefined) throw new Error("現在地の見張り手が作られていない");
-  const entries = [...document.querySelectorAll(".mdast-prose h2, .mdast-prose h3")].map(
-    (target) =>
-      ({
-        target,
-        isIntersecting: activeIds.includes(target.id),
-      }) as unknown as IntersectionObserverEntry,
-  );
+  const [activeId] = activeIds;
+  const targets = [...document.querySelectorAll<HTMLElement>(".mdast-prose h2, .mdast-prose h3")];
+  const activeIndex = targets.findIndex((target) => target.id === activeId);
+  for (const [index, target] of targets.entries()) {
+    // 読んでいる見出しより前は画面の上へ出ていて、後ろはまだ画面の下にある。
+    const top = index < activeIndex ? -500 : index === activeIndex ? 10 : 5000;
+    target.getBoundingClientRect = () => ({ top }) as DOMRect;
+  }
   act(() => {
-    observer.callback(entries, {} as IntersectionObserver);
+    window.dispatchEvent(new Event("scroll"));
   });
 }
 

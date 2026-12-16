@@ -11,7 +11,6 @@ import * as signInConfirm from "./sign-in.confirm";
 import * as signInSent from "./sign-in.sent";
 import * as slides from "./slides";
 import { meta as worksMeta } from "./works";
-import { meta as workMeta } from "./works.$slug";
 import {
   collectionPageJsonLd,
   homeJsonLd,
@@ -76,15 +75,7 @@ const PASSED_THROUGH = {
   "routes/works.tsx": () => {
     const jsonLd = collectionPageJsonLd(ORIGIN, "/works");
     return {
-      actual: ldJsonOf(worksMeta, "/works", { ...BASE, works: [], jsonLd }),
-      expected: jsonLd,
-    };
-  },
-  "routes/works.$slug.tsx": () => {
-    const jsonLd = { "@type": "CreativeWork" };
-    const work = { slug: "infoholick", name: "infoholick", summary: "概要。", url: null };
-    return {
-      actual: ldJsonOf(workMeta, "/works/infoholick", { ...BASE, work, jsonLd }),
+      actual: ldJsonOf(worksMeta, "/works", { ...BASE, entries: [], jsonLd }),
       expected: jsonLd,
     };
   },
@@ -161,9 +152,5 @@ describe("ルートの meta は構造化データを HTML まで運ぶ", () => {
 describe("見つからなかったページは構造化データを出さない", () => {
   it("記事", () => {
     expect(ldJsonOf(articleMeta, "/articles/nope", { ...BASE, found: false })).toEqual([]);
-  });
-
-  it("作品", () => {
-    expect(ldJsonOf(workMeta, "/works/nope", { ...BASE, work: null, jsonLd: null })).toEqual([]);
   });
 });

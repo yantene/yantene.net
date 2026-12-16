@@ -1,6 +1,6 @@
 # 0050. 作品にスクリーンショットと関連記事を持たせ、記事は描画のたびに引き直す
 
-- Status: Accepted
+- Status: Accepted (作品を出す場所は [ADR 0056](0056-show-works-on-one-page-and-link-straight-to-them.md) で `/works` の 1 枚に変えた)
 - Date: 2026-11-16
 - Deciders: @yantene
 

@@ -1,14 +1,57 @@
 import { useEffect, useState } from "react";
 import type { TocHeading } from "~/backend/handlers/articles/toc-headings";
 
-/** 現在地とみなすビューポート上部の帯。ここに入った見出しを「いま読んでいる」とする。 */
-const TOP_BAND = "0px 0px -80% 0px";
+/** 読んでいる行とみなす高さ。ビューポートの上から 20% の線を越えた見出しの節を「いま読んでいる」とする。 */
+const READING_LINE = 0.2;
+
+/** 末尾まで来たとみなす余り (px)。端数で 1 px 足りないことがあるので少し見込む。 */
+const BOTTOM_SLACK = 2;
+
+export interface HeadingPosition {
+  readonly id: string;
+  /** ビューポートの上端から見出しの上端までの距離 (getBoundingClientRect().top)。 */
+  readonly top: number;
+}
+
+export interface Viewport {
+  readonly height: number;
+  /** ページの末尾までスクロールしきったか。 */
+  readonly atBottom: boolean;
+}
 
 /**
- * 本文の見出しを見張り、いまビューポート上部の帯に届いている最初の見出しの id を返す。
+ * 見出しの位置 (本文の並び順) から、いま読んでいる節の見出しを選ぶ。
  *
- * 何も帯に入っていないときは直前の値を保つ。節の中ほどを読んでいる間は見出しが画面の外に
- * あるので、そこで空に戻すと現在地が点滅する。
+ * 読んでいる行を越えた見出しのうち最後のもの。どれも越えていなければ (書き出しを読んでいる
+ * 間は) 空。末尾までスクロールしきったら、画面に出ている最後の見出しにする。末尾の節が短いと、
+ * その見出しは読んでいる行まで上がってこられないため。
+ */
+export function pickActiveHeading(
+  positions: readonly HeadingPosition[],
+  viewport: Viewport,
+): string {
+  if (viewport.atBottom) {
+    const lastShown = positions.findLast((position) => position.top < viewport.height);
+    if (lastShown !== undefined) return lastShown.id;
+  }
+  const line = viewport.height * READING_LINE;
+  return positions.findLast((position) => position.top <= line)?.id ?? "";
+}
+
+function currentViewport(): Viewport {
+  const { scrollHeight } = document.documentElement;
+  const height = window.innerHeight;
+  // スクロールできないページ (中身が画面に収まる) は、末尾にいるとは言わない。
+  const atBottom = scrollHeight > height && window.scrollY + height >= scrollHeight - BOTTOM_SLACK;
+  return { height, atBottom };
+}
+
+/**
+ * 本文の見出しの位置を見て、いま読んでいる節の見出しの id を返す。
+ *
+ * 帯に「入った」瞬間を拾う方式 (IntersectionObserver) は採らない。途中の位置で開いたとき、
+ * 目次で飛んだとき、速くスクロールして帯を飛び越えたときに、どの見出しも帯に入らないので
+ * 現在地が付かない。ここではスクロールのたびに見出しの位置を測り直す (見出しは多くて数十)。
  *
  * 右カラムの目次 (table-of-contents.tsx) と、上端の節名バー (current-section) が共有する。
  * 2 つが別々に見張ると、同じ画面で違う見出しを現在地と呼びうる。
@@ -30,25 +73,25 @@ export function useActiveHeading(headings: readonly TocHeading[]): string {
 
   useEffect(() => {
     if (headings.length === 0) return;
+    const ids = new Set(headings.map((heading) => heading.id));
     const elements = [
       ...document.querySelectorAll<HTMLElement>(".mdast-prose h2, .mdast-prose h3"),
-    ].filter((element) => element.id.length > 0);
+    ].filter((element) => ids.has(element.id));
     if (elements.length === 0) return;
 
-    const visibility = new Map<string, boolean>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          visibility.set(entry.target.id, entry.isIntersecting);
-        }
-        const firstVisible = headings.find((heading) => visibility.get(heading.id) === true);
-        if (firstVisible !== undefined) setActiveId(firstVisible.id);
-      },
-      { rootMargin: TOP_BAND },
-    );
-    for (const element of elements) observer.observe(element);
+    const update = (): void => {
+      const positions = elements.map((element) => ({
+        id: element.id,
+        top: element.getBoundingClientRect().top,
+      }));
+      setActiveId(pickActiveHeading(positions, currentViewport()));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
     return () => {
-      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
     };
   }, [headings]);
 

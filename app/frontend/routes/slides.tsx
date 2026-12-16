@@ -57,7 +57,7 @@ export default function Slides({ loaderData }: Route.ComponentProps): React.JSX.
   const { t } = useTranslation();
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       <Header />
       <MainContent className="flex flex-1 flex-col">
         <ComingSoon heading={t("navigation.slides")} description={t("comingSoon.slides")} />

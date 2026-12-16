@@ -51,7 +51,7 @@ export default function SignInSent({ loaderData }: Route.ComponentProps): React.
   const { t } = useTranslation();
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       <Header />
       <MainContent className="flex flex-1 flex-col">
         <SignInPanel lead={t("signIn.sent")}>

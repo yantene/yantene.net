@@ -1,4 +1,6 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { HiOutlineShare } from "react-icons/hi2";
 import { SiMarkdown } from "react-icons/si";
 import type { ReactionState } from "~/frontend/components/reaction/reaction-state";
 import { ReactionBar } from "~/frontend/components/reaction/reaction-bar";
@@ -17,6 +19,44 @@ export interface ArticleActionsProps extends ReactionState {
    * 記事の頭に置く帯だけが渡す (読み終えた足元で原文を開く用は薄い)。
    */
   readonly markdownHref?: string;
+}
+
+/**
+ * 頭の帯に置く共有。「Share」の札 1 つに畳み、押すと共有先が板で開く。
+ *
+ * **頭では畳み、末尾では畳まない。** 頭は表題と名乗りのすぐ隣で、7 つの印 (うち 2 つは
+ * 各社の規定でカラー) を出したままにすると、表題より先に印が目に入る。読み終えた足元は
+ * 共有を選ぶ場所なので、末尾の帯はこれまでどおり印を並べる。
+ *
+ * 器は Popover API。開閉は属性だけで決まるので、JavaScript が動かなくても開く。
+ * 外押し・Esc で畳むことと、焦点を札へ戻すことはブラウザが持つ (LocaleMenu と同じ作り)。
+ */
+function ShareMenu({
+  url,
+  title,
+}: {
+  readonly url: string;
+  readonly title: string;
+}): React.JSX.Element {
+  const { t } = useTranslation();
+  const panelId = useId();
+
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget={panelId}
+        aria-controls={panelId}
+        className="article-actions-pill article-actions-share-trigger press-control"
+      >
+        <HiOutlineShare aria-hidden />
+        {t("share.title")}
+      </button>
+      <div id={panelId} popover="auto" className="article-actions-share-panel">
+        <ShareBar url={url} title={title} />
+      </div>
+    </>
+  );
 }
 
 /**
@@ -54,7 +94,11 @@ export function ArticleActions({
         mine={mine}
         shouldPromptReaction={placement === "bottom"}
       />
-      <ShareBar url={url} title={title} />
+      {placement === "top" ? (
+        <ShareMenu url={url} title={title} />
+      ) : (
+        <ShareBar url={url} title={title} />
+      )}
       {markdownHref !== undefined && (
         /*
           原文 Markdown は React Router のルートではなく Hono が返すので、Link ではなく
@@ -63,7 +107,7 @@ export function ArticleActions({
         */
         <a
           href={markdownHref}
-          className="article-actions-markdown press-control"
+          className="article-actions-pill article-actions-markdown press-control"
           aria-label={t("articles.viewMarkdown")}
         >
           <SiMarkdown className="brand-mark" aria-hidden />

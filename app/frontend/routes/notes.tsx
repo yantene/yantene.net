@@ -60,7 +60,7 @@ export default function Notes({ loaderData }: Route.ComponentProps): React.JSX.E
   const { t } = useTranslation();
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       <Header />
       <MainContent className="flex flex-1 flex-col">
         <ComingSoon heading={t("navigation.notes")} description={t("comingSoon.notes")} />

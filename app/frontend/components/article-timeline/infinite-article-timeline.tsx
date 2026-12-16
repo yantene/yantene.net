@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { parseArticleListPayload } from "./article-list-payload";
 import { ArticleTimeline } from "./article-timeline";
+import { ArticleShelf } from "~/frontend/components/article-shelf/article-shelf";
 import type { ArticleListPayload } from "./article-list-payload";
 import type { ArticleTimelineItemProps } from "./article-timeline-item";
 
@@ -20,6 +21,11 @@ interface InfiniteArticleTimelineProps {
   readonly loadPage?: LoadArticlePage;
   /** 年の区切りを差し込むか (ArticleTimeline にそのまま渡す)。 */
   readonly groupByYear?: boolean;
+  /**
+   * 並べ方。`timeline` は縦の年表 (要約つき)、`shelf` は表紙の棚 (記事一覧)。
+   * 継ぎ足しの仕組みはどちらも同じ。
+   */
+  readonly layout?: "timeline" | "shelf";
 }
 
 /** 既定の取り方。公開 API から 1 ページぶんを読む。 */
@@ -34,6 +40,14 @@ const fetchArticlePage: LoadArticlePage = async (page, perPage) => {
   if (payload === null) throw new Error("unexpected payload");
   return payload;
 };
+
+/*
+ * ブラウザで動いているかを、hydration の食い違いを起こさずに知る手立て。サーバーと
+ * hydration の最中は false、それ以降は true になる。購読するものは無い。
+ */
+const subscribeNothing = (): (() => void) => () => undefined;
+const isClient = (): boolean => true;
+const isServer = (): boolean => false;
 
 /** 続きを取りに行くのは、下端がこれだけ近づいたとき。 */
 const PREFETCH_MARGIN = "320px";
@@ -50,6 +64,7 @@ export function InfiniteArticleTimeline({
   perPage,
   loadPage = fetchArticlePage,
   groupByYear = false,
+  layout = "timeline",
 }: InfiniteArticleTimelineProps): React.JSX.Element {
   const { t } = useTranslation();
   const [articles, setArticles] = useState(initialArticles);
@@ -70,6 +85,11 @@ export function InfiniteArticleTimeline({
     setPage(1);
     setState("idle");
   }
+  /*
+   * 押して続きを読むボタンは、ブラウザが動いてから出す。JavaScript が動かない環境では
+   * 押しても何も起きず、そこではページ送り (noscript) が代わりを務める。
+   */
+  const isInteractive = useSyncExternalStore(subscribeNothing, isClient, isServer);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
   const hasMore = page < totalPages;
@@ -115,7 +135,11 @@ export function InfiniteArticleTimeline({
 
   return (
     <>
-      <ArticleTimeline articles={articles} groupByYear={groupByYear} />
+      {layout === "shelf" ? (
+        <ArticleShelf articles={articles} groupByYear={groupByYear} />
+      ) : (
+        <ArticleTimeline articles={articles} groupByYear={groupByYear} />
+      )}
 
       {/* 下端の見張り。ここが視界に入ったら続きを取りに行く。 */}
       {hasMore && state !== "failed" && (
@@ -143,6 +167,21 @@ export function InfiniteArticleTimeline({
           </>
         )}
         {state === "idle" && !hasMore && articles.length > 0 && t("timeline.allLoaded")}
+        {/*
+          続きがあることを目に見える形でも言う。ページの区切りが年の区切りと重なると、
+          並びがそこで終わったように見える。見張りが反応しない環境でも、押せば続きが来る。
+        */}
+        {isInteractive && state === "idle" && hasMore && (
+          <button
+            type="button"
+            onClick={() => {
+              void loadMore();
+            }}
+            className="sheet-pill press-control"
+          >
+            {t("timeline.loadMore")}
+          </button>
+        )}
       </p>
     </>
   );

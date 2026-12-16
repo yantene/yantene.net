@@ -25,11 +25,9 @@ export function HeroSection({ clockOrigin, profile }: HeroSectionProps): React.J
       開始位置は段階クラスで渡す。ここに載せたクラスは CSS 変数を差し替えるだけで、
       空・太陽・月・雲・目盛りが同じ量だけ進んだ状態から始まる。
     */
-    <section
-      className={`hero-clock ${clockOriginClassName(clockOrigin)} relative overflow-hidden border-b border-border/60`}
-    >
+    <section className={`hero-clock ${clockOriginClassName(clockOrigin)} relative overflow-hidden`}>
       {/* 天体アニメの空 (Celestim)。文字を載せるので読みやすさ用のヴェールを有効にする。 */}
-      <div className="absolute inset-0">
+      <div className="hero-sky absolute inset-0">
         <Celestim veil />
       </div>
 

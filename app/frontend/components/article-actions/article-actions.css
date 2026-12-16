@@ -22,28 +22,23 @@
 }
 
 /*
- * まとまりの間に縦の細い線を引く (リアクション │ 共有 │ 原文)。線は共有の帯の両脇が持つ。
+ * 末尾の帯では、リアクションと共有の印の間に縦の細い線を引く (リアクション │ 共有)。
  *
  * **形は似ていても別のまとまり。** リアクションはこの記事に手を残すもの、共有は外へ
- * 持ち出すもの、原文は読み手が自分で使うもの。大きさの差で表すと「揃え損ね」に見えるので、
- * 線で区切る。右の線は原文の札があるとき (上の帯) だけ引く。
+ * 持ち出すもの。大きさの差で表すと「揃え損ね」に見えるので、線で区切る。頭の帯は
+ * 共有を札 1 つに畳んでいるので、札どうしの間隔だけで分かれる。
  */
-.article-actions .share-bar {
+.article-actions > .share-bar {
   border-inline-start: 1px solid var(--color-base-300);
   padding-inline-start: 0.5rem;
 }
 
-.article-actions .share-bar:has(+ .article-actions-markdown) {
-  border-inline-end: 1px solid var(--color-base-300);
-  padding-inline-end: 0.5rem;
-}
-
 /*
- * 原文 Markdown へのリンク。字つきの札にする (印だけだと、Markdown の印を知らない人には
- * 何の押し場所か分からない)。見た目は 32px、押せる範囲は ::before で 44px に広げる
- * (リアクションの札と同じ作り。reaction-bar.css)。
+ * 字つきの札 (頭の帯の Share と、原文 Markdown)。印だけだと、何の押し場所か分からない
+ * 人がいる。見た目は 32px、押せる範囲は ::before で 44px に広げる (リアクションの札と
+ * 同じ作り。reaction-bar.css)。
  */
-.article-actions-markdown {
+.article-actions-pill {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -58,20 +53,55 @@
   color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
 }
 
-.article-actions-markdown::before {
+.article-actions-pill::before {
   content: "";
   position: absolute;
   inset: -0.375rem 0;
 }
 
-.article-actions-markdown:hover {
+.article-actions-pill:hover {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
 
-.article-actions-markdown > svg {
+.article-actions-pill > svg {
   width: 1.125rem;
   height: 1.125rem;
+}
+
+button.article-actions-pill {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/*
+ * 頭の帯で畳んだ共有の板。札の真下、右端を揃えて降ろす。
+ *
+ * 錨の名前は CSS にしか書けない (`style` 属性は使わない) ので固定の名前にする。頭の帯は
+ * 1 ページに 1 つしか無い。anchor positioning を読めないブラウザでは、Popover の既定
+ * (画面の中央) に出る。
+ */
+.article-actions-share-trigger {
+  anchor-name: --article-share-trigger;
+}
+
+.article-actions-share-panel {
+  margin: 0;
+  padding: 0.375rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 0.75rem;
+  background-color: var(--color-base-100);
+  color: inherit;
+}
+
+@supports (anchor-name: --a) {
+  .article-actions-share-panel {
+    position-anchor: --article-share-trigger;
+    inset: auto;
+    top: calc(anchor(bottom) + 0.5rem);
+    right: anchor(right);
+    position-try-fallbacks: flip-block, flip-inline;
+  }
 }
 
 /*
@@ -92,23 +122,17 @@
  * 境目はリアクション 2 つ (約 100px) + 間隔 + 共有 7 つ (308px) から。
  */
 @container (width < 30rem) {
-  .article-actions .share-bar,
-  .article-actions .share-bar:has(+ .article-actions-markdown) {
+  .article-actions > .share-bar {
     flex-basis: 100%;
     border-inline: 0;
     padding-inline: 0;
   }
 
   /*
-   * 原文 Markdown はリアクションの行の右端に上げる。DOM の順のまま共有の後ろに置くと、
-   * 3 行目に札 1 つだけが落ちる。
+   * 頭の帯は 1 行に収まる (リアクション・Share・Markdown)。札 2 つを右端に寄せ、
+   * 左のリアクションと離す。
    */
-  .article-actions-markdown {
-    order: -1;
+  .article-actions-share-trigger {
     margin-inline-start: auto;
-  }
-
-  .article-actions .reaction-bar {
-    order: -2;
   }
 }

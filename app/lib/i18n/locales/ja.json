@@ -8,7 +8,14 @@
     "tagline": "Web の向こうから",
     "latest": "Latest",
     "popular": "Popular",
-    "viewAll": "すべて見る"
+    "viewAll": "すべての記事を見る",
+    "popularTitle": "よく読まれている記事",
+    "latestTitle": "最新の記事",
+    "aboutCard": "やんてねについて",
+    "aboutCardLead": "経歴、逸話、遍歴、好きなもの",
+    "worksCard": "作ったもの",
+    "worksCardLead": "公開しているプロジェクト",
+    "indexLabel": "ほかのページ"
   },
   "navigation": {
     "loading": "読み込み中",
@@ -28,12 +35,13 @@
     "loadingMore": "続きを読み込んでいる…",
     "loadMoreFailed": "続きを読み込めませんでした。",
     "retry": "もう一度試す",
-    "allLoaded": "ここまで"
+    "allLoaded": "ここまで",
+    "loadMore": "続きを読み込む"
   },
   "articles": {
     "title": "Articles",
     "heading": "Articles",
-    "lead": "エッセイ、技術記事、その他もろもろ。長めに書きたいことはここに置いています。",
+    "lead": "エッセイ、技術記事、その他もろもろを置いています。",
     "empty": "まだ公開された記事がありません。",
     "related": "Related articles",
     "author": "この記事を書いた人",
@@ -66,17 +74,7 @@
     "title": "Works",
     "heading": "Works",
     "lead": "作ったもの。いまも動いているものも、自分だけが使ったものもあります。",
-    "stack": "Stack",
-    "period": "Period",
-    "role": "Role",
-    "relatedArticles": "Related articles",
-    "screenshotsLabel": "スクリーンショット",
-    "notFound": {
-      "title": "作品が見つからない",
-      "heading": "作品が見つからない",
-      "description": "お探しの作品は存在しないか、公開されていません。",
-      "backToList": "作品一覧へ戻る"
-    }
+    "relatedArticles": "Related articles"
   },
   "history": {
     "heading": "History"
@@ -157,7 +155,8 @@
     "usage": {
       "twemoji": "リアクションの絵文字の意匠",
       "notoSansJp": "本文と見出しの書体",
-      "stixTwoMath": "数式の書体"
+      "stixTwoMath": "数式の書体",
+      "jetbrainsMono": "ページの終わりの端末の書体"
     },
     "rest": {
       "lead": "このほかにも多くのオープンソースソフトウェアを使用しています。何をどのバージョンで使用しているかは、リポジトリの package.json に記載しています。",

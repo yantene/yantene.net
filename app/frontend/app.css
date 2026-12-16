@@ -44,17 +44,21 @@
 @import "./components/webmention/webmention-list.css";
 @import "./components/article-header/article-header.css";
 @import "./components/article-timeline/article-timeline.css";
+@import "./components/article-shelf/article-shelf.css";
 @import "./components/article-branches/article-branches.css";
 @import "./components/reaction/reaction-bar.css";
 @import "./components/reaction/reaction-hint.css";
 @import "./components/share/share-bar.css";
 @import "./components/related-articles/related-articles-card.css";
-@import "./components/work/work-list.css";
-@import "./components/work/work-gallery.css";
-@import "./components/work/work-facts.css";
+@import "./components/coming-soon/coming-soon.css";
+@import "./components/work/work-showcase.css";
 @import "./components/profile/author-note.css";
 @import "./components/profile/profile-history.css";
 @import "./components/social/social-links.css";
+@import "./components/pixel/pixel-computer.css";
+/* デザインシステム (面)。面を使うページの CSS より前に置く。 */
+@import "./design-system/tokens.css";
+@import "./design-system/parts.css";
 @import "./routes/home.css";
 @import "./routes/page-intro.css";
 @import "./routes/articles.css";

@@ -19,7 +19,9 @@ export function SignInPanel({ lead, notice, children }: SignInPanelProps): React
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 py-24">
-      <h1 className="text-3xl font-bold">{t("signIn.title")}</h1>
+      <h1 className="sheet-page-head-title sheet-page-head-name" lang="en">
+        {t("signIn.title")}
+      </h1>
       {notice !== undefined && (
         // 読み上げにも届かせる。打ち間違いは出し直しではなく差し替えで出る。
         <p role="alert" className="rounded-md border border-border px-3 py-2 text-sm">

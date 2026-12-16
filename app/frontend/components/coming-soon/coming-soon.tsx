@@ -21,12 +21,12 @@ export function ComingSoon({ heading, description }: ComingSoonProps): React.JSX
   const { t } = useTranslation();
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-4 px-6 py-24 text-center">
-      <p className="rounded-full border border-border px-3 py-1 text-xs font-bold tracking-wide text-muted-foreground">
-        {t("comingSoon.badge")}
-      </p>
-      <h1 className="text-3xl font-bold">{heading}</h1>
-      <p className="text-muted-foreground">{description}</p>
+    <div className="coming-soon">
+      <p className="coming-soon-badge">{t("comingSoon.badge")}</p>
+      <h1 className="coming-soon-heading" lang="en">
+        {heading}
+      </h1>
+      <p className="coming-soon-text">{description}</p>
     </div>
   );
 }

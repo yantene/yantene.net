@@ -38,14 +38,6 @@ function loaderData(): unknown {
     },
     history: sampleHistory,
     linkCards: {},
-    works: [
-      {
-        slug: "infoholick",
-        name: "infoholick",
-        summary: "読んだものを覚えておくやつ。",
-        url: null,
-      },
-    ],
     jsonLd: {},
   };
 }
@@ -63,7 +55,7 @@ async function renderPage(): Promise<HTMLElement> {
  * `main p` のような緩い当て方にすると名乗りの中の tagline を拾ってしまい、本文より後か
  * どうかを見ていないテストになる。
  */
-const SECTIONS = [".h-card", ".profile-history", ".mdast-prose", ".work-list"] as const;
+const SECTIONS = [".h-card", ".profile-history", ".mdast-prose"] as const;
 
 /** 目印の要素が本文に現れる順。`compareDocumentPosition` ではなく走査順で見る。 */
 function orderOf(container: HTMLElement, selectors: readonly string[]): string[] {
@@ -79,7 +71,14 @@ function orderOf(container: HTMLElement, selectors: readonly string[]): string[]
 }
 
 describe("/about の節の並び", () => {
-  it("経歴は名乗りの直後、本文と作ったものより前に出す", async () => {
+  it("作ったものは並べない (`/works` が出す。ADR 0056)", async () => {
+    const container = await renderPage();
+
+    expect(container.querySelector(".work-showcase")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Works" })).toBeNull();
+  });
+
+  it("経歴は名乗りの直後、本文より前に出す", async () => {
     const container = await renderPage();
 
     // 1 つでも見つからなければ短い配列になって落ちる (印を取り違えたまま緑にしない)。
@@ -96,7 +95,7 @@ describe("/about の節の並び", () => {
     ]);
     const { container } = renderWithI18n(<Stub initialEntries={["/about"]} />, { router: false });
 
-    await screen.findByRole("heading", { name: "Works" });
+    await screen.findByRole("heading", { level: 1 });
     expect(container.querySelector(".profile-history")).toBeNull();
     expect(screen.queryByRole("heading", { name: "History" })).toBeNull();
   });

@@ -12,6 +12,8 @@ import { Header } from "~/frontend/components/layout/header";
 import { InfiniteArticleTimeline } from "~/frontend/components/article-timeline/infinite-article-timeline";
 import { parseArticleListPayload } from "~/frontend/components/article-timeline/article-list-payload";
 import { Pagination } from "~/frontend/components/pagination/pagination";
+import { PageFoot } from "~/frontend/components/sheet/page-foot";
+import { PageHead } from "~/frontend/components/sheet/page-head";
 import { AppLayout } from "~/frontend/layouts/app-layout";
 import { MainContent } from "~/frontend/components/layout/main-content";
 import { buildPageMeta, translationsFor } from "~/frontend/lib/page-meta";
@@ -120,10 +122,11 @@ export default function ArticlesIndex({ loaderData }: Route.ComponentProps): Rea
   const isGroupByYear = query.length === 0 && (sort.sortBy === null || sort.sortBy === "published");
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       <Header />
-      <MainContent className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-        {/*
+      <MainContent className="flex flex-1 flex-col">
+        <div className="sheet-page flex-1">
+          {/*
           ページの名乗り。**何の場所なのかを先に書く。**
 
           検索欄を主役に据えていたときは、見出しを 1rem まで落として結果のラベルとして
@@ -133,12 +136,9 @@ export default function ArticlesIndex({ loaderData }: Route.ComponentProps): Rea
           題は訳さない (場所の名前。locales.test.ts に線引きがある)。説明のほうは
           読み手に語りかける文なので訳す。
         */}
-        <header className="page-intro">
-          <h1 className="page-heading">{t("articles.heading")}</h1>
-          <p className="page-lead">{t("articles.lead")}</p>
-        </header>
+          <PageHead name={t("articles.heading")}>{t("articles.lead")}</PageHead>
 
-        {/*
+          {/*
           絞り込んだ結果を見ているときだけ、何で絞ったのかを出す。
 
           **見出しは差し替えない。** ここは検索語によらず Articles という場所で、題ごと
@@ -147,41 +147,44 @@ export default function ArticlesIndex({ loaderData }: Route.ComponentProps): Rea
           ここへ来る道は 2 つ — パレットの「すべての結果を見る」と、`?q=` を直接
           叩いた場合。ページ内に検索欄は無いので、絞り直すにはパレットを開き直す。
         */}
-        {query.length > 0 && (
-          <p className="articles-results">
-            {t("search.resultsFor", { query, count: pagination.total })}
-          </p>
-        )}
+          {query.length > 0 && (
+            <p className="articles-results">
+              {t("search.resultsFor", { query, count: pagination.total })}
+            </p>
+          )}
 
-        {articles.length === 0 ? (
-          <p className="mt-8 text-base-content/60">
-            {t(query.length > 0 ? "search.empty" : "articles.empty")}
-          </p>
-        ) : (
-          <div className="mt-8">
-            <InfiniteArticleTimeline
-              initialArticles={articles}
-              totalPages={pagination.totalPages}
-              perPage={pagination.perPage}
-              loadPage={loadPage}
-              groupByYear={isGroupByYear}
-            />
-          </div>
-        )}
+          {articles.length === 0 ? (
+            <p className="text-base-content/60">
+              {t(query.length > 0 ? "search.empty" : "articles.empty")}
+            </p>
+          ) : (
+            <div>
+              <InfiniteArticleTimeline
+                initialArticles={articles}
+                totalPages={pagination.totalPages}
+                perPage={pagination.perPage}
+                loadPage={loadPage}
+                groupByYear={isGroupByYear}
+                layout="shelf"
+              />
+            </div>
+          )}
 
-        {/*
+          {/*
           継ぎ足しはブラウザが動くことを前提にしている。動かない環境では 1 ページ目で
           行き止まりになるため、そのときだけページ送りを出す。
         */}
-        <noscript>
-          <div className="mt-10 flex justify-center">
-            <Pagination
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              hrefForPage={hrefForPage}
-            />
-          </div>
-        </noscript>
+          <noscript>
+            <div className="flex justify-center">
+              <Pagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                hrefForPage={hrefForPage}
+              />
+            </div>
+          </noscript>
+        </div>
+        <PageFoot />
       </MainContent>
       <Footer copyright={copyright} />
     </AppLayout>

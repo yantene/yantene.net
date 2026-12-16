@@ -250,3 +250,13 @@ html:has(.footnote-drawer[open]) {
     display: none;
   }
 }
+
+/*
+ * チップとドロワーは `document.body` の下に出るので、ページの面 (`.sheet`) の内側に
+ * 入らない。器が自分で面を名乗り (`sheet`)、字と線と押せるものの色をページに揃える。
+ * 地は紙の上に浮く札と同じ白 (紙の色のままだと、下の本文と溶ける)。
+ */
+.sheet.preview-chip,
+.sheet .footnote-drawer-sheet {
+  background-color: var(--sheet-raised);
+}

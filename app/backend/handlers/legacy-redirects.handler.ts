@@ -107,6 +107,11 @@ function encodePath(path: string): string {
  *
  * - /licenses                           → /legal
  *
+ * **作品ごとのページ (`/works/<slug>`) があった頃。** 本文も記事も `/works` の一覧に載る
+ * ようになったので (ADR 0056)、その作品の札 (`#<slug>`) へ送る。
+ *
+ * - /works/<slug>                       → /works#<slug>
+ *
  * **一覧の `/notes` はここには無い。** 記事一覧へ 307 で送っていたが、あの URL は短文の
  * 投稿の一覧として戻ってくる場所で (ADR 0032 がそのために 308 を避けていた)、いまは
  * ページのルートが持っている (#412 の中身が入るまでは「準備中」の一枚)。ここに残すと、
@@ -146,6 +151,15 @@ export function createLegacyRedirectRouter(): Hono<{ Bindings: Env }> {
   // 帰属のページは、アフィリエイトの断り書きと一緒に `/legal` が引き継いだ (#552)。
   // CC BY 4.0 の帰属としてフッター以外からも指されうるので、行き先を残す。
   router.get("/licenses", (c) => permanentRedirect(c, "/legal"));
+
+  /*
+   * 作品ごとのページ。**在るかどうかを確かめずに送る。** 行き先は常に在る `/works` で、
+   * 無い作品でも一覧の頭に着くだけなので、「恒久リダイレクトの行き先が 404」にはならない。
+   * slug は D1 にしか無いので、記事のように表で 1 本ずつ登録することもできない。
+   */
+  router.get("/works/:slug", (c) =>
+    permanentRedirect(c, `/works#${encodeURIComponent(c.req.param("slug"))}`),
+  );
 
   // 記事に紐付く画像。現行サイトではアセット API が配信する。表に無いディレクトリは
   // 素通りさせ、通常の 404 に委ねる。

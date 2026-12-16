@@ -1,0 +1,47 @@
+/*
+ * デザインシステムのトークン。色・書体・角・線の値はここにだけ書く
+ * (docs/adr/0055-keep-the-design-system-in-the-repository-and-opt-pages-into-it.md、.claude/rules/design-system.md)。
+ *
+ * **仕組みは素朴にして、個性は中身 (絵、写真、文) に出させる。** 白い地に濃紺の字、薄い灰の罫、
+ * 書体は 1 つ。色のある面・太い縁・影・飾りの書体は仕組みの側に持たない。色はサイトのテーマ
+ * (app.css の daisyUI のテーマ) と同じ値で、記事ページと地続きになる。
+ *
+ * `--color-*` を改めて置いているのは、@theme の別名 (`--color-foreground` など) が :root で
+ * 値に解決されてから継承されるため。面を載せるのは AppLayout の `tone="sheet"`。
+ */
+.sheet {
+  --sheet-paper: #ffffff;
+  --sheet-raised: #ffffff;
+  /* 絵がまだ無い窓や、表の頭に敷くごく薄い灰。 */
+  --sheet-sunk: #f4f6fa;
+  --sheet-ink: #1a2740;
+  /* 白の上で 6.0:1。補足の文と日付に使う。 */
+  --sheet-ink-soft: #5a6478;
+  /* 罫は 1 色。箱の縁、行の区切り、節の下線のどれも同じ薄い灰で引く。 */
+  --sheet-line: #e1e6ef;
+  /* 押せる字の色。サイトのテーマの primary と同じ (白の上で 8.9:1)。 */
+  --sheet-link: #2b4a76;
+  /* 押せるものにカーソルを載せたときの地。 */
+  --sheet-hover: #f4f6fa;
+  /* ヒーローとページ末尾で共有する街の筆。 */
+  --sheet-city-line: var(--sheet-ink);
+  --sheet-city-stroke: 1.5px;
+
+  /* 等幅は日付とコードだけ。日付や見出しには使わない。 */
+  --sheet-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* 角は 1 種。絵・箱・押しボタンのどれも同じ小さな丸み。 */
+  --sheet-radius: 8px;
+  --sheet-edge: 1px solid var(--sheet-line);
+
+  --color-base-100: var(--sheet-paper);
+  --color-base-200: var(--sheet-sunk);
+  --color-base-300: var(--sheet-line);
+  --color-base-content: var(--sheet-ink);
+  --color-primary: var(--sheet-link);
+  --color-primary-content: #ffffff;
+  --color-foreground: var(--sheet-ink);
+  --color-muted-foreground: var(--sheet-ink-soft);
+  --color-border: var(--sheet-line);
+
+  color: var(--sheet-ink);
+}

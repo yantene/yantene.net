@@ -388,7 +388,7 @@ describe("MdastRenderer: ホバーとフォーカスで出るチップ", () => {
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/v1/articles/hover-once/preview");
     expect(chip()?.textContent).toContain("リンク先の題");
     expect(chip()?.textContent).toContain("リンク先の要約。");
-    expect(chip()?.textContent).toContain("2026.01.15");
+    expect(chip()?.textContent).toContain("2026-01-15");
     // カバー画像は返ってくるが、チップには描かない。
     expect(chip()?.querySelector("img")).toBeNull();
   });

@@ -2,7 +2,6 @@
 import { isBehindBasicAuth } from "~/backend/basic-auth-policy";
 import { Hono } from "hono";
 import { articlePath } from "~/backend/domain/article";
-import { workPath } from "~/backend/domain/work";
 import { loadProfile } from "~/backend/handlers/profile/pages.handler";
 import { loadWorks } from "~/backend/handlers/works/pages.handler";
 import { D1ArticleQueryRepository } from "~/backend/infra/d1/repositories";
@@ -64,13 +63,10 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
         article.lastModifiedOn.toString({ calendarName: "never" }),
       ),
     );
-    // 作品に lastmod は付けない。フロントマターに日付を持たせていないので、出せるのは
-    // D1 行の更新時刻だけになる。あれは同期の都合で動く値で、中身が変わった日ではない。
-    const workUrls = works.map((work) => urlEntry(`${origin}${workPath(work.slug)}`));
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...staticUrls, ...articleUrls, ...workUrls].join("\n")}
+${[...staticUrls, ...articleUrls].join("\n")}
 </urlset>
 `;
     return c.body(xml, 200, {
