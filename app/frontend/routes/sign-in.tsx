@@ -72,7 +72,7 @@ export const meta: Route.MetaFunction = ({ loaderData, location }) => {
 
 export default function SignIn({ loaderData }: Route.ComponentProps): React.JSX.Element {
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       <Header />
       <MainContent className="flex flex-1 flex-col">
         <SignInForm invalid={loaderData.invalid} />

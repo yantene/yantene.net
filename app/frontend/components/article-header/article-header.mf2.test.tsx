@@ -95,7 +95,7 @@ describe("ArticleHeader の microformats2", () => {
   });
 
   it("公開日を dt-published として 1 つだけ持つ", () => {
-    // 画面には "2026.05.08" と出すが、機械が読むのは datetime の側。
+    // 画面にも "2026-05-08" と出るが、機械が読むのは datetime の側。
     const dates = marked(renderHeader(), "dt-published");
 
     expect(dates).toHaveLength(1);

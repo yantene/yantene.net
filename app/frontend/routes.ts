@@ -17,7 +17,6 @@ export default [
   // 作ったもの。中身はコンテンツリポジトリの `works/<slug>.md` から来る (ADR 0042)。
   // フィードは持たない (作ったものは購読するものではない)。
   route("works", "routes/works.tsx"),
-  route("works/:slug", "routes/works.$slug.tsx"),
 
   /*
    * ヘッダーのナビが指している、まだ中身の無い 2 つ。

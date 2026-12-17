@@ -52,6 +52,8 @@ describe("ヘッダーをよける位置", () => {
     const users = files.filter((file) => file.css.includes("top: var(--header-clearance)"));
 
     expect(users.map((file) => file.name).toSorted()).toEqual([
+      // 記事一覧の年の見出し。
+      "components/article-shelf/article-shelf.css",
       "components/article-timeline/article-timeline.css",
       // 帯の板を anchor positioning の読めないブラウザで帯のすぐ下に置く落とし先。
       "components/layout/header.css",

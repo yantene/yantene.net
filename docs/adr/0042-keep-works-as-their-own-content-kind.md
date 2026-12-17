@@ -1,6 +1,6 @@
 # 0042. 作ったものを独立した種別として持ち、`/works` で配る
 
-- Status: Accepted
+- Status: Accepted (作品を出す場所は [ADR 0056](0056-show-works-on-one-page-and-link-straight-to-them.md) で `/works` の 1 枚に変えた)
 - Date: 2026-09-14
 - Deciders: @yantene
 

@@ -72,19 +72,19 @@
 
 .article-header-byline {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 1.25rem;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+  gap: 0.75rem;
+}
+
+.article-header-byline-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
 }
 
 .article-header-author {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 700;
   color: var(--color-base-content);
 }
 
@@ -92,22 +92,24 @@
   color: var(--color-primary);
 }
 
-/* 顔は末尾の筆者紹介と同じ絵を、字の高さに合わせて小さく出す。 */
+/* 顔は末尾の筆者紹介と同じ絵。名乗りの 2 段ぶんの高さに合わせる。 */
+.article-header-author-photo-link {
+  flex-shrink: 0;
+}
+
 .article-header-author-photo {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 9999px;
 }
 
-.article-header-fact {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.article-header-fact > svg {
-  width: 1.125rem;
-  height: 1.125rem;
+.article-header-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
 }
 
 /*

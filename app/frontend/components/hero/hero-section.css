@@ -29,7 +29,7 @@
    * 太さが幅ごとに変わるため、vector-effect: non-scaling-stroke と組みで使い、
    * 画面上の太さをここで決める。歩行者は塗りだけの絵なので関係しない。
    */
-  --ink-width: 1px;
+  --ink-width: var(--sheet-city-stroke);
 }
 
 /* 全周期を短時間で確かめたいとき (主に Storybook) 用。 */
@@ -135,7 +135,22 @@
   overflow: hidden;
   pointer-events: none;
   /* 街の輪郭の色。素材が currentColor で受けるので、濃さを変えるならここ。 */
-  color: #9488d3;
+  color: var(--sheet-city-line);
+  /*
+   * 雲が名乗りの字と出ていく先の印の裏を通らないよう、真ん中の帯の上のほうだけ街の絵を抜く。
+   * 雲は絵の上 4 割を流れ、名乗りは真ん中の 24rem に収まる。2 枚のマスクは足し合わされ、
+   * 「下 6 割」か「真ん中の帯の外」のどちらかに当たる所が見える。真ん中の帯には背の高い
+   * 建物が無い (歩く人のために空けてある) ので、抜けるのは雲だけになる。
+   */
+  mask-image:
+    linear-gradient(to bottom, transparent 42%, #000 46%),
+    linear-gradient(
+      to right,
+      #000 calc(50% - 15rem),
+      transparent calc(50% - 12rem),
+      transparent calc(50% + 12rem),
+      #000 calc(50% + 15rem)
+    );
 }
 
 .cityscape-svg {
@@ -180,4 +195,25 @@
   .cityscape-svg #clouds {
     animation-play-state: paused;
   }
+}
+
+/*
+ * 空の奥行き。空は 1 色で塗られているので、そのままだと紙を貼ったように平たい。
+ * 上を少し深く、地平線に向けて白く霞ませて、遠くまで続いて見えるようにする。
+ *
+ * 載せるのは空の器の上で、街・字・目盛りより奥。太陽と月も地平線の近くで霞む。
+ * 字の後ろは明るくなる向きにしか動かないので、可読性の下限 (celestim.test.tsx) は下がらない。
+ */
+.hero-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(72 110 214 / 16%),
+    rgb(72 110 214 / 0%) 34%,
+    rgb(255 255 255 / 0%) 46%,
+    rgb(255 255 255 / 62%) 88%
+  );
+  pointer-events: none;
 }

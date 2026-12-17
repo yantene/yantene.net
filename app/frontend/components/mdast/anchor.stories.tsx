@@ -49,3 +49,19 @@ export const External: Story = {
 export const WithoutHref: Story = {
   args: { children: "行き先なし" },
 };
+
+/** 脚注から本文へ戻るリンク。「↩」は上向きの小さな矢印に差し替わる (絵文字で描かれないように)。 */
+export const FootnoteBackReference: Story = {
+  render: () => (
+    <p>
+      脚注の本文。
+      <Anchor
+        href="#user-content-fnref-1"
+        data-footnote-backref=""
+        aria-label="Back to reference 1"
+      >
+        ↩
+      </Anchor>
+    </p>
+  ),
+};

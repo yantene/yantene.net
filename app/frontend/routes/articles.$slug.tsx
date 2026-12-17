@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HiArrowLeft } from "react-icons/hi2";
 import { useTranslation } from "react-i18next";
 import { data, Link, redirect } from "react-router";
 import type { Route } from "./+types/articles.$slug";
@@ -205,14 +206,17 @@ export default function ArticleShow({ loaderData }: Route.ComponentProps): React
 
   if (!loaderData.found) {
     return (
-      <AppLayout>
+      <AppLayout tone="sheet">
         <Header />
-        <MainContent className="mx-auto w-full max-w-3xl flex-1 px-6 py-16 text-center">
-          <h1 className="text-3xl font-bold">{t("articles.notFound.heading")}</h1>
-          <p className="mt-4 text-base-content/60">{t("articles.notFound.description")}</p>
-          <Link to="/articles" className="btn btn-primary press-control mt-8">
-            {t("articles.notFound.backToList")}
-          </Link>
+        <MainContent className="flex flex-1 flex-col">
+          <div className="sheet-page sheet-page-empty">
+            <h1 className="sheet-page-head-title">{t("articles.notFound.heading")}</h1>
+            <p className="sheet-page-head-lead">{t("articles.notFound.description")}</p>
+            <Link to="/articles" className="sheet-pill press-control">
+              <HiArrowLeft aria-hidden="true" />
+              {t("articles.notFound.backToList")}
+            </Link>
+          </div>
         </MainContent>
         <Footer copyright={copyright} />
       </AppLayout>
@@ -243,7 +247,7 @@ export default function ArticleShow({ loaderData }: Route.ComponentProps): React
   const hasSidebar = hasToc || related.length > 0;
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       {/*
         読んだ量を指す帯。記事ページにだけ置く。一覧やトップは読み進めるものではなく、
         どこまで来たかを指しても伝わるものが無い。

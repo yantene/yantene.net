@@ -1,7 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { HiOutlineCalendar, HiOutlineClock } from "react-icons/hi2";
 import { Link } from "react-router";
-import { toDisplayDate } from "~/frontend/lib/display-date";
 import { PROFILE_PHOTO } from "~/lib/profile-fallback";
 
 export interface ArticleHeaderProps {
@@ -109,22 +107,31 @@ export function ArticleHeader({
         印が 2 つ並んで食い違う (product.md「p-author は記事の末尾にある」)。
       */}
       <div className="article-header-meta">
-        <p className="article-header-byline">
-          <Link to="/about" className="article-header-author press-control">
+        {/*
+          顔を大きめに出し、右に 2 段で「誰が」と「いつ・どれだけ」を積む。日付と読む時間は
+          アイコンを付けずに字だけで並べる (書式で何の数かは読める)。
+        */}
+        <div className="article-header-byline">
+          <Link
+            to="/about"
+            className="article-header-author-photo-link press-control"
+            tabIndex={-1}
+            aria-hidden="true"
+          >
             <img className="article-header-author-photo" src={PROFILE_PHOTO} alt="" />
-            {authorName}
           </Link>
-          <span className="article-header-fact">
-            <HiOutlineCalendar aria-hidden />
-            <time className="dt-published" dateTime={publishedOn}>
-              {toDisplayDate(publishedOn)}
-            </time>
-          </span>
-          <span className="article-header-fact">
-            <HiOutlineClock aria-hidden />
-            {t("articles.readingTime", { count: readingMinutes })}
-          </span>
-        </p>
+          <div className="article-header-byline-text">
+            <Link to="/about" className="article-header-author press-control">
+              {authorName}
+            </Link>
+            <p className="article-header-facts">
+              <time className="dt-published" dateTime={publishedOn}>
+                {publishedOn}
+              </time>
+              <span>{t("articles.readingTime", { count: readingMinutes })}</span>
+            </p>
+          </div>
+        </div>
         {actions}
       </div>
       {/*

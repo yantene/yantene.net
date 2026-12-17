@@ -1,0 +1,179 @@
+/*
+ * 記事の棚 (記事一覧)。表紙を主役に並べ、年ごとに段を分ける。
+ *
+ * 色と角は面のトークン (design-system/tokens.css) から引く。縁と影は付けない。
+ */
+
+.article-shelf {
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * 年の段。上に罫を 1 本引いて段を分け、広い画面では年を左の柱に立てる。
+ * 柱の年は段を読み進める間ヘッダーの下に留まる。
+ */
+.article-shelf-year {
+  display: grid;
+  gap: 1.25rem;
+  padding-block: 1.75rem 3rem;
+  border-top: var(--sheet-edge);
+}
+
+.article-shelf-year:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.article-shelf-year-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+/* 年。棚の中でいちばん大きい字。数字の幅を揃え、字間を詰めて塊として立てる。 */
+.article-shelf-year-number {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width >= 64rem) {
+  .article-shelf-year {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 2rem;
+    padding-block: 2.5rem 3.5rem;
+  }
+
+  .article-shelf-year-head {
+    position: sticky;
+    top: var(--header-clearance);
+    align-self: start;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .article-shelf-year-number {
+    font-size: 4.5rem;
+  }
+}
+
+/* 段。狭い画面で 2 冊、広い画面で 3 冊。 */
+.article-shelf-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem 1rem;
+}
+
+@media (width >= 48rem) {
+  .article-shelf-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.25rem 1.5rem;
+  }
+}
+
+.article-shelf-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  border-radius: var(--sheet-radius);
+}
+
+.article-shelf-link:focus-visible {
+  outline: 2px solid var(--sheet-link);
+  outline-offset: 4px;
+}
+
+/* 表紙。比率を固定して、絵の無い記事も同じ大きさの空の窓で並ぶようにする。 */
+.article-shelf-cover {
+  aspect-ratio: 16 / 10;
+}
+
+.article-shelf-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 240ms ease-out;
+}
+
+.article-shelf-link:hover .article-shelf-cover img {
+  scale: 1.03;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-shelf-cover img {
+    transition: none;
+  }
+
+  .article-shelf-link:hover .article-shelf-cover img {
+    scale: none;
+  }
+}
+
+.article-shelf-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.article-shelf-dot {
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+}
+
+.article-shelf-date {
+  font-family: var(--sheet-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sheet-ink-soft);
+}
+
+.article-shelf-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+/* 題。長い題は 3 行で切る (段の高さを揃えるため)。 */
+.article-shelf-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.55;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+
+/* リード文。題より小さく薄く、3 行で切る。 */
+.article-shelf-lead {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--sheet-ink-soft);
+}
+
+.article-shelf-link:hover .article-shelf-title {
+  color: var(--sheet-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* 狭い画面は 1 行に入る字が少ないので、切るのを 4 行まで待つ。 */
+@media (width < 48rem) {
+  .article-shelf-title {
+    -webkit-line-clamp: 4;
+    font-size: 0.875rem;
+  }
+}

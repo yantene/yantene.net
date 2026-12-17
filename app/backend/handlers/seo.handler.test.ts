@@ -109,7 +109,7 @@ describe("GET /sitemap.xml", () => {
     expect(await response.text()).not.toContain("/works");
   });
 
-  it("作品が入れば /works と各作品を載せる", async () => {
+  it("作品が入れば /works を載せる。作品ごとの URL は無い (ADR 0056)", async () => {
     const d1 = createTestD1();
     await new D1WorkCommandRepository(d1).upsert(
       Work.create({
@@ -128,6 +128,6 @@ describe("GET /sitemap.xml", () => {
     const body = await response.text();
 
     expect(body).toContain("<loc>https://yantene.net/works</loc>");
-    expect(body).toContain("<loc>https://yantene.net/works/infoholick</loc>");
+    expect(body).not.toContain("/works/infoholick");
   });
 });

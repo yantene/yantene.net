@@ -46,7 +46,7 @@ export function PreviewChip({
       id={id}
       role="tooltip"
       popover="manual"
-      className="preview-chip"
+      className="preview-chip sheet"
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >

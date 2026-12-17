@@ -1,0 +1,253 @@
+/*
+ * `/works` の並び (WorkShowcase)。面 (design-system/) の上に置く。
+ *
+ * 1 件は「表紙 + 説明」。2 列に並べ、`featured` の作品だけを全幅の横長 (表紙が左、
+ * 説明が右) にする。札に縁は付けない (トップの Popular と同じ)。
+ */
+
+.work-showcase {
+  display: grid;
+  gap: 2.5rem 2rem;
+}
+
+.work-showcase-item {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  min-width: 0;
+  /* `/works#<slug>` で飛んできたとき、ヘッダーの下に隠れないように。 */
+  scroll-margin-top: 6rem;
+}
+
+/*
+ * 表紙。比率は 2 / 1 (GitHub などの紹介カードがそのまま収まる横長)。
+ * 画面写しは上を基準に切る (ページの頭がいちばんその作品らしい)。
+ */
+.work-showcase-cover {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border-radius: var(--sheet-radius);
+}
+
+/*
+ * 画面写しや紹介カードは地が白いことが多く、そのままだとページの白に溶けて枠の境が
+ * 消える。絵のある表紙にだけ薄い罫を 1 本引く (方眼の板は紺なので要らない)。
+ */
+.sheet-window.work-showcase-cover {
+  border: var(--sheet-edge);
+}
+
+.work-showcase-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: scale 200ms ease-out;
+}
+
+/* 押したときの応え。絵の窓が少し寄る (design-system.md「動き」)。 */
+.work-showcase-item:hover .work-showcase-shot {
+  scale: 1.02;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-showcase-shot {
+    transition: none;
+  }
+
+  .work-showcase-item:hover .work-showcase-shot {
+    scale: none;
+  }
+}
+
+/*
+ * 絵の無い作品の表紙。紺の方眼紙に名前を置き、板そのものが見出しになる。
+ *
+ * 方眼は 2 段 (細い 1rem と太い 5rem)。図面の紙の目に見立てる。色は紺の上の白を薄く
+ * 重ねるだけで、ほかの色は足さない (サイトの色は紺と白の 2 つ)。
+ */
+.work-showcase-blueprint {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.25rem 1.5rem;
+  background-color: var(--sheet-ink);
+  background-image:
+    linear-gradient(var(--sheet-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sheet-grid) 1px, transparent 1px),
+    linear-gradient(var(--sheet-grid-fine) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sheet-grid-fine) 1px, transparent 1px);
+  background-size:
+    5rem 5rem,
+    5rem 5rem,
+    1rem 1rem,
+    1rem 1rem;
+  background-position: -1px -1px;
+  color: var(--sheet-on-ink);
+  /* 名前の大きさを板の幅で決める。 */
+  container-type: inline-size;
+}
+
+/* 在り処のホスト名。図面の隅の表題欄のように左上へ。 */
+.work-showcase-host {
+  position: absolute;
+  top: 1rem;
+  left: 1.5rem;
+  font-family: var(--sheet-mono);
+  font-size: 0.75rem;
+  color: var(--sheet-on-ink-soft);
+}
+
+/* 名前。説明の頭に置くときは本文の書体で。 */
+.work-showcase-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--sheet-ink);
+}
+
+/*
+ * 板の中の名前は等幅で大きく組む。作品の名前はパッケージ名 (コード) なので、
+ * 等幅を「コードにだけ使う」決まりの内に入る。長い名前はハイフンの後ろで折れてよい。
+ */
+.work-showcase-blueprint .work-showcase-name {
+  font-family: var(--sheet-mono);
+  font-size: clamp(1.375rem, 5cqi + 0.5rem, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+
+/*
+ * 押し場所は名前のリンク (行き先は作品そのもの)。当たりを広げる。広がる先は位置の基準に
+ * なる一番近い祖先で、名前が説明にあれば札 (li) 全体、板の中にあれば板になる。
+ */
+.work-showcase-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sheet-radius);
+}
+
+.work-showcase-link:focus-visible {
+  outline: none;
+}
+
+.work-showcase-link:focus-visible::after {
+  outline: 2px solid var(--sheet-link);
+  outline-offset: 3px;
+}
+
+.work-showcase-item:hover .work-showcase-link {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.work-showcase-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.work-showcase-summary {
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  color: var(--sheet-ink-soft);
+}
+
+/*
+ * 紹介文 (本文)。概要と同じ濃さで続ける。札の面 (名前のリンクの当たり) より上に載せて、
+ * 本文に書いたリンクと字の選択が効くようにする。
+ */
+.work-showcase-description {
+  position: relative;
+  z-index: 1;
+  font-size: 0.9375rem;
+  color: var(--sheet-ink-soft);
+}
+
+.work-showcase-description > * {
+  margin-block: 0 0.5rem;
+}
+
+.work-showcase-description > :last-child {
+  margin-bottom: 0;
+}
+
+.work-showcase-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--sheet-ink-soft);
+}
+
+/* この作品について書いた記事。札の面より上に載せる。 */
+.work-showcase-articles {
+  position: relative;
+  z-index: 1;
+  font-size: 0.875rem;
+}
+
+.work-showcase-articles-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sheet-ink-soft);
+}
+
+.work-showcase-articles a {
+  color: var(--sheet-link);
+}
+
+.work-showcase-articles a:hover {
+  text-decoration: underline;
+}
+
+/*
+ * 作品の在り処。名前と同じ行き先だが、URL を字で見せる。札の面より上に載せる。
+ * ボタンの土台 (sheet-pill) の太字を並びの側から打ち消す。
+ */
+.work-showcase .work-showcase-url {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  margin-top: 0.375rem;
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 40rem) {
+  .work-showcase {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 書き手が選んだ作品は全幅。表紙を左に、説明を右に置き、説明は縦の中ほどに寄せる。 */
+  .work-showcase-featured {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: center;
+    gap: 2.5rem;
+  }
+
+  .work-showcase-featured .work-showcase-cover {
+    aspect-ratio: 16 / 10;
+  }
+
+  .work-showcase-featured .work-showcase-body > .work-showcase-name {
+    font-size: 1.75rem;
+  }
+
+  .work-showcase-featured .work-showcase-summary {
+    font-size: 1rem;
+  }
+}

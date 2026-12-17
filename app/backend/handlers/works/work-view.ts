@@ -20,10 +20,10 @@ export interface PublicWorkPeriod {
 }
 
 /**
- * 作品を出す場所 (`/about`・`/works`・`/works/<slug>`) が共通で出す作品。
+ * `/works` の札が出す作品 (ADR 0056)。
  *
- * 詳しい説明 (MDAST) はここに含めない。読むのは `/works/<slug>` だけなので、一覧を
- * 開くたびに全件ぶんを運ぶ理由が無い。
+ * 紹介文 (MDAST) はここに含めない。`/works` の loader が R2 から別に引いて隣に並べる
+ * (`WorksPageEntry`)。sitemap のように作品の有無だけを知りたい経路に運ばせないため。
  *
  * ⚠️ **関連記事の slug は載せない** (`Work.articleSlugs`)。あちらには下書きの slug も
  * 入っていて、slug だけでも書きかけの記事が在ることが漏れる。読み手に出すのは、記事の

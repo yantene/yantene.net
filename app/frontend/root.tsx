@@ -65,17 +65,26 @@ export const googleFontFamilies = [
   { name: "Noto Sans JP", weights: [400, 700] },
   // 数式。ウェイトは 1 つしか無いので指定しない。
   { name: "STIX Two Math", weights: [] },
+  // デザインシステムの面 (design-system/tokens.css) の日付とコード。
+  { name: "JetBrains Mono", weights: [400, 700] },
 ] as const satisfies readonly {
   name: string;
   weights: readonly number[];
+  /** 斜体だけを読む。指定しなければ立体だけ。 */
+  italic?: boolean;
 }[];
 
 /* 組み立ててあるのは、読む先を素の名前で並べておくため (URL を 1 本の文字列で持つと
  * どの字を読んでいるのか読み取りにくく、lint も高エントロピー文字列として弾く)。 */
 const GOOGLE_FONTS_HREF = `https://fonts.googleapis.com/css2?${googleFontFamilies
-  .map(({ name, weights }) => {
+  .map((font) => {
+    const { name, weights } = font;
     const family = `family=${name.replaceAll(" ", "+")}`;
-    return weights.length === 0 ? family : `${family}:wght@${weights.join(";")}`;
+    if (weights.length === 0) return family;
+    // 斜体は `ital,wght@1,700;1,800` と、軸の組を太さごとに並べる。
+    return "italic" in font
+      ? `${family}:ital,wght@${weights.map((weight) => `1,${weight}`).join(";")}`
+      : `${family}:wght@${weights.join(";")}`;
   })
   .join("&")}&display=swap`;
 

@@ -7,9 +7,14 @@ import { useSmoothHashScroll } from "~/frontend/lib/smooth-hash-scroll";
 
 interface AppLayoutProps {
   readonly children: ReactNode;
+  /**
+   * ページを載せる面。`sheet` はデザインシステムの面 (design-system/tokens.css) で、トップと /about が選ぶ。
+   * 省けば今までどおりの白い面。
+   */
+  readonly tone?: "sheet";
 }
 
-export function AppLayout({ children }: AppLayoutProps): React.JSX.Element {
+export function AppLayout({ children, tone }: AppLayoutProps): React.JSX.Element {
   const { t } = useTranslation();
   /*
    * 遷移中かを見るのはここ 1 箇所に留める。全ページがこのレイアウトを通るので、
@@ -33,7 +38,10 @@ export function AppLayout({ children }: AppLayoutProps): React.JSX.Element {
    * 通るので、置き忘れるページは出ない。行き先は各ページの MainContent。
    */
   return (
-    <div className="flex min-h-screen flex-col bg-base-100" aria-busy={isPending}>
+    <div
+      className={`flex min-h-screen flex-col bg-base-100 ${tone === "sheet" ? "sheet" : ""}`.trim()}
+      aria-busy={isPending}
+    >
       <SkipLink />
       <NavigationProgress isPending={isPending} label={t("navigation.loading")} />
       {children}

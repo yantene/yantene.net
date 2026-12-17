@@ -81,7 +81,7 @@ export default function SignInConfirm({ loaderData }: Route.ComponentProps): Rea
   const { pending, expired } = loaderData;
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       <Header />
       <MainContent className="flex flex-1 flex-col">
         {pending ? (

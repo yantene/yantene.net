@@ -103,7 +103,7 @@ export function FootnoteDrawer({ onClose, children }: FootnoteDrawerProps): Reac
   return (
     <dialog
       ref={dialogRef}
-      className="footnote-drawer"
+      className="footnote-drawer sheet"
       aria-label={t("preview.footnoteLabel")}
       closedby="any"
       onClose={onClose}

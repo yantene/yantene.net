@@ -1,4 +1,5 @@
 import { ArticleTimelineItem, type ArticleTimelineItemProps } from "./article-timeline-item";
+import { groupByPublishedYear } from "./group-by-year";
 
 interface ArticleTimelineProps {
   readonly articles: readonly ArticleTimelineItemProps[];
@@ -16,33 +17,11 @@ interface ArticleTimelineProps {
   readonly ranked?: boolean;
 }
 
-interface YearGroup {
-  readonly year: string;
-  readonly articles: readonly ArticleTimelineItemProps[];
-}
-
-/**
- * 並び順を保ったまま、公開年で束ね直す。
- *
- * 記事のない年は現れない。線に欠番の駅を作らないため、年は等間隔には並ばず、
- * 束の大きさ (＝その年に書いた量) がそのまま線の長さになる。
- */
-const yearOf = (article: ArticleTimelineItemProps): string => article.publishedOn.slice(0, 4);
-
-function groupByPublishedYear(articles: readonly ArticleTimelineItemProps[]): readonly YearGroup[] {
-  // Set は現れた順を保つので、年の並びは元の並び順のままになる。
-  const years = [...new Set(articles.map((article) => yearOf(article)))];
-  return years.map((year) => ({
-    year,
-    articles: articles.filter((article) => yearOf(article) === year),
-  }));
-}
-
 /**
  * 記事を時系列に並べる縦のタイムライン。
  *
- * トップの新着、記事一覧、検索結果、シリーズがこれを共有する。カード表示は
- * サムネイルのある記事を前提にした器で、実際には持たない記事が大半のため使わない。
+ * トップの新着、作品のページの関連記事がこれを共有する。記事一覧 (`/articles`) は
+ * 表紙を主役にした棚 (ArticleShelf) で並べる。
  */
 export function ArticleTimeline({
   articles,

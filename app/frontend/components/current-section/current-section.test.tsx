@@ -18,8 +18,9 @@ const headings: TocHeading[] = [
  * IntersectionObserver は happy-dom では動かない (作れても交差を起こさない)。ここで見たい
  * のは「どの交差の組み合わせで何が出るか」なので、交差をこちらから起こせる代役に置き換える。
  *
- * 見張り手は 2 つあり、rootMargin で見分ける。現在地 (use-active-heading) は上部 20% の帯、
- * 差し込み目次を通り過ぎたか (use-scrolled-past) はヘッダーの下端。
+ * 見張り手は、差し込み目次を通り過ぎたか (use-scrolled-past) の 1 つ。現在地
+ * (use-active-heading) は見出しの位置を測るので、そちらは setBand が位置を差し替えて
+ * スクロールを起こす。
  */
 interface FakeObserver {
   readonly rootMargin: string;
@@ -36,23 +37,20 @@ function observerFor(rootMargin: string): FakeObserver {
 }
 
 /**
- * 現在地の見張り手に「いま帯に入っているのはこの見出しだけ」と伝える。
- *
- * 入る側だけを送っては駄目で、前の見出しが出たことも一緒に送る。実際のスクロールでは
- * 次の見出しが帯に入る前に前の見出しが帯から出るし、見張り手は「帯に入っている中で
- * 最初のもの」を現在地にするので、出る側を送らないと古い見出しが勝ち続ける。
+ * 「いまこの見出しの節を読んでいる」位置までスクロールしたことにする。happy-dom は
+ * 配置をしないので、見出しの位置を差し替えてからスクロールを起こす。
  */
 function setBand(activeIds: readonly string[]): void {
-  const observer = observerFor("0px 0px -80% 0px");
-  const entries = [...document.querySelectorAll(".mdast-prose h2, .mdast-prose h3")].map(
-    (target) =>
-      ({
-        target,
-        isIntersecting: activeIds.includes(target.id),
-      }) as unknown as IntersectionObserverEntry,
-  );
+  const [activeId] = activeIds;
+  const targets = [...document.querySelectorAll<HTMLElement>(".mdast-prose h2, .mdast-prose h3")];
+  const activeIndex = targets.findIndex((target) => target.id === activeId);
+  for (const [index, target] of targets.entries()) {
+    // 読んでいる見出しより前は画面の上へ出ていて、後ろはまだ画面の下にある。
+    const top = index < activeIndex ? -500 : index === activeIndex ? 10 : 5000;
+    target.getBoundingClientRect = () => ({ top }) as DOMRect;
+  }
   act(() => {
-    observer.callback(entries, {} as IntersectionObserver);
+    window.dispatchEvent(new Event("scroll"));
   });
 }
 

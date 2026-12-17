@@ -1,7 +1,7 @@
 /*
  * 記事一覧固有の見た目。
  *
- * 記事の並び自体は ArticleTimeline が持ち、ページの名乗りは page-intro.css が持つ
+ * 記事の並び自体は ArticleTimeline が持ち、ページの名乗りは PageHead (components/sheet) が持つ
  * (`/works` と共有)。ここに残るのは、この一覧にしか出ないものだけ。
  * 探す道具はここには無い (検索はヘッダーのパレットが持つ)。
  */

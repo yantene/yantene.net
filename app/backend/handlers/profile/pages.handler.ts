@@ -1,12 +1,10 @@
 import type { PublicHistoryChapter, PublicProfile } from "./profile-view";
 import type { LinkCardMap } from "~/backend/handlers/link-cards/link-card-view";
-import type { PublicWork } from "~/backend/handlers/works/work-view";
 import type { HistoryEntry } from "~/backend/domain/profile";
 import type { Root } from "mdast";
 import { profilePageJsonLd } from "~/backend/handlers/json-ld";
 import { toPublicHistory, toPublicProfile } from "./profile-view";
 import { loadLinkCards } from "~/backend/handlers/link-cards/load-link-cards";
-import { loadWorks } from "~/backend/handlers/works/pages.handler";
 import { isProfileDataError } from "~/backend/domain/profile";
 import { errorToContext } from "~/backend/domain/shared";
 import { ConsoleLogger } from "~/backend/infra/console/console-logger";
@@ -27,14 +25,6 @@ export interface AboutPageData {
   readonly history: readonly PublicHistoryChapter[];
   /** 長い自己紹介に貼られたむき出しの URL のカード。 */
   readonly linkCards: LinkCardMap;
-  /**
-   * 作ったもの。本文ではなくフロントマターの概要を並べる。
-   *
-   * **プロフィールが無ければ空。** ページごと「準備中」の一枚に倒れるので、ここだけ
-   * 中身を返しても出る場所が無い。`noindex` を立てたページに中身がある、という
-   * ちぐはぐも作らない。作品そのものは `/works` が独立に出す。
-   */
-  readonly works: readonly PublicWork[];
   /** `/about` の構造化データ (`ProfilePage`)。同期の前も出す (書き手は殻だけ)。 */
   readonly jsonLd: Record<string, unknown>;
 }
@@ -99,7 +89,7 @@ async function degradeOnUnreadableRows<T>(
  */
 export async function loadAboutPage(env: Env, origin: string): Promise<AboutPageData> {
   const query = new D1ProfileQueryRepository(env.D1);
-  const [profile, history, mdast, works] = await Promise.all([
+  const [profile, history, mdast] = await Promise.all([
     degradeOnUnreadableRows(
       () => query.find(),
       undefined,
@@ -107,7 +97,7 @@ export async function loadAboutPage(env: Env, origin: string): Promise<AboutPage
     ),
     /*
      * ⚠️ **経歴が読めなくても、ページの残りは出す。** 読む口を分けてあるので、ここで
-     * 倒れても名前・自己紹介・作ったものは出せる。節が 1 つ消えるだけで済むものを、
+     * 倒れても名前と自己紹介は出せる。節が 1 つ消えるだけで済むものを、
      * ページごと落とす理由が無い。
      */
     degradeOnUnreadableRows(
@@ -116,7 +106,6 @@ export async function loadAboutPage(env: Env, origin: string): Promise<AboutPage
       "stored history could not be read; dropping the history section",
     ),
     new R2ProfileContentCache(env.R2).getMdast(),
-    loadWorks(env),
   ]);
 
   if (profile === undefined) {
@@ -125,7 +114,6 @@ export async function loadAboutPage(env: Env, origin: string): Promise<AboutPage
       mdast: null,
       history: [],
       linkCards: {},
-      works: [],
       jsonLd: profilePageJsonLd(origin, null),
     };
   }
@@ -140,7 +128,6 @@ export async function loadAboutPage(env: Env, origin: string): Promise<AboutPage
     mdast: mdast as Root,
     history: toPublicHistory(history),
     linkCards: await loadLinkCards(env, mdast as Root),
-    works,
     /*
      * `ProfilePage` で包み、主題に書き手を置く (ADR 0048)。
      */

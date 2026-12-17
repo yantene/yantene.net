@@ -8,7 +8,14 @@
     "tagline": "From the other side of the web",
     "latest": "Latest",
     "popular": "Popular",
-    "viewAll": "View all"
+    "viewAll": "View all articles",
+    "popularTitle": "Most read",
+    "latestTitle": "Latest articles",
+    "aboutCard": "About yantene",
+    "aboutCardLead": "History and introduction",
+    "worksCard": "Things I made",
+    "worksCardLead": "Published projects",
+    "indexLabel": "Other pages"
   },
   "navigation": {
     "loading": "Loading",
@@ -28,12 +35,13 @@
     "loadingMore": "Loading more…",
     "loadMoreFailed": "Could not load more articles.",
     "retry": "Try again",
-    "allLoaded": "That's all"
+    "allLoaded": "That's all",
+    "loadMore": "Load more"
   },
   "articles": {
     "title": "Articles",
     "heading": "Articles",
-    "lead": "Essays, technical write-ups, and whatever else. Anything worth saying at length ends up here.",
+    "lead": "Essays, technical write-ups, and whatever else I write.",
     "empty": "No articles have been published yet.",
     "related": "Related articles",
     "author": "About the author",
@@ -66,17 +74,7 @@
     "title": "Works",
     "heading": "Works",
     "lead": "Things I have made. Some are still running, some were only ever mine.",
-    "stack": "Stack",
-    "period": "Period",
-    "role": "Role",
-    "relatedArticles": "Related articles",
-    "screenshotsLabel": "Screenshots",
-    "notFound": {
-      "title": "Work not found",
-      "heading": "Work not found",
-      "description": "The work you are looking for does not exist or is no longer available.",
-      "backToList": "Back to works"
-    }
+    "relatedArticles": "Related articles"
   },
   "history": {
     "heading": "History"
@@ -157,7 +155,8 @@
     "usage": {
       "twemoji": "Emoji artwork for reactions",
       "notoSansJp": "Body and heading typeface",
-      "stixTwoMath": "Typeface for mathematics"
+      "stixTwoMath": "Typeface for mathematics",
+      "jetbrainsMono": "Terminal typeface at the foot of pages"
     },
     "rest": {
       "lead": "This site uses plenty of other open source software as well. What it is, and which versions, is listed in package.json in the repository.",

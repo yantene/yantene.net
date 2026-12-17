@@ -276,6 +276,16 @@
 }
 
 /*
+ * 脚注から本文の参照へ戻ったときの止まる位置。見出しと同じ 5rem だと、参照の番号が
+ * ヘッダーのすぐ下の 1 行目に来て、どこへ戻ったのか目で追えない (参照が脚注の近くに
+ * あると、動きも数十 px しかなく、押しても何も起きていないように見える)。画面の上から
+ * 3 割の所に止めて、参照の前の行も一緒に見せる。
+ */
+.mdast-prose [id^="user-content-fnref-"] {
+  scroll-margin-top: 30vh;
+}
+
+/*
  * 見出しが 2 行に割れたとき、2 行目に 1 〜 2 字だけが残らないよう行の長さを揃える。
  * 見出しは枠を持たないので、揃えて右に余白が空いても見た目は崩れない。
  *
@@ -463,4 +473,31 @@
   margin-top: 2.5rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--color-border);
+}
+
+/*
+ * 脚注から本文へ戻るリンク。字の「↩」は anchor.tsx が上向きの小さな矢印に差し替える。
+ * 注を読むときの主役は注の文なので、矢印は薄く置き、触ったときだけ本文の字の濃さに戻す。
+ * 下線は引かない。押せる幅は余白で足す。
+ */
+.mdast-prose [data-footnote-backref] {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0.125em;
+  padding: 0.25em;
+  color: color-mix(in oklch, var(--color-base-content) 40%, transparent);
+  text-decoration: none;
+  vertical-align: -0.125em;
+  transition: color 120ms;
+}
+
+.mdast-prose [data-footnote-backref]:hover,
+.mdast-prose [data-footnote-backref]:focus-visible {
+  color: var(--color-base-content);
+}
+
+.footnote-backref-icon {
+  width: 0.875em;
+  height: 0.875em;
+  stroke-width: 2;
 }

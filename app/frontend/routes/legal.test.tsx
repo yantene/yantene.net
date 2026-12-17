@@ -54,7 +54,8 @@ describe("/legal", () => {
 
     expect(screen.getByRole("link", { name: "Noto Sans JP" })).toBeVisible();
     expect(screen.getByRole("link", { name: "STIX Two Math" })).toBeVisible();
-    expect(screen.getAllByRole("link", { name: "SIL Open Font License 1.1" })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "JetBrains Mono" })).toBeVisible();
+    expect(screen.getAllByRole("link", { name: "SIL Open Font License 1.1" })).toHaveLength(3);
   });
 
   /*

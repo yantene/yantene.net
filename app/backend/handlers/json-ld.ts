@@ -49,7 +49,7 @@ export function websiteReference(origin: string): JsonLdNode {
 }
 
 /**
- * 中身の言語 (`inLanguage`)。記事 (`BlogPosting`)・作品 (`CreativeWork`)・`/about`
+ * 中身の言語 (`inLanguage`)。記事 (`BlogPosting`)・`/about`
  * (`ProfilePage`) が、中身の DTO が持つ `language` をそのまま渡す。
  *
  * **UI の言語 (`<html lang>`) を渡さないこと。** 英語の UI で開いても、本文は書かれた
@@ -243,8 +243,8 @@ export function webPageJsonLd(origin: string, path: string): JsonLdNode {
  * 一覧のページ (`/articles`、`/works`、`/notes`、`/slides`) の構造化データ。ページを
  * `CollectionPage` として名乗る。
  *
- * **並んでいる中身は載せない。** 1 件ずつの記述はそれぞれのページ (`BlogPosting`、
- * `CreativeWork`) が持っていて、ここに写すと同じものを 2 か所で言うことになる。
+ * **並んでいる中身は載せない。** 記事の 1 件ずつの記述はそれぞれのページ (`BlogPosting`)
+ * が持っていて、ここに写すと同じものを 2 か所で言うことになる。
  */
 export function collectionPageJsonLd(origin: string, path: string): JsonLdNode {
   return pageInSite("CollectionPage", origin, path);

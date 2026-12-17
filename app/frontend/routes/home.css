@@ -1,37 +1,347 @@
 /*
  * ホーム固有の見た目。
  *
- * 記事の並び自体は ArticleTimeline / PopularArticles が持つので、ここに置くのは
- * それらを繋ぐ部分だけ。
+ * 箱・順位・絵の窓・押しボタンはデザインシステム (design-system/parts.css) が持つ。
+ * ここに置くのは、それらをこのページでどう並べるかだけ。
  */
 
 /*
- * 一覧への導線。
- *
- * 時間軸がここで終わって別ページへ続くことを示したいので、線と同じ位置から短い線を
- * 垂らし、その先に置く。線の x 位置は article-timeline.css の年の柱とドット列から決まる
- * (あちらの値を変えたらここも合わせる。変数は .article-timeline の中で閉じているため
- * 継承できず、同じ値を持たざるを得ない)。
+ * 面の頭の余白を詰める。ヒーローの足元 (時刻の目盛りの下) に既に余白があり、面の器の
+ * 既定の余白をそのまま足すと、ヒーローと最初の節が離れて別のページに見える。
  */
-.home-view-all {
-  --home-timeline-x: calc(3.25rem + 1.25rem / 2);
-
-  position: relative;
-  padding-top: 2.5rem;
-  padding-left: calc(var(--home-timeline-x) + 1.25rem);
+.sheet-page.home-page {
+  padding-top: 1.5rem;
 }
 
 /*
- * 時間軸の続き。
+ * よく読まれている記事。3 本を札で出す。
  *
- * 実線で繋ぐと最後の記事と地続きに見えてしまうので、破線にして「ここから先は別の
- * ページ」を表す。1px の実線を短く垂らすだけでは淡すぎて見えなかった。
+ * - 狭い画面: 横に並べて指で送る。1 枚が幅のほとんどを占め、次の札が右に覗く。送る器は
+ *   画面の両端まで伸ばし、札が本文の余白の線で切れずに画面の外へ続いて見えるようにする
+ * - 40rem から: 1 位を上に全幅、2 位と 3 位をその下に並べる
+ * - 64rem から: 1 位を左半分に大きく (狭い画面と同じ縦の組み)、2 位と 3 位を右半分に積む
+ *
+ * 自動では送らない (止める手立てが要るため)。送るのは読み手の指とキーボードだけ。
  */
-.home-view-all::before {
+.home-popular {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.home-popular-list {
+  display: flex;
+  gap: 1rem;
+  /* 面の器 (.sheet-page) の左右の余白ぶん外へ出し、同じだけ内側に余白を取り直す。 */
+  margin-inline: -1.5rem;
+  padding: 0 1.5rem 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.5rem;
+  /* 端まで送った指が、ページの戻る・進むを引かないようにする。効かない環境でも並びは送れる。 */
+  overscroll-behavior-x: contain;
+}
+
+.home-popular-item {
+  flex: 0 0 84%;
+  display: flex;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* 1 本しか無いときは覗かせる相手がいないので、幅いっぱいに置く。 */
+.home-popular-item:only-child {
+  flex-basis: 100%;
+}
+
+/*
+ * 記事の札。絵を置き、その下に題と書き出しと日付を置くだけ。枠で囲わない。
+ * 絵の角に順位の数字を貼る。hover では題に下線が出る。
+ *
+ * 組みは 2 つ。絵を上に置く「縦」と、絵を左に置く「横」。
+ * - 狭い画面: 3 枚とも縦
+ * - 40rem から: 1 位は全幅なので横、2 位と 3 位は縦
+ * - 64rem から: 1 位は左半分に縦で大きく、2 位と 3 位は右半分に横で積む
+ */
+.home-rank-card {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.75rem 1.25rem;
+  min-width: 0;
+}
+
+.home-rank-figure {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+.home-rank-figure > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home-rank-card > .sheet-rank {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+.home-rank-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.home-rank-date {
+  order: 1;
+  font-size: 0.75rem;
+  color: var(--sheet-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-rank-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+.home-rank-card:hover .home-rank-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.home-rank-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--sheet-ink-soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+@media (width >= 40rem) {
+  /* 3 本とも画面に収まるので、送る器をやめて格子にする。 */
+  .home-popular-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-inline: 0;
+    padding: 0;
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+
+  .home-popular-item:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .home-popular-item:first-child .home-rank-title {
+    font-size: 1.375rem;
+  }
+
+  .home-popular-item:first-child .home-rank-summary {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+
+@media (width >= 40rem) and (width < 64rem) {
+  /* 1 位は横。絵を左に敷く。 */
+  .home-popular-item:first-child .home-rank-card {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+
+  .home-popular-item:first-child .home-rank-figure {
+    aspect-ratio: auto;
+    min-height: 14rem;
+  }
+}
+
+@media (width >= 64rem) {
+  /* 1 位を左半分に 2 段ぶん、2 位と 3 位を右半分に積む。 */
+  .home-popular-list {
+    gap: 1.5rem 2rem;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  .home-popular-item:first-child {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  /* 2 本目が無いときは、1 位が全幅を取る。 */
+  .home-popular-item:only-child {
+    grid-column: 1 / -1;
+  }
+
+  /*
+   * 2 位と 3 位は横。絵を左に、字を右に置く。
+   */
+  .home-popular-item:not(:first-child) .home-rank-card {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+
+  .home-popular-item:not(:first-child) .home-rank-summary {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .home-popular-item:not(:first-child) .home-rank-figure {
+    align-self: start;
+  }
+}
+
+/*
+ * 2 段目。最近の記事を全幅で並べ、その下にほかのページへの札を置く。
+ *
+ * 左右 2 列には割らない。札 2 枚は記事 5 本より背が低く、割ると右の列の下が大きく空く。
+ */
+.home-main {
+  display: grid;
+  gap: 3rem;
+}
+
+.home-main > * {
+  min-width: 0;
+}
+
+/*
+ * ほかのページへの箱。左に絵、右に名前とひとこと。薄い灰の罫で囲った箱 (parts.css の
+ * sheet-card) で、どの幅でも横の組み。40rem からは 2 枚を横に並べる。
+ */
+.home-doors {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.home-door {
+  --pixel-fill: var(--sheet-raised);
+  --pixel-accent: var(--sheet-line);
+
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem;
+}
+
+.home-door-stage {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+}
+
+.home-door-art {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  color: var(--sheet-ink);
+}
+
+/* 歩く人は縦長。 */
+.home-door-art-character {
+  height: 4.5rem;
+}
+
+.home-door-foot {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-door-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.home-door-name {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.home-door-lead {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--sheet-ink-soft);
+}
+
+@media (width >= 40rem) {
+  .home-doors {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/*
+ * 並びの下の「すべての記事を見る」。並びの線を最後の記事で止めずに下へ伸ばし、点線に
+ * 変えて押しボタンの高さで終える。線の続きに導線が付くので、上の並びの続きだと読める。
+ *
+ * 列は記事の項目と同じ幅 (ドットの列 + 列の間) にして、押しボタンの左端を題の左端に揃える。
+ */
+.home-latest .article-timeline-flat > .article-timeline-item:last-child::before {
+  height: auto;
+  bottom: 0;
+}
+
+.home-latest {
+  /* 記事の並び (article-timeline.css) のドットの列と同じ幅。 */
+  --home-timeline-dot-column: 1.25rem;
+}
+
+.home-latest-foot {
+  display: grid;
+  grid-template-columns: var(--home-timeline-dot-column) auto;
+  justify-content: start;
+  column-gap: 0.75rem;
+  align-items: center;
+  padding-block: 0.25rem 0.5rem;
+}
+
+@media (width >= 40rem) {
+  .home-latest-foot {
+    column-gap: 1.5rem;
+  }
+}
+
+/* 線の続き。上端から押しボタンの中ほどまでを点線で引き、端に白抜きの点を置く。 */
+.home-latest-trail {
+  position: relative;
+  align-self: stretch;
+  min-height: 2.5rem;
+}
+
+.home-latest-trail::before {
   content: "";
   position: absolute;
-  top: 0.25rem;
-  left: var(--home-timeline-x);
-  height: 1.75rem;
+  top: -0.25rem;
+  bottom: 50%;
+  left: calc(var(--home-timeline-dot-column) / 2);
   border-left: 1px dashed var(--color-base-300);
+}
+
+.home-latest-trail::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--home-timeline-dot-column) / 2);
+  width: 0.5rem;
+  height: 0.5rem;
+  border: var(--sheet-edge);
+  border-radius: 50%;
+  background: var(--color-base-100);
+  translate: -50% -50%;
 }

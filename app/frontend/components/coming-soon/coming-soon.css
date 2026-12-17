@@ -1,0 +1,40 @@
+/*
+ * まだ中身の無いページの一枚。面 (design-system/) の真ん中に、札、場所の名前、一文を積む。
+ * 色と書体は面のトークンから取る。
+ */
+.coming-soon {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 6rem 1.5rem;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+/* 「準備中」の札。薄い灰の縁の小さな箱。 */
+.coming-soon-badge {
+  padding: 0.25rem 0.75rem;
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* 場所の名前。 */
+.coming-soon-heading {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.coming-soon-text {
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  color: var(--sheet-ink-soft);
+}
