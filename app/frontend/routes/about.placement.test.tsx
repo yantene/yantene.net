@@ -5,15 +5,14 @@ import { withI18n } from "~/frontend/lib/test-render";
 const renderWithI18n = withI18n();
 import { describe, expect, it } from "vitest";
 import About from "./about";
-import { sampleHistory } from "~/frontend/components/profile/profile-fixture";
 
 /*
  * `/about` の節の並び。
  *
  * 名乗り (題・定義文・目次・情報の箱)、本文の節、関連項目の順に積む。作ったものは
  * `/works` が出すので、ここには並べない (同じ作品を 2 か所に置かない)。
- * 経歴の年表はこのページに出さず、関連項目と来歴の節から下層ページ (`/about/history`) へ
- * 送る。**ページの頭にあるのは名前と、このページに何があるかの一覧。**
+ * 経歴は年表にせず、来歴の節の地の文で語る (ADR 0057)。**ページの頭にあるのは名前と、
+ * このページに何があるかの一覧。**
  *
  * 置き場所は見た目に出ないので (どの順でも「それらしく」出る)、ここで形を固定する。
  */
@@ -45,10 +44,14 @@ function loaderData(): unknown {
       children: [
         { type: "heading", depth: 2, children: [{ type: "text", value: "Favorites" }] },
         { type: "paragraph", children: [{ type: "text", value: "長い自己紹介。" }] },
+        { type: "heading", depth: 2, children: [{ type: "text", value: "来歴" }] },
+        { type: "paragraph", children: [{ type: "text", value: "愛知で生まれた。" }] },
       ],
     },
-    sections: [{ id: "favorites", text: "Favorites", level: 2 }],
-    history: sampleHistory,
+    sections: [
+      { id: "favorites", text: "Favorites", level: 2 },
+      { id: "来歴", text: "来歴", level: 2 },
+    ],
     subPages: [{ slug: "gear", title: "使ってきた機材" }],
     linkCards: {},
     jsonLd: {},
@@ -107,22 +110,18 @@ describe("/about の節の並び", () => {
     expect(screen.queryByRole("heading", { name: /Works/u })).toBeNull();
   });
 
-  it("経歴の年表は出さず、関連項目から下層ページへ送る", async () => {
+  it("来歴の節は地の文として出し、年表へは送らない", async () => {
     const container = await renderPage();
 
-    expect(container.querySelector(".profile-history")).toBeNull();
-    expect(hrefs(container, ".about-see-also")).toEqual(["/about/history", "/about/gear"]);
-  });
-
-  it("経歴を 1 件も書いていなければ、年表への入口を置かない", async () => {
-    const container = await renderPage({ history: [] });
-
-    // 行き先の無い入口を残さない。ほかの下層ページへの入口は残る。
+    const section = container.querySelector("section#来歴");
+    expect(section?.classList.contains("about-section-prose")).toBe(true);
+    expect(section?.textContent).toContain("愛知で生まれた。");
+    expect(container.querySelector('a[href="/about/history"]')).toBeNull();
     expect(hrefs(container, ".about-see-also")).toEqual(["/about/gear"]);
   });
 
   it("下層ページが 1 つも無ければ、関連項目の節ごと出さない", async () => {
-    const container = await renderPage({ history: [], subPages: [] });
+    const container = await renderPage({ subPages: [] });
 
     expect(container.querySelector(".about-see-also")).toBeNull();
     expect(screen.queryByRole("link", { name: "関連項目" })).toBeNull();

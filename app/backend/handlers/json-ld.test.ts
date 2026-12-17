@@ -280,7 +280,7 @@ describe("aboutSubPageJsonLd", () => {
 
   /* 書き手は記事の `author` と同じ `@id` で指す。本体 (自己紹介・出ていく先) は写さない。 */
   it("points at the author by the shared @id without copying the Person", () => {
-    const { about } = aboutSubPageJsonLd(ORIGIN, "/about/history", PROFILE, "ja") as {
+    const { about } = aboutSubPageJsonLd(ORIGIN, "/about/gear", PROFILE, "ja") as {
       about: Record<string, unknown>;
     };
 
@@ -290,10 +290,10 @@ describe("aboutSubPageJsonLd", () => {
 
   /* 中身がまだ無いあいだ (準備中) も名乗る。言語は言わず、書き手は既定の名前に倒れる。 */
   it("still names the page before the profile is synced", () => {
-    expect(aboutSubPageJsonLd(ORIGIN, "/about/history", null)).toEqual({
+    expect(aboutSubPageJsonLd(ORIGIN, "/about/gear", null)).toEqual({
       "@context": "https://schema.org",
       "@type": "WebPage",
-      url: `${ORIGIN}/about/history`,
+      url: `${ORIGIN}/about/gear`,
       isPartOf: websiteReference(ORIGIN),
       about: {
         "@type": "Person",

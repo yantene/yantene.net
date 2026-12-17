@@ -240,18 +240,17 @@ export function webPageJsonLd(origin: string, path: string): JsonLdNode {
 }
 
 /**
- * `/about` の下層ページ (`/about/history`、`/about/<slug>`) の構造化データ。ページを
+ * `/about` の下層ページ (`/about/<slug>`) の構造化データ。ページを
  * `WebPage` として名乗り、**書き手についてのページだ**と言う (`about`)。
  *
  * `mainEntity` ではなく `about` で指す。書き手を主題に据えるページは `/about`
- * (`ProfilePage`) の 1 枚で、ここは書き手の一面 (経歴、機材) を扱うページ。書き手への
+ * (`ProfilePage`) の 1 枚で、ここは書き手の一面 (機材など) を扱うページ。書き手への
  * 参照は記事の `author` と同じもの (`personReference`) で、本体は写さない。
  *
  * `language` は中身の言語。中身がまだ無いとき (準備中) は渡さない (`profilePageJsonLd` と
  * 同じ)。
  *
- * ⚠️ **経歴の中身を機械が読む形にしない。** `/about/history` も、名乗るのは「書き手に
- * ついてのページ」まで。`alumniOf` / `award` / `birthDate` / `worksFor` は足さない
+ * ⚠️ **書き手の経歴を機械が読む形にしない。** 名乗るのは「書き手についてのページ」まで。`alumniOf` / `award` / `birthDate` / `worksFor` は足さない
  * (`personNode` と同じ線引き)。
  */
 export function aboutSubPageJsonLd(

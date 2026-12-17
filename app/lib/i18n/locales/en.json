@@ -76,12 +76,8 @@
     "lead": "Software and services I have made.",
     "relatedArticles": "Related articles"
   },
-  "history": {
-    "heading": "History"
-  },
   "aboutSub": {
     "back": "Back to About",
-    "historyDescription": "A timeline of what I have done so far.",
     "notFound": {
       "title": "Page not found",
       "heading": "Page not found",
@@ -196,10 +192,7 @@
   },
   "about": {
     "indexLabel": "Contents",
-    "historyTitle": "History",
     "sourceLine": "Source: the subject himself",
-    "historyLink": "See the full timeline in History",
-    "seeAlsoTitle": "See also",
-    "historyButton": "Timeline"
+    "seeAlsoTitle": "See also"
   }
 }

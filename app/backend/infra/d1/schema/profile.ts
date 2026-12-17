@@ -75,7 +75,7 @@ export const profileSocials = sqliteTable(
  * 経歴。フロントマターに書いた順 (`position`) に出す。
  *
  * **章 (`chapter`) を各行が持つ。** 章ごとの表は作らない。読み出しは `position` 順の
- * 1 本の並びで、章に畳み直すのは出す側 (`toPublicHistory`)。行の形が
+ * 1 本の並び (いまはどの画面も出さない。ADR 0057)。行の形が
  * `profile_socials` と同じになるので、upsert の「消して入れ直す」もそのまま使える。
  *
  * - year / month / day: 起きた日。**精度は「どこまで非 NULL か」で表す**

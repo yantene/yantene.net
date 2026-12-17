@@ -36,14 +36,13 @@ describe("ProfilePageSlug", () => {
     expect(() => ProfilePageSlug.create("a".repeat(201))).toThrow(InvalidProfilePageSlugError);
   });
 
-  /* `/about/history` は経歴の年表の場所。同じ URL に 2 つの出どころを作らない。 */
-  it("rejects the reserved slug", () => {
-    expect(() => ProfilePageSlug.create("history")).toThrow("reserved");
+  /* 年表のページは無いので (ADR 0057)、`history` もふつうの下層ページの名前として通る。 */
+  it("accepts history as an ordinary slug", () => {
+    expect(ProfilePageSlug.create("history").toString()).toBe("history");
   });
 
   it("parse returns undefined for an unreadable slug", () => {
     expect(ProfilePageSlug.parse("a--b")).toBeUndefined();
-    expect(ProfilePageSlug.parse("history")).toBeUndefined();
     expect(ProfilePageSlug.parse("gear")?.toString()).toBe("gear");
   });
 

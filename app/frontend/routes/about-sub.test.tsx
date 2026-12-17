@@ -2,14 +2,12 @@ import { screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it } from "vitest";
 import AboutSubPage, { meta as subPageMeta } from "./about.$page";
-import AboutHistory, { meta as historyMeta } from "./about.history";
-import { sampleHistory } from "~/frontend/components/profile/profile-fixture";
 import { withI18n } from "~/frontend/lib/test-render";
 
 const renderWithI18n = withI18n();
 
 /*
- * `/about` の下層ページ (`/about/history` と `/about/<slug>`) の最小の画面。
+ * `/about` の下層ページ (`/about/<slug>`) の最小の画面。
  *
  * 頭に `/about` へ戻る導線と題、その下に中身。見た目は別に作り込むので、ここで固定する
  * のは形 (戻れること、題が h1 であること、中身の言語) と `<title>` の組み方だけ。
@@ -51,51 +49,6 @@ function renderAt(path: string, Component: RouteComponent, data: object): HTMLEl
   const Stub = createRoutesStub([{ path, Component, loader: () => data }]);
   return renderWithI18n(<Stub initialEntries={[path]} />, { router: false }).container;
 }
-
-describe("/about/history", () => {
-  const data = { ...BASE, profile: PROFILE, history: sampleHistory, jsonLd: {} };
-
-  it("題と、/about へ戻る導線と、年表を出す", async () => {
-    const container = renderAt("/about/history", AboutHistory, data);
-
-    // 場所の名前は訳さない (日本語モードでも History)。
-    expect(await screen.findByRole("heading", { level: 1, name: "History" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "About へ戻る" }).getAttribute("href")).toBe("/about");
-    expect(container.querySelector(".profile-history")).not.toBeNull();
-    // 面 (デザインシステム) に載せる。
-    expect(container.querySelector(".sheet")).not.toBeNull();
-  });
-
-  /* `/about` と同じ倒し方。年表が無ければ「準備中」の一枚で、年表の器は出さない。 */
-  it("経歴が無ければ「準備中」に倒れる", async () => {
-    const container = renderAt("/about/history", AboutHistory, {
-      ...data,
-      profile: null,
-      history: [],
-    });
-
-    expect(await screen.findByText("Coming soon")).toBeDefined();
-    expect(container.querySelector(".profile-history")).toBeNull();
-  });
-
-  it("<title> は「History - 本名 - サイト名」", () => {
-    const descriptors = metaOf(historyMeta, "/about/history", data);
-
-    expect(titleOf(descriptors)).toBe("History - 吉田 周平 - やんてね");
-    expect(robotsOf(descriptors)).toBeUndefined();
-  });
-
-  it("中身が無いうちは noindex を立て、名前は出さない", () => {
-    const descriptors = metaOf(historyMeta, "/about/history", {
-      ...data,
-      profile: null,
-      history: [],
-    });
-
-    expect(titleOf(descriptors)).toBe("History - やんてね");
-    expect(robotsOf(descriptors)).toContain("noindex");
-  });
-});
 
 describe("/about/<slug>", () => {
   const data = {

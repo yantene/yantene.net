@@ -1,5 +1,5 @@
 /*
- * /about の下層ページ (/about/history と /about/<slug>) の最小の組み。
+ * /about の下層ページ (/about/<slug>) の最小の組み。
  *
  * 面 (.sheet) の上で、頭 (戻る導線と題) と中身を縦に積むだけ。色・線・書体は
  * design-system/tokens.css のトークンから取り、ここに生の値を書かない。器は部品の
@@ -12,11 +12,6 @@
   font-weight: 700;
   line-height: 1.3;
   text-wrap: balance;
-}
-
-/* 年表は読む幅に収める。表のように横へ広げる中身ではない。 */
-.about-sub-history {
-  max-width: 48rem;
 }
 
 /* 見つからなかったとき・まだ中身が無いときの一枚。 */

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Root, RootContent } from "mdast";
 import { toString as mdastToString } from "mdast-util-to-string";
-import { HiArrowRight, HiClock } from "react-icons/hi2";
+import { HiArrowRight } from "react-icons/hi2";
 import type { Route } from "./+types/about";
 import type { TocHeading } from "~/backend/handlers/articles/toc-headings";
 import type { AboutPageData } from "~/backend/handlers/profile/pages.handler";
@@ -62,18 +62,14 @@ interface AboutSectionsData {
 /** 作ったものと関連項目の節の id。本文の節は見出しから id が振られる。 */
 const SEE_ALSO_SECTION_ID = "see-also";
 
-/** 経歴の年表の置き場。/about には文章の来歴だけを残し、年表はここへ送る。 */
-const HISTORY_PATH = "/about/history";
-
 /**
  * 節の見せ方。
  *
  * - `prose`: 地の文と箇条書き
- * - `history`: 地の文に、年表 (下層ページ) への案内を添える
  * - `book`: プロフィール帳。紙を変え、表を記入欄として見せる
  * - `faq`: よくある質問。小見出しごとに、押すと開く問答にする
  */
-type SectionKind = "prose" | "history" | "book" | "faq";
+type SectionKind = "prose" | "book" | "faq";
 
 /**
  * 本文の節の題から、欧文の名前と見せ方を引く表。
@@ -82,7 +78,7 @@ type SectionKind = "prose" | "history" | "book" | "faq";
  * 見せる (書き手が節を足しても画面は壊れない)。欧文の名前は場所の名前なので訳さない。
  */
 const SECTION_STYLES: Readonly<Record<string, { label: string; kind: SectionKind }>> = {
-  来歴: { label: "History", kind: "history" },
+  来歴: { label: "History", kind: "prose" },
   人物: { label: "Person", kind: "prose" },
   プロフィール帳: { label: "Profile Book", kind: "book" },
   よくある質問: { label: "FAQ", kind: "faq" },
@@ -221,7 +217,7 @@ export const meta: Route.MetaFunction = ({ loaderData, location }) => {
 
 export default function About({ loaderData }: Route.ComponentProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { profile, mdast, history, linkCards, sections, subPages, copyright, origin } = loaderData;
+  const { profile, mdast, linkCards, sections, subPages, copyright, origin } = loaderData;
 
   return (
     <AppLayout tone="sheet">
@@ -239,7 +235,6 @@ export default function About({ loaderData }: Route.ComponentProps): React.JSX.E
             profile={profile}
             mdast={mdast}
             headings={sections}
-            hasHistory={history.length > 0}
             subPages={subPages}
             linkCards={linkCards}
             origin={origin}
@@ -255,8 +250,6 @@ interface AboutSheetProps {
   readonly profile: PublicProfile;
   readonly mdast: Root;
   readonly headings: readonly TocHeading[];
-  /** 経歴が 1 件でも書いてあるか。年表 (下層ページ) への案内を出すかを決める。 */
-  readonly hasHistory: boolean;
   readonly subPages: AboutPageData["subPages"];
   readonly linkCards: AboutPageData["linkCards"];
   readonly origin: string;
@@ -276,7 +269,6 @@ function AboutSheet({
   profile,
   mdast,
   headings,
-  hasHistory,
   subPages,
   linkCards,
   origin,
@@ -294,14 +286,8 @@ function AboutSheet({
     />
   );
 
-  /*
-   * 関連項目。下層ページへの入口。経歴の年表は書いてあるときだけ、ほかは同期されている
-   * ものだけを並べる (行き先の無い入口を置かない)。
-   */
-  const seeAlso = [
-    ...(hasHistory ? [{ to: HISTORY_PATH, title: t("about.historyTitle") }] : []),
-    ...subPages.map((page) => ({ to: `/about/${page.slug}`, title: page.title })),
-  ];
+  /* 関連項目。下層ページへの入口。同期されているものだけを並べる (行き先の無い入口を置かない)。 */
+  const seeAlso = subPages.map((page) => ({ to: `/about/${page.slug}`, title: page.title }));
 
   /*
    * 目次。ページに出る節を、出る順に並べる。**節 (下の JSX) と同じ順にすること。**
@@ -362,29 +348,7 @@ function AboutSheet({
               className={`about-section about-section-${kind}`}
             >
               {section.title.length > 0 && (
-                <SectionHead
-                  name={style?.label}
-                  title={section.title}
-                  action={
-                    /*
-                     * 来歴には、年表への押しボタンを頭の右端に添える。年表は生まれたところ
-                     * から並ぶ長い一覧で、ここに置くと「何者か」より先に日付の列が来る。
-                     * 文章だけを残して送る。導線は文字のリンクにせず、ボタンで置く。
-                     */
-                    kind === "history" && hasHistory ? (
-                      <Link
-                        to={HISTORY_PATH}
-                        className="sheet-pill sheet-head-action press-control"
-                        aria-label={t("about.historyLink")}
-                        title={t("about.historyLink")}
-                      >
-                        <HiClock aria-hidden="true" />
-                        {t("about.historyButton")}
-                        <HiArrowRight aria-hidden="true" />
-                      </Link>
-                    ) : undefined
-                  }
-                />
+                <SectionHead name={style?.label} title={section.title} />
               )}
 
               {kind === "faq" ? (

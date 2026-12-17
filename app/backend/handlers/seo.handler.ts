@@ -50,9 +50,8 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
      * URL が noindex」と言ってくる。`/works` も 1 件も無ければ同じ姿になるので同じ扱い。
      * `/notes` と `/slides` を載せていないのも同じ理由。
      *
-     * `/about` の下 (`/about/history` と下層ページ) も `/about` と同じ条件で載せる。
-     * プロフィールが無ければ、年表は「準備中」に、下層ページは 404 になる。**プロフィールが
-     * 在ると分かってから引く** (D1 に行の無い下層ページの残りを載せない)。
+     * `/about` の下層ページも `/about` と同じ条件で載せる。プロフィールが無ければ
+     * 下層ページは 404 になる。**プロフィールが在ると分かってから引く** (D1 に行の無い下層ページの残りを載せない)。
      */
     const aboutPaths = profile === null ? [] : ["/about", ...(await loadAboutSubPaths(c.env))];
     const staticUrls = [

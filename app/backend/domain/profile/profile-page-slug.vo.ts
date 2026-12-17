@@ -5,14 +5,6 @@ import type { IValueObject } from "~/backend/domain/shared";
 const slugCharsPattern = /^[a-z0-9-]+$/;
 const MAX_LENGTH = 200;
 
-/**
- * 下層ページのスラグとして使えない名前。
- *
- * `/about/history` は経歴の年表が持つ場所で、中身はプロフィールのフロントマターから来る。
- * `profile/history.md` を許すと、同じ URL に 2 つの出どころができる。
- */
-const RESERVED_SLUGS: ReadonlySet<string> = new Set(["history"]);
-
 export class InvalidProfilePageSlugError extends Error {
   readonly name = "InvalidProfilePageSlugError";
 }
@@ -42,9 +34,6 @@ export class ProfilePageSlug implements IValueObject<ProfilePageSlug> {
       throw new InvalidProfilePageSlugError(
         "Profile page slug must be lowercase alphanumerics separated by single hyphens",
       );
-    }
-    if (RESERVED_SLUGS.has(raw)) {
-      throw new InvalidProfilePageSlugError(`Profile page slug is reserved: ${raw}`);
     }
     return new ProfilePageSlug(raw);
   }

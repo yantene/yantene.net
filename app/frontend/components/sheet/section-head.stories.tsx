@@ -23,7 +23,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** 右端に押しボタンを置いたとき (来歴から年表へ)。 */
+/** 右端に押しボタンを置いたとき。 */
 export const WithAction: Story = {
   args: {
     action: (

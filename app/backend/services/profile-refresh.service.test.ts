@@ -207,6 +207,25 @@ describe("ProfileRefreshService", () => {
   });
 
   /*
+   * `history` は省略できる。経歴は `/about` の本文で語るので (ADR 0057)、欄ごと消した
+   * `profile.md` もプロフィールごとスキップせずに同期し、前に入れた経歴の行は残さない。
+   */
+  it("syncs a profile without history and drops the history stored before", async () => {
+    await service.refresh();
+    expect(await query.findHistory()).toHaveLength(2);
+
+    const withoutHistory = PROFILE_MD.replace(/^history:\n(?:[ ]+.*\n)+/mu, "");
+    expect(withoutHistory).not.toContain("history:");
+    files.set("profile.md", { hash: "h-no-history", bytes: bytes(withoutHistory) });
+    const result = await service.refresh();
+
+    expect(result.synced).toBe(true);
+    expect(result.skipped).toEqual([]);
+    expect((await query.find())?.name.toString()).toBe("やんてね");
+    expect(await query.findHistory()).toEqual([]);
+  });
+
+  /*
    * 名前まわりの欄 (英語名・姓名・別名・肩書き・機械向けの説明文)。どれも省略でき、
    * 書いていないプロフィールは何も持たない。
    */
@@ -524,8 +543,6 @@ description: 使ってきた機材の遍歴。
     ["題が無い", "gear", "---\ndescription: 説明。\n---\n", "title"],
     ["知らない欄", "gear", "---\ntitle: Gear\ndraft: true\n---\n", "draft"],
     ["kebab-case でない名前", "Desk_Setup", "---\ntitle: Desk\n---\n", "slug"],
-    // `/about/history` は経歴の年表の場所。
-    ["予約された名前", "history", "---\ntitle: History\n---\n", "reserved"],
   ])(
     "%s の下層ページは、プロフィールごとスキップして報告する",
     async (_label, slug, markdown, reason) => {

@@ -41,9 +41,6 @@ const untranslatedNames = [
   "works.heading",
   // 作品の札に添える関連記事の名前。記事のページの Related articles と同じ語で揃える。
   "works.relatedArticles",
-  // `/about` の経歴の節。ナビの名前と同じ「この場所には何があるか」の名前なので、
-  // ほかの節が英語のままなら、ここだけ「経歴」にすると 1 ページの中で語が混ざる。
-  "history.heading",
   "search.title",
   "share.title",
   "webmention.heading",

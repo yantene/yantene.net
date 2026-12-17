@@ -1,6 +1,6 @@
 # 0045. 経歴を `/about` の名乗りの直下に、章ごとに畳んで出す
 
-- Status: Accepted (置き場所のみ [0055](0055-keep-the-design-system-in-the-repository-and-opt-pages-into-it.md) で置き換え。章ごとに畳む出し方はこのまま)
+- Status: Deprecated ([0057](0057-tell-the-history-in-the-about-prose.md) で置き換え。経歴は年表にせず `/about` の本文で語る)
 - Date: 2026-09-27
 - Deciders: @yantene
 

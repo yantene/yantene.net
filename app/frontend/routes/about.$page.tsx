@@ -23,8 +23,6 @@ import { cloudflareContext, localeRouteContext } from "~/frontend/lib/route-cont
  * 中身はコンテンツリポジトリの `profile/<slug>.md`。題と説明はフロントマター、本文は
  * Markdown。見つからないときは 404 のステータスで「無い」ことを描く (throw して
  * ErrorBoundary に落とさない。記事・作品の詳細と同じ決め)。
- *
- * `/about/history` はここに来ない (静的なルートが先に当たる)。
  */
 export async function loader({
   request,

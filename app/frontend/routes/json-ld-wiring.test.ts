@@ -2,7 +2,6 @@ import { RouterContextProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { meta as aboutMeta } from "./about";
 import { meta as aboutSubPageMeta } from "./about.$page";
-import { meta as aboutHistoryMeta } from "./about.history";
 import { meta as articlesMeta } from "./articles";
 import { meta as articleMeta } from "./articles.$slug";
 import { meta as homeMeta } from "./home";
@@ -54,18 +53,6 @@ const PASSED_THROUGH = {
     const jsonLd = profilePageJsonLd(ORIGIN, null);
     return {
       actual: ldJsonOf(aboutMeta, "/about", { ...BASE, profile: null, jsonLd }),
-      expected: jsonLd,
-    };
-  },
-  "routes/about.history.tsx": () => {
-    const jsonLd = aboutSubPageJsonLd(ORIGIN, "/about/history", null);
-    return {
-      actual: ldJsonOf(aboutHistoryMeta, "/about/history", {
-        ...BASE,
-        profile: null,
-        history: [],
-        jsonLd,
-      }),
       expected: jsonLd,
     };
   },

@@ -13,12 +13,7 @@ export default [
 
   // プロフィール。中身はコンテンツリポジトリの `profile.md` から来る (ADR 0041)。
   route("about", "routes/about.tsx"),
-  /*
-   * `/about` の下。経歴の年表と、コンテンツリポジトリの `profile/<slug>.md` から来る
-   * 下層ページ。`history` は下層ページの slug としては予約してあり (`ProfilePageSlug`)、
-   * 静的なパスが先に当たる。
-   */
-  route("about/history", "routes/about.history.tsx"),
+  // `/about` の下。コンテンツリポジトリの `profile/<slug>.md` から来る下層ページ。
   route("about/:page", "routes/about.$page.tsx"),
 
   // 作ったもの。中身はコンテンツリポジトリの `works/<slug>.md` から来る (ADR 0042)。

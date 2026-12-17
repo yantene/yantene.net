@@ -76,12 +76,8 @@
     "lead": "作ったソフトウェアやサービスを置いています。",
     "relatedArticles": "Related articles"
   },
-  "history": {
-    "heading": "History"
-  },
   "aboutSub": {
     "back": "About へ戻る",
-    "historyDescription": "これまでの経歴を年表にまとめています。",
     "notFound": {
       "title": "ページが見つからない",
       "heading": "ページが見つからない",
@@ -196,10 +192,7 @@
   },
   "about": {
     "indexLabel": "目次",
-    "historyTitle": "経歴",
     "sourceLine": "出典: 本人",
-    "historyLink": "詳しい年表は「経歴」にあります",
-    "seeAlsoTitle": "関連項目",
-    "historyButton": "年表"
+    "seeAlsoTitle": "関連項目"
   }
 }

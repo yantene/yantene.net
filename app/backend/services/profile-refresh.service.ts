@@ -270,7 +270,7 @@ function isPagePath(path: string): boolean {
   return !relative.includes("/") && relative.endsWith(PAGE_EXTENSION);
 }
 
-/** 下層ページのパスから slug を読む。読めない名前・予約された名前は内容の誤り。 */
+/** 下層ページのパスから slug を読む。読めない名前は内容の誤り。 */
 function pageSlugOf(path: string): ProfilePageSlug {
   const name = path.slice(ASSET_PREFIX.length, -PAGE_EXTENSION.length);
   try {

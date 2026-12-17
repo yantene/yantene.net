@@ -57,7 +57,7 @@ ADR は「いま、この設計がどうなっていて、なぜそうなのか�
 | [0042](0042-keep-works-as-their-own-content-kind.md)                           | 作ったものを独立した種別として持ち、`/works` で配る                                   | Accepted   |
 | [0043](0043-show-social-marks-as-each-brand-requires.md)                       | 出ていく先の絵は黒 1 色で、不透明な台の上に出す                                       | Accepted   |
 | [0044](0044-show-the-history-as-a-timeline-of-chapters.md)                     | 経歴を章で束ねた年表として `/about` の末尾に出す                                      | Accepted   |
-| [0045](0045-show-the-history-right-under-the-profile-card.md)                  | 経歴を `/about` の名乗りの直下に、章ごとに畳んで出す                                  | Accepted   |
+| [0045](0045-show-the-history-right-under-the-profile-card.md)                  | 経歴を `/about` の名乗りの直下に、章ごとに畳んで出す                                  | Deprecated |
 | [0046](0046-serve-motion-as-vp9-webm.md)                                       | 動きのあるものは VP9 の WebM 1 本で配り、自動再生しない                               | Accepted   |
 | [0047](0047-read-the-working-tree-in-development.md)                           | 手元では作業ツリーを Vite の dev サーバー越しに読む                                   | Accepted   |
 | [0048](0048-identify-the-author-and-the-site-in-structured-data.md)            | 書き手とサイトに `@id` を付け、どのページの構造化データからも指す                     | Accepted   |
@@ -69,6 +69,7 @@ ADR は「いま、この設計がどうなっていて、なぜそうなのか�
 | [0054](0054-preview-pull-requests-with-worker-previews.md)                     | PR は Worker Previews で確かめ、BASIC 認証をかける環境は設定が決める                  | Accepted   |
 | [0055](0055-keep-the-design-system-in-the-repository-and-opt-pages-into-it.md) | デザインシステムをリポジトリに置き、ページが選ぶ面にする                              | Proposed   |
 | [0056](0056-show-works-on-one-page-and-link-straight-to-them.md)               | 作品は `/works` の 1 枚に載せ、名前から作品そのものへ送る                             | Proposed   |
+| [0057](0057-tell-the-history-in-the-about-prose.md)                            | 経歴は年表にせず、`/about` の本文で語る                                               | Proposed   |
 
 ## 統合した番号
 

@@ -100,15 +100,14 @@ describe("GET /sitemap.xml", () => {
     const body = await response.text();
 
     expect(body).toContain("<loc>https://yantene.net/about</loc>");
-    // 経歴を書いていなければ年表は「準備中」(`noindex`) なので載せない。
-    expect(body).not.toContain("/about/history");
   });
 
   /*
-   * `/about` の下。経歴の年表と、`profile/<slug>.md` から来る下層ページ。載せる条件は
-   * `/about` と同じで、プロフィールが同期されていること。
+   * `/about` の下。`profile/<slug>.md` から来る下層ページ。載せる条件は `/about` と同じで、
+   * プロフィールが同期されていること。経歴を書いてあっても `/about/history` は載せない
+   * (年表のページは無い。ADR 0057)。
    */
-  it("経歴と下層ページがあれば /about の下も載せる", async () => {
+  it("下層ページがあれば /about の下も載せ、経歴があっても年表は載せない", async () => {
     const d1 = createTestD1();
     const { bucket } = createTestR2();
     await new D1ProfileCommandRepository(d1).upsert(
@@ -132,7 +131,7 @@ describe("GET /sitemap.xml", () => {
     );
     const body = await response.text();
 
-    expect(body).toContain("<loc>https://yantene.net/about/history</loc>");
+    expect(body).not.toContain("/about/history");
     expect(body).toContain("<loc>https://yantene.net/about/gear</loc>");
   });
 
