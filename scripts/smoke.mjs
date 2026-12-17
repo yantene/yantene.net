@@ -87,13 +87,13 @@ const targets = [
    */
   { label: "/about", path: "/about", expectBodyIncludes: 'class="h-card' },
   /*
-   * `/works` は作品が同期されていれば一覧が立つ (ADR 0042)。
+   * `/works` は作品が同期されていれば一覧が立つ (ADR 0042 / ADR 0056)。
    *
    * 見るのは一覧の器の印。`/about` と同じく、**同期されていなければここで落ちる**が、
    * それは正しい落ち方。`noindex` の側を見ると、中身が入った瞬間に期待を反転しなければ
    * ならない。
    */
-  { label: "/works", path: "/works", expectBodyIncludes: 'class="work-list"' },
+  { label: "/works", path: "/works", expectBodyIncludes: 'class="work-showcase"' },
   /*
    * ヘッダーのナビが指す、中身の入る当てがまだ無い 2 つ。「準備中」の一枚 (#412 / #415)。
    *
