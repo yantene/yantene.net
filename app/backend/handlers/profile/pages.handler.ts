@@ -2,14 +2,15 @@ import type { PublicHistoryChapter, PublicProfile } from "./profile-view";
 import type { LinkCardMap } from "~/backend/handlers/link-cards/link-card-view";
 import type { HistoryEntry } from "~/backend/domain/profile";
 import type { Root } from "mdast";
-import { profilePageJsonLd } from "~/backend/handlers/json-ld";
+import { aboutSubPageJsonLd, profilePageJsonLd } from "~/backend/handlers/json-ld";
 import { toPublicHistory, toPublicProfile } from "./profile-view";
 import { loadLinkCards } from "~/backend/handlers/link-cards/load-link-cards";
-import { isProfileDataError } from "~/backend/domain/profile";
+import { isProfileDataError, ProfilePageSlug, profilePagePath } from "~/backend/domain/profile";
 import { errorToContext } from "~/backend/domain/shared";
 import { ConsoleLogger } from "~/backend/infra/console/console-logger";
 import { D1ProfileQueryRepository } from "~/backend/infra/d1/repositories";
 import { R2ProfileContentCache } from "~/backend/infra/r2/r2-profile-content-cache";
+import { DEFAULT_CONTENT_LANGUAGE } from "~/lib/content-language";
 
 export interface AboutPageData {
   /** まだ同期されていなければ null。ページは「準備中」に倒れる。 */
@@ -25,8 +26,38 @@ export interface AboutPageData {
   readonly history: readonly PublicHistoryChapter[];
   /** 長い自己紹介に貼られたむき出しの URL のカード。 */
   readonly linkCards: LinkCardMap;
+  /**
+   * 下層ページ (`/about/<slug>`) の一覧。slug の昇順。無ければ空。`/about` から下層へ
+   * 張るのに使う。
+   *
+   * **経歴の年表 (`/about/history`) は入れない。** あちらは `profile/<slug>.md` から来る
+   * ページではなく、在るかどうかは `history` が空かどうかで決まる。
+   */
+  readonly subPages: readonly AboutSubPageLink[];
   /** `/about` の構造化データ (`ProfilePage`)。同期の前も出す (書き手は殻だけ)。 */
   readonly jsonLd: Record<string, unknown>;
+}
+
+/** 下層ページへの導線 1 本ぶん。本文は運ばない。 */
+export interface AboutSubPageLink {
+  readonly slug: string;
+  readonly title: string;
+}
+
+/**
+ * 下層ページの slug と題を、slug の昇順で引く。
+ *
+ * 題は 1 枚ずつの写しの中にあるので、列挙してから 1 枚ずつ読む (下層ページは数枚の
+ * 想定)。列挙と読み出しのあいだに消えたページは黙って外す。
+ */
+async function loadSubPageLinks(cache: R2ProfileContentCache): Promise<AboutSubPageLink[]> {
+  const slugs = await cache.listPageSlugs();
+  const pages = await Promise.all(
+    slugs.map(async (slug) => ({ slug, page: await cache.getPage(slug) })),
+  );
+  return pages.flatMap(({ slug, page }) =>
+    page === undefined ? [] : [{ slug, title: page.title }],
+  );
 }
 
 /**
@@ -89,6 +120,7 @@ async function degradeOnUnreadableRows<T>(
  */
 export async function loadAboutPage(env: Env, origin: string): Promise<AboutPageData> {
   const query = new D1ProfileQueryRepository(env.D1);
+  const cache = new R2ProfileContentCache(env.R2);
   const [profile, history, mdast] = await Promise.all([
     degradeOnUnreadableRows(
       () => query.find(),
@@ -105,7 +137,7 @@ export async function loadAboutPage(env: Env, origin: string): Promise<AboutPage
       [] as readonly HistoryEntry[],
       "stored history could not be read; dropping the history section",
     ),
-    new R2ProfileContentCache(env.R2).getMdast(),
+    cache.getMdast(),
   ]);
 
   if (profile === undefined) {
@@ -114,6 +146,8 @@ export async function loadAboutPage(env: Env, origin: string): Promise<AboutPage
       mdast: null,
       history: [],
       linkCards: {},
+      // プロフィールが無ければ下層ページは 404 になる。行き先の無い導線を返さない。
+      subPages: [],
       jsonLd: profilePageJsonLd(origin, null),
     };
   }
@@ -128,9 +162,177 @@ export async function loadAboutPage(env: Env, origin: string): Promise<AboutPage
     mdast: mdast as Root,
     history: toPublicHistory(history),
     linkCards: await loadLinkCards(env, mdast as Root),
+    subPages: await loadSubPageLinks(cache),
     /*
      * `ProfilePage` で包み、主題に書き手を置く (ADR 0048)。
      */
     jsonLd: profilePageJsonLd(origin, publicProfile),
   };
+}
+
+/** 経歴の年表のページのパス。下層ページの slug としては予約してある (`ProfilePageSlug`)。 */
+const HISTORY_PAGE_PATH = "/about/history";
+
+export interface AboutHistoryPageData {
+  /** まだ同期されていなければ null。ページは「準備中」に倒れる。 */
+  readonly profile: PublicProfile | null;
+  /** 経歴。章ごとに畳んである。書いていなければ空 (ページは「準備中」に倒れる)。 */
+  readonly history: readonly PublicHistoryChapter[];
+  /** このページの構造化データ (`WebPage`)。中身が無いあいだも出す。 */
+  readonly jsonLd: Record<string, unknown>;
+}
+
+/**
+ * `/about/history` (経歴の年表) のデータを揃える (Composition Root)。
+ *
+ * 中身はプロフィールのフロントマター (`history`) で、`/about` が読むのと同じ口
+ * (`findHistory`) から引く。
+ *
+ * **倒れ方は `/about` に揃える。** プロフィールがまだ同期されていない・保存されている
+ * 行が読めないときは、404 にも 500 にもせず中身の無い状態を返す (ページは「準備中」)。
+ * 経歴を 1 件も書いていないときも同じ姿になる。ここは決まった場所なので、置き終わる前に
+ * 「そんなページは無い」とは答えない。
+ */
+export async function loadAboutHistoryPage(
+  env: Env,
+  origin: string,
+): Promise<AboutHistoryPageData> {
+  const query = new D1ProfileQueryRepository(env.D1);
+  const [profile, history] = await Promise.all([
+    degradeOnUnreadableRows(
+      () => query.find(),
+      undefined,
+      "stored profile could not be read; falling back to the coming-soon page",
+    ),
+    degradeOnUnreadableRows(
+      () => query.findHistory(),
+      [] as readonly HistoryEntry[],
+      "stored history could not be read; falling back to the coming-soon page",
+    ),
+  ]);
+
+  if (profile === undefined || history.length === 0) {
+    const publicProfile = profile === undefined ? null : toPublicProfile(profile);
+    return {
+      profile: publicProfile,
+      history: [],
+      jsonLd: aboutSubPageJsonLd(origin, HISTORY_PAGE_PATH, publicProfile),
+    };
+  }
+
+  const publicProfile = toPublicProfile(profile);
+  return {
+    profile: publicProfile,
+    history: toPublicHistory(history),
+    jsonLd: aboutSubPageJsonLd(origin, HISTORY_PAGE_PATH, publicProfile, publicProfile.language),
+  };
+}
+
+/** 下層ページ 1 枚の、画面に出す側の姿。 */
+export interface PublicProfilePage {
+  readonly slug: string;
+  /** ページの題。h1 と `<title>` に出る。 */
+  readonly title: string;
+  /** 説明文。書いていなければ null (`<meta name="description">` はサイトの既定に倒れる)。 */
+  readonly description: string | null;
+  /** 題と本文の言語 (BCP 47)。画面はこれを器の `lang` に付ける。 */
+  readonly language: string;
+}
+
+export interface AboutSubPageData {
+  /** 書き手。`<title>` に名前を出すために運ぶ。ページが無いときは null。 */
+  readonly profile: PublicProfile | null;
+  /** 見つからなければ null。ページは 404 の姿になる。 */
+  readonly page: PublicProfilePage | null;
+  readonly mdast: Root | null;
+  /** 本文に貼られたむき出しの URL のカード。 */
+  readonly linkCards: LinkCardMap;
+  /** 構造化データ (`WebPage`)。**見つからないページは名乗らない** (null)。 */
+  readonly jsonLd: Record<string, unknown> | null;
+}
+
+const SUB_PAGE_NOT_FOUND: AboutSubPageData = {
+  profile: null,
+  page: null,
+  mdast: null,
+  linkCards: {},
+  jsonLd: null,
+};
+
+/**
+ * `/about/<slug>` (プロフィールの下層ページ) のデータを揃える (Composition Root)。
+ *
+ * 中身はコンテンツリポジトリの `profile/<slug>.md`。同期が題・説明・本文を 1 つの写しに
+ * して R2 に置いてある。
+ *
+ * **無い slug は 404 の状態を返す** (throw しない)。slug として読めない字も、R2 に
+ * 触らずに同じ状態へ倒す。
+ *
+ * **プロフィールがまだ同期されていないときも 404。** `/about` と `/about/history` は
+ * 決まった場所なので「準備中」に倒すが、こちらは書き手が置いて初めて在る場所で、
+ * 置かれていない slug を「準備中」と言う理由が無い。
+ *
+ * ⚠️ **R2 に在ることを配信の条件にしない。D1 の行も確かめる** (アセットと同じ。#316)。
+ * 同期が下層ページの書き込みまで進んで upsert の手前で落ちると、D1 に行の無いページが
+ * R2 に残る。保存されている行が読めないときも、名前を出せないので同じく 404 に倒す。
+ */
+export async function loadAboutSubPage(
+  env: Env,
+  origin: string,
+  rawSlug: string,
+): Promise<AboutSubPageData> {
+  const slug = ProfilePageSlug.parse(rawSlug);
+  if (slug === undefined) return SUB_PAGE_NOT_FOUND;
+
+  const [profile, stored] = await Promise.all([
+    degradeOnUnreadableRows(
+      () => new D1ProfileQueryRepository(env.D1).find(),
+      undefined,
+      "stored profile could not be read; answering the sub page as not found",
+    ),
+    new R2ProfileContentCache(env.R2).getPage(slug.toString()),
+  ]);
+  if (profile === undefined || stored === undefined) return SUB_PAGE_NOT_FOUND;
+
+  const publicProfile = toPublicProfile(profile);
+  const mdast = stored.mdast as Root;
+  return {
+    profile: publicProfile,
+    page: {
+      slug: slug.toString(),
+      title: stored.title,
+      description: stored.description ?? null,
+      language: DEFAULT_CONTENT_LANGUAGE,
+    },
+    mdast,
+    linkCards: await loadLinkCards(env, mdast),
+    jsonLd: aboutSubPageJsonLd(
+      origin,
+      profilePagePath(slug.toString()),
+      publicProfile,
+      DEFAULT_CONTENT_LANGUAGE,
+    ),
+  };
+}
+
+/**
+ * `/about` の下にあるページのパス。sitemap が使う。
+ *
+ * 経歴の年表は、経歴を 1 件でも書いてあるときだけ (空なら「準備中」で `noindex` が立つ)。
+ * 下層ページは R2 に置いてある分すべて。
+ *
+ * ⚠️ **プロフィールが同期されているかはここでは見ない。** 呼ぶ側 (sitemap) が `/about`
+ * を載せる条件と一緒に見て、プロフィールが在るときだけ呼ぶ。同期されていないのに
+ * 呼ぶと、D1 に行の無い下層ページ (同期が途中で落ちた残り) を載せてしまう。
+ */
+export async function loadAboutSubPaths(env: Env): Promise<readonly string[]> {
+  const [history, slugs] = await Promise.all([
+    degradeOnUnreadableRows(
+      () => new D1ProfileQueryRepository(env.D1).findHistory(),
+      [] as readonly HistoryEntry[],
+      "stored history could not be read; leaving the history page out of the sitemap",
+    ),
+    new R2ProfileContentCache(env.R2).listPageSlugs(),
+  ]);
+  return [...(history.length === 0 ? [] : [HISTORY_PAGE_PATH]), ...slugs.map(profilePagePath)];
 }

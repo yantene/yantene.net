@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PublicProfile } from "~/backend/handlers/profile/profile-view";
 import {
+  aboutSubPageJsonLd,
   collectionPageJsonLd,
   homeJsonLd,
   personId,
@@ -260,6 +261,46 @@ describe("collectionPageJsonLd / webPageJsonLd", () => {
       "@type": "WebPage",
       url: `${ORIGIN}/legal`,
       isPartOf: websiteReference(ORIGIN),
+    });
+  });
+});
+
+describe("aboutSubPageJsonLd", () => {
+  /* `/about` の下のページ。サイトの一部で、書き手についてのページだと名乗る。 */
+  it("names the page as part of the site and about the author", () => {
+    expect(aboutSubPageJsonLd(ORIGIN, "/about/gear", PROFILE, "ja")).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      url: `${ORIGIN}/about/gear`,
+      isPartOf: websiteReference(ORIGIN),
+      inLanguage: "ja",
+      about: personReference(ORIGIN, PROFILE),
+    });
+  });
+
+  /* 書き手は記事の `author` と同じ `@id` で指す。本体 (自己紹介・出ていく先) は写さない。 */
+  it("points at the author by the shared @id without copying the Person", () => {
+    const { about } = aboutSubPageJsonLd(ORIGIN, "/about/history", PROFILE, "ja") as {
+      about: Record<string, unknown>;
+    };
+
+    expect(about["@id"]).toBe(`${ORIGIN}/#person`);
+    expect(Object.keys(about).toSorted()).toEqual(["@id", "@type", "name", "url"]);
+  });
+
+  /* 中身がまだ無いあいだ (準備中) も名乗る。言語は言わず、書き手は既定の名前に倒れる。 */
+  it("still names the page before the profile is synced", () => {
+    expect(aboutSubPageJsonLd(ORIGIN, "/about/history", null)).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      url: `${ORIGIN}/about/history`,
+      isPartOf: websiteReference(ORIGIN),
+      about: {
+        "@type": "Person",
+        "@id": `${ORIGIN}/#person`,
+        name: FALLBACK_PROFILE_NAME,
+        url: `${ORIGIN}/about`,
+      },
     });
   });
 });

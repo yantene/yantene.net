@@ -1,0 +1,616 @@
+/*
+ * /about。デザインシステムの面 (design-system/) の上に、百科事典の人物記事の形を借りて積む
+ * (docs/adr/0055-keep-the-design-system-in-the-repository-and-opt-pages-into-it.md)。
+ *
+ * 上から、断り書き、名乗り (題・定義文・目次と、右肩の情報の箱)、節。借りるのは骨組みで、
+ * 線と角と色は面のトークンから取る。
+ */
+
+/* 書体は本文の書体 1 つで、太さは 400 と 700 の 2 つだけ。字間は本文と同じ値に揃える。 */
+.about-sheet {
+  gap: 2.5rem;
+  letter-spacing: 0.02em;
+}
+
+/* ---- 断り書き ---- */
+
+/*
+ * 「本人が書いている」の一枚。ページの頭に、絵と一文を横に並べる。押せる札ではないので
+ * 影は落とさない。
+ */
+.about-notice {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+}
+
+.about-notice-icon {
+  flex: none;
+  width: 2.75rem;
+  color: var(--sheet-ink);
+
+  --pixel-fill: var(--sheet-raised);
+  --pixel-accent: var(--sheet-line);
+}
+
+.about-notice-body.mdast-prose {
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.about-notice-body.mdast-prose > * {
+  margin-block: 0;
+}
+
+/* ---- 名乗り ---- */
+
+/*
+ * 狭い画面では、題と定義文、情報の箱、目次の順に縦へ積む。広い画面では右肩に情報の箱を
+ * 立て、左に題と定義文、その下に目次を置く。
+ */
+.about-masthead {
+  display: grid;
+  grid-template-areas:
+    "name"
+    "box"
+    "toc";
+  gap: 1.5rem 2.5rem;
+}
+
+.about-masthead-name {
+  grid-area: name;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* 題。和文の本名を大きく、欧文の名前を脇に小さく。下にインクの罫を面の幅で引く。 */
+.about-masthead-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  padding-bottom: 0.75rem;
+  border-bottom: var(--sheet-edge);
+}
+
+.about-masthead-native {
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+}
+
+/* 欧文の名前。和文と同じ書体で、細く小さく添える。 */
+.about-masthead-display {
+  font-size: 1.125rem;
+  color: var(--sheet-ink-soft);
+}
+
+/* 出どころの一文 (「出典: 本人」)。罫のすぐ下に小さく。 */
+.about-masthead-source {
+  margin-top: -0.375rem;
+  font-size: 0.8125rem;
+  color: var(--sheet-ink-soft);
+}
+
+.about-masthead-lede {
+  max-width: 42rem;
+}
+
+.about-masthead-lede .mdast-prose {
+  font-size: 1rem;
+  line-height: 1.9;
+}
+
+.about-masthead-lede .mdast-prose > :first-child {
+  margin-top: 0;
+}
+
+.about-masthead-lede .mdast-prose > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---- 情報の箱 ---- */
+
+/* 上から、絵の窓、短い自己紹介、基本データ、出ていく先。押せる札ではないので影は落とさない。 */
+.about-infobox {
+  grid-area: box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 0.75rem;
+}
+
+/* 絵。ごく薄い灰の窓の中に、歩くやんてねくんを立たせる。飾りは足さない。 */
+.about-masthead-figure {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 13rem;
+  overflow: hidden;
+  border-radius: var(--sheet-radius);
+  background: var(--sheet-sunk);
+}
+
+.about-masthead-character {
+  width: auto;
+  height: 11.5rem;
+  margin-bottom: 0.5rem;
+  color: var(--sheet-ink);
+}
+
+/* 短い自己紹介。絵の下に、絵の説明のように小さく添える。 */
+.about-infobox-note {
+  padding-inline: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--sheet-ink-soft);
+}
+
+/* 基本データ。上に罫を引いて、項目と値の表を置く。 */
+.about-masthead-aside {
+  min-width: 0;
+  padding-inline: 0.25rem;
+  border-top: var(--sheet-edge);
+}
+
+.about-masthead-aside .mdast-prose {
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.about-masthead-aside .mdast-prose .mdast-table-scroll {
+  margin-block: 0;
+}
+
+/*
+ * 基本データの表。項目名と値の 2 列で、外枠は引かず行のあいだだけを薄い罫で区切る。
+ *
+ * 見出しの行 (「項目 | 内容」) は見た目から外す。Markdown の表は見出しの行を省けない
+ * ので原文には書いてあるが、2 列の対には列の名前が要らない。読み上げには残す。
+ */
+.about-masthead-aside .mdast-table-scroll > table {
+  width: 100%;
+  font-size: 1em;
+}
+
+.about-masthead-aside .mdast-table-scroll > table thead,
+.about-book .mdast-table-scroll > table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.about-masthead-aside .mdast-table-scroll > table :is(th, td) {
+  padding: 0.5rem 0;
+  border-bottom: var(--sheet-edge);
+  vertical-align: top;
+}
+
+.about-masthead-aside .mdast-table-scroll > table tr:last-child td {
+  border-bottom: 0;
+}
+
+.about-masthead-aside .mdast-table-scroll > table td:first-child {
+  padding-right: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 出ていく先。箱の底に、罫で区切って並べる。 */
+.about-infobox-socials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: var(--sheet-edge);
+}
+
+/* ---- 目次 ---- */
+
+.about-masthead-toc {
+  grid-area: toc;
+  min-width: 0;
+}
+
+/* 小さな箱に、番号つきの一覧。押せる札ではないので影は落とさない。 */
+.about-toc {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: min(100%, 15rem);
+  padding: 1rem 1.25rem;
+}
+
+.about-toc-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--sheet-ink-soft);
+}
+
+.about-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  counter-reset: about-toc;
+}
+
+.about-toc-list > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  counter-increment: about-toc;
+  font-size: 0.9375rem;
+}
+
+.about-toc-list > li::before {
+  content: counter(about-toc);
+  min-width: 1ch;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sheet-ink-soft);
+}
+
+/* 下線は hover のときだけ引く。 */
+.about-toc-link {
+  font-weight: 700;
+  color: var(--sheet-link);
+}
+
+.about-toc-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (width >= 56rem) {
+  .about-masthead {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "name box"
+      "toc box";
+    align-items: start;
+  }
+}
+
+/* ---- 節 ---- */
+
+/*
+ * 目次から飛んだとき、見出しがヘッダーの帯に潜らないようにする。値は本文の見出し
+ * (mdast-renderer.css) と同じ。
+ */
+.about-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  scroll-margin-top: 5rem;
+}
+
+/* ---- 読み物の節と、右の道しるべ ---- */
+
+/*
+ * 本文は読む幅で止まるので、広い画面では右が空く。そこに節の小見出しを道の形で立てる。
+ * 幅は情報の箱と同じにして、右の列を 1 本に通す。
+ */
+.about-split {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.about-rail {
+  display: none;
+}
+
+@media (width >= 64rem) {
+  .about-split {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+  }
+
+  /* 画面に付いてくる。上はヘッダーの帯のぶんを空ける (節の scroll-margin と同じ)。 */
+  .about-rail {
+    position: sticky;
+    top: 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 1rem 1.25rem;
+    box-shadow: none;
+  }
+}
+
+.about-rail-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--sheet-ink-soft);
+}
+
+/* 道。左に 1 本の線を通し、小見出しごとに丸い駅を打つ。 */
+.about-rail-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding-inline-start: 1.5rem;
+}
+
+.about-rail-list::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.75em;
+  inset-inline-start: 0.3125rem;
+  border-inline-start: var(--sheet-edge);
+}
+
+.about-rail-list > li {
+  position: relative;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.about-rail-list > li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.75em;
+  inset-inline-start: -1.5rem;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  translate: 0 -50%;
+  border: var(--sheet-edge);
+  border-radius: 50%;
+  background: var(--sheet-raised);
+}
+
+/* いま読んでいる駅を濃紺で塗る。 */
+.about-rail-list > li:has([aria-current])::before {
+  border-color: var(--sheet-ink);
+  background: var(--sheet-ink);
+}
+
+.about-rail-link {
+  font-weight: 700;
+  color: var(--sheet-link);
+}
+
+.about-rail-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* 作ったものは、読む幅に収める。表のように横へ広げる中身ではない。 */
+.about-section-body {
+  max-width: 48rem;
+}
+
+/* ---- プロフィール帳 ---- */
+
+/*
+ * 記入欄を並べた一枚。項目名と答えの対を、罫で区切って並べる。**箱では囲わない。**
+ * 箱の中に箱を入れると、どこまでが 1 つのまとまりかを読み取りにくくなる。
+ *
+ * 表 (項目 | 回答) は、行を「項目名 + 答え」として並べ直す。表の形を崩すので
+ * 列の見出しは見た目から外してある (上の thead の規則)。
+ */
+.about-book .mdast-prose > :first-child {
+  margin-top: 0;
+}
+
+.about-book .mdast-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.about-book .mdast-prose .mdast-table-scroll {
+  overflow: visible;
+  margin-block: 0;
+}
+
+.about-book .mdast-table-scroll > table,
+.about-book .mdast-table-scroll > table :is(tbody, tr, td) {
+  display: block;
+  border: 0;
+  padding: 0;
+}
+
+.about-book .mdast-table-scroll > table {
+  width: 100%;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.about-book .mdast-table-scroll > table tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0 2rem;
+}
+
+.about-book .mdast-table-scroll > table tr {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.625rem 0.125rem 0.375rem;
+  border-bottom: var(--sheet-edge);
+}
+
+.about-book .mdast-table-scroll > table td:first-child {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sheet-ink-soft);
+}
+
+.about-book .mdast-table-scroll > table td:last-child {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+/* 小見出し (「好きな作品」)。 */
+.about-book .mdast-prose h3 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/*
+ * 小見出しの後ろの表 (分野 | 作品 | 好む理由) は、1 行を 1 件として縦に並べる。箱にはせず、
+ * 行のあいだの罫だけで区切る。左から分野、作品の名前、好む理由で、列の頭が縦に通る。
+ * 同じ分野は原稿の側で続けて並べてあるので、分野の列を目で追えばまとまりが取れる。
+ */
+.about-book .mdast-prose h3 ~ .mdast-table-scroll > table tbody {
+  display: block;
+  max-width: 52rem;
+}
+
+.about-book .mdast-prose h3 ~ .mdast-table-scroll > table tr {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: 0.125rem 1rem;
+  padding: 0.625rem 0.125rem;
+}
+
+.about-book .mdast-prose h3 ~ .mdast-table-scroll > table td:first-child {
+  grid-row: 1 / span 2;
+  font-size: 0.75rem;
+  line-height: 1.6rem;
+}
+
+.about-book .mdast-prose h3 ~ .mdast-table-scroll > table td:nth-child(2) {
+  font-weight: 700;
+}
+
+/* リンクのある題も、無い題と同じ太さで出す。 */
+.about-book .mdast-prose h3 ~ .mdast-table-scroll > table td:nth-child(2) a {
+  font-weight: inherit;
+}
+
+.about-book .mdast-prose h3 ~ .mdast-table-scroll > table td:last-child {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--sheet-ink-soft);
+}
+
+@media (width >= 48rem) {
+  .about-book .mdast-prose h3 ~ .mdast-table-scroll > table tr {
+    grid-template-columns: 4rem minmax(0, 20rem) minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .about-book .mdast-prose h3 ~ .mdast-table-scroll > table td:first-child {
+    grid-row: auto;
+    line-height: inherit;
+  }
+}
+
+/* ---- よくある質問 ---- */
+
+/* 広い画面では 2 列に並べる。開いた札が隣の札を引き伸ばさないよう、上端で揃える。 */
+.about-faq {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.about-faq > .sheet-prose {
+  grid-column: 1 / -1;
+}
+
+/* 問いは札。押すと答えが下に開く。札の影は開閉で変えない (浮くのは別のページへ行く札だけ)。 */
+.about-faq-item {
+}
+
+.about-faq-question {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.875rem 1.125rem;
+  border-radius: var(--sheet-radius);
+  cursor: pointer;
+  list-style: none;
+}
+
+.about-faq-question::-webkit-details-marker {
+  display: none;
+}
+
+.about-faq-question:hover {
+  background: var(--sheet-hover);
+}
+
+.about-faq-mark {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--sheet-ink-soft);
+}
+
+.about-faq-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* 開閉の印。閉じているときは +、開いているときは −。 */
+.about-faq-question::after {
+  content: "+";
+  font-size: 1.125rem;
+  line-height: 1.4;
+  color: var(--sheet-ink-soft);
+}
+
+.about-faq-item[open] > .about-faq-question::after {
+  content: "\2212";
+}
+
+.about-faq-answer {
+  padding: 0 1.125rem 1rem 2.875rem;
+}
+
+.about-faq-answer .mdast-prose {
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+
+.about-faq-answer .mdast-prose > :first-child {
+  margin-top: 0;
+}
+
+.about-faq-answer .mdast-prose > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---- 関連項目 ---- */
+
+/* 下層ページへの箱。題と、右端に矢印。 */
+.about-see-also {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.about-see-also-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.about-see-also-title {
+  font-weight: 700;
+}

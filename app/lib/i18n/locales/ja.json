@@ -12,7 +12,7 @@
     "popularTitle": "よく読まれている記事",
     "latestTitle": "最新の記事",
     "aboutCard": "やんてねについて",
-    "aboutCardLead": "経歴と自己紹介",
+    "aboutCardLead": "経歴、逸話、遍歴、好きなもの",
     "worksCard": "作ったもの",
     "worksCardLead": "公開しているプロジェクト",
     "indexLabel": "ほかのページ"
@@ -78,6 +78,15 @@
   },
   "history": {
     "heading": "History"
+  },
+  "aboutSub": {
+    "back": "About へ戻る",
+    "historyDescription": "これまでの経歴を年表にまとめています。",
+    "notFound": {
+      "title": "ページが見つからない",
+      "heading": "ページが見つからない",
+      "description": "お探しのページは存在しないか、公開されていません。"
+    }
   },
   "search": {
     "title": "Search",
@@ -184,5 +193,13 @@
   },
   "hero": {
     "timeLabel": "時刻"
+  },
+  "about": {
+    "indexLabel": "目次",
+    "historyTitle": "経歴",
+    "sourceLine": "出典: 本人",
+    "historyLink": "詳しい年表は「経歴」にあります",
+    "seeAlsoTitle": "関連項目",
+    "historyButton": "年表"
   }
 }

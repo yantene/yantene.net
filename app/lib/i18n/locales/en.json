@@ -12,7 +12,7 @@
     "popularTitle": "Most read",
     "latestTitle": "Latest articles",
     "aboutCard": "About yantene",
-    "aboutCardLead": "History and introduction",
+    "aboutCardLead": "History, anecdotes, machines, favorites",
     "worksCard": "Things I made",
     "worksCardLead": "Published projects",
     "indexLabel": "Other pages"
@@ -78,6 +78,15 @@
   },
   "history": {
     "heading": "History"
+  },
+  "aboutSub": {
+    "back": "Back to About",
+    "historyDescription": "A timeline of what I have done so far.",
+    "notFound": {
+      "title": "Page not found",
+      "heading": "Page not found",
+      "description": "The page you are looking for does not exist or is no longer available."
+    }
   },
   "search": {
     "title": "Search",
@@ -184,5 +193,13 @@
   },
   "hero": {
     "timeLabel": "Time of day"
+  },
+  "about": {
+    "indexLabel": "Contents",
+    "historyTitle": "History",
+    "sourceLine": "Source: the subject himself",
+    "historyLink": "See the full timeline in History",
+    "seeAlsoTitle": "See also",
+    "historyButton": "Timeline"
   }
 }

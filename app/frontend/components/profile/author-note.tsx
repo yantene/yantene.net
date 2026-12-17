@@ -1,3 +1,4 @@
+import { HiArrowRight } from "react-icons/hi2";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { TaglineLines } from "./tagline-lines";
@@ -95,8 +96,9 @@ export function AuthorNote({ profile, origin }: AuthorNoteProps): React.JSX.Elem
               />
             )}
             {/* 区画の名前は訳さない (product.md「見える名前は訳さない」)。 */}
-            <Link className="author-note-more press-control" to="/about">
+            <Link className="author-note-more sheet-pill press-control" to="/about">
               {t("navigation.about")}
+              <HiArrowRight aria-hidden="true" />
             </Link>
           </div>
         </div>

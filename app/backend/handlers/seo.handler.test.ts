@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Profile, ProfileName, Tagline } from "~/backend/domain/profile";
+import { HistoryDate, HistoryEntry, Profile, ProfileName, Tagline } from "~/backend/domain/profile";
 import { Work, WorkName, WorkSlug, WorkSummary } from "~/backend/domain/work";
 import {
   D1ProfileCommandRepository,
   D1WorkCommandRepository,
 } from "~/backend/infra/d1/repositories";
 import { createTestD1 } from "~/backend/infra/d1/test-helper";
+import { R2ProfileContentCache } from "~/backend/infra/r2/r2-profile-content-cache";
+import { createTestR2 } from "~/backend/infra/r2/test-helper";
 import { createTestApp } from "~/backend/test-app";
 
 function envFor(options: { readonly private: boolean }): Env {
@@ -91,11 +93,67 @@ describe("GET /sitemap.xml", () => {
       {
         BASIC_AUTH: "off",
         D1: d1,
+        R2: createTestR2().bucket,
         APP_ENV: "test",
       },
     );
+    const body = await response.text();
 
-    expect(await response.text()).toContain("<loc>https://yantene.net/about</loc>");
+    expect(body).toContain("<loc>https://yantene.net/about</loc>");
+    // 経歴を書いていなければ年表は「準備中」(`noindex`) なので載せない。
+    expect(body).not.toContain("/about/history");
+  });
+
+  /*
+   * `/about` の下。経歴の年表と、`profile/<slug>.md` から来る下層ページ。載せる条件は
+   * `/about` と同じで、プロフィールが同期されていること。
+   */
+  it("経歴と下層ページがあれば /about の下も載せる", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await new D1ProfileCommandRepository(d1).upsert(
+      Profile.create({
+        name: ProfileName.create("やんてね"),
+        tagline: Tagline.create("短い自己紹介。"),
+        socials: [],
+        sourceHash: "h1",
+      }),
+      [HistoryEntry.create({ chapter: "高校", date: HistoryDate.create(2012), text: "卒業" })],
+    );
+    await new R2ProfileContentCache(bucket).putPage("gear", {
+      title: "Gear",
+      mdast: { type: "root", children: [] },
+    });
+
+    const response = await createTestApp().request(
+      "https://yantene.net/sitemap.xml",
+      {},
+      { BASIC_AUTH: "off", D1: d1, R2: bucket, APP_ENV: "test" },
+    );
+    const body = await response.text();
+
+    expect(body).toContain("<loc>https://yantene.net/about/history</loc>");
+    expect(body).toContain("<loc>https://yantene.net/about/gear</loc>");
+  });
+
+  /*
+   * 同期が下層ページの書き込みまで進んで D1 の手前で落ちると、行の無いページが R2 に残る。
+   * そのページは 404 を返すので、sitemap にも載せない。
+   */
+  it("プロフィールが無ければ、R2 に残った下層ページは載せない", async () => {
+    const { bucket } = createTestR2();
+    await new R2ProfileContentCache(bucket).putPage("gear", {
+      title: "Gear",
+      mdast: { type: "root", children: [] },
+    });
+
+    const response = await createTestApp().request(
+      "https://yantene.net/sitemap.xml",
+      {},
+      { D1: createTestD1(), R2: bucket, APP_ENV: "test" },
+    );
+
+    expect(await response.text()).not.toContain("/about");
   });
 
   /** `/works` も 1 件も無ければ `noindex` の「準備中」になる。`/about` と同じ扱い。 */

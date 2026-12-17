@@ -22,6 +22,23 @@ export class ProfileContentError extends Error {
   readonly name = "ProfileContentError";
 }
 
+/**
+ * プロフィールの下層ページ (`profile/<slug>.md`) が読めなかった。
+ *
+ * 扱いは {@link ProfileContentError} と同じ (プロフィールごとスキップして前の姿を残す)。
+ * 分けてあるのは、**どのファイルが読めなかったか**を同期の結果に出すため。下層ページは
+ * 何枚もあるので、`profile.md` の名前で報告すると書き手が直す場所を探せない。
+ */
+export class ProfilePageContentError extends ProfileContentError {
+  constructor(
+    /** 読めなかったファイルの、コンテンツリポジトリでのパス。 */
+    readonly path: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export interface ParsedProfileContent {
   readonly name: ProfileName;
   readonly identity: ProfileIdentity;
@@ -145,7 +162,7 @@ function readHistory(value: unknown): readonly HistoryEntry[] {
   });
 }
 
-function requireString(value: unknown, field: string): string {
+export function requireString(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim().length === 0) {
     throw new ProfileContentError(`frontmatter is missing ${field}`);
   }
@@ -172,7 +189,7 @@ function asRecord(value: unknown, field: string): Record<string, unknown> {
  * **空の値を「無い」と報告しない。** `requireString` に回すと `is missing <欄>` になり、
  * 書いてある欄を探しに行かせることになる。書いてあるが読めない、と言う。
  */
-function optionalString(value: unknown, field: string): string | undefined {
+export function optionalString(value: unknown, field: string): string | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "string" || value.trim().length === 0) {
     throw new ProfileContentError(`frontmatter has unreadable ${field}: ${JSON.stringify(value)}`);
