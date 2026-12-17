@@ -50,11 +50,8 @@ describe("ProfileMasthead の microformats2", () => {
     for (const part of visible) expect(part.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("自己紹介・顔・サイトを持たせる", () => {
+  it("顔・サイトを持たせる", () => {
     const container = renderMasthead();
-
-    const [note] = marked(container, "p-note");
-    expect(note?.textContent).toContain("東京で Web 開発者をやっています。");
 
     const [photo] = marked(container, "u-photo");
     expect(photo?.getAttribute("src")).toBe(PROFILE_PHOTO);
@@ -64,6 +61,14 @@ describe("ProfileMasthead の microformats2", () => {
     expect(url?.getAttribute("href")).toBe("/");
     expect(url?.getAttribute("aria-hidden")).toBe("true");
     expect(url?.getAttribute("tabindex")).toBe("-1");
+  });
+
+  /* 短い自己紹介はトップに出している文なので、/about では繰り返さない。 */
+  it("短い自己紹介は出さない", () => {
+    const container = renderMasthead();
+
+    expect(marked(container, "p-note")).toHaveLength(0);
+    expect(container.textContent).not.toContain("東京で Web 開発者をやっています。");
   });
 
   it("相互リンクのある先にだけ rel=me を付ける", () => {

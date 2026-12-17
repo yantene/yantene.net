@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { PublicProfile } from "~/backend/handlers/profile/profile-view";
-import { TaglineLines } from "./tagline-lines";
 import CharacterSvg from "~/frontend/assets/yantene-character.svg?react";
 import { PROFILE_PHOTO } from "~/lib/profile-fallback";
 import { SocialLinks } from "~/frontend/components/social/social-links";
@@ -15,7 +14,7 @@ interface ProfileMastheadProps {
   readonly toc?: ReactNode;
   /**
    * 情報の箱に入れる基本データ (生誕・出身・職業の表)。渡さなければ表の欄ごと出さない。
-   * 箱そのもの (絵・短い自己紹介・出ていく先) は常に出る。
+   * 箱そのもの (絵・出ていく先) は常に出る。
    */
   readonly children?: ReactNode;
 }
@@ -24,8 +23,9 @@ interface ProfileMastheadProps {
  * /about の名乗り。百科事典の人物記事の頭に倣い、左に題と定義文と目次、右肩に情報の箱を
  * 置く (デザインシステムの面。design-system/tokens.css)。
  *
- * ProfileCard と同じく、このページの h-card を兼ねる。**印 (p-name / p-note / u-url /
- * u-photo) は ProfileCard と同じものを同じ値で置く。** 名前は見た目では和文と欧文に
+ * ProfileCard と同じく、このページの h-card を兼ねる。**印 (p-name / u-url / u-photo) は
+ * ProfileCard と同じものを同じ値で置く。** 短い自己紹介 (p-note) は置かない。トップに
+ * 出している文なので、このページでは繰り返さない。 名前は見た目では和文と欧文に
  * 分かれるが、機械が読む p-name は 1 つの文字列 (displayName) のまま sr-only で持つ。
  * 分けた見た目のほうは読み上げから隠す (同じ名前が 2 回読まれる)。
  */
@@ -74,7 +74,7 @@ export function ProfileMasthead({
       </div>
 
       {/*
-        情報の箱。上から、絵、短い自己紹介、基本データ、出ていく先。
+        情報の箱。上から、絵、基本データ、出ていく先。
         絵は空を切り取った窓に歩くやんてねくん。飾りなので読み上げからは隠す
         (顔は u-photo が持っている)。
       */}
@@ -82,12 +82,6 @@ export function ProfileMasthead({
         <div className="about-masthead-figure" aria-hidden="true">
           <CharacterSvg className="about-masthead-character" />
         </div>
-
-        <TaglineLines
-          lines={profile.tagline}
-          lang={profile.language}
-          className="p-note about-infobox-note"
-        />
 
         {children !== undefined && <div className="about-masthead-aside">{children}</div>}
 

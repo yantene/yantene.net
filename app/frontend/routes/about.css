@@ -145,15 +145,6 @@
   color: var(--sheet-ink);
 }
 
-/* 短い自己紹介。絵の下に、絵の説明のように小さく添える。 */
-.about-infobox-note {
-  padding-inline: 0.25rem;
-  font-size: 0.8125rem;
-  line-height: 1.7;
-  text-align: center;
-  color: var(--sheet-ink-soft);
-}
-
 /* 基本データ。上に罫を引いて、項目と値の表を置く。 */
 .about-masthead-aside {
   min-width: 0;
