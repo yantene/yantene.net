@@ -54,6 +54,7 @@
 @import "./components/coming-soon/coming-soon.css";
 @import "./components/work/work-showcase.css";
 @import "./components/profile/author-note.css";
+@import "./components/profile/icon-slider.css";
 @import "./components/social/social-links.css";
 @import "./components/pixel/pixel-computer.css";
 /* デザインシステム (面)。面を使うページの CSS より前に置く。 */

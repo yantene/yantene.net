@@ -12,7 +12,6 @@ const meta: Meta<typeof ProfileMasthead> = {
       displayName: "吉田 周平 (Shuhei YOSHIDA)",
       identity: { ...sampleProfile.identity, nameEn: "Shuhei YOSHIDA" },
     },
-    sourceLine: "出典: 本人",
   },
   decorators: [
     (Story) => (

@@ -192,7 +192,22 @@
   },
   "about": {
     "indexLabel": "目次",
-    "sourceLine": "出典: 本人",
-    "seeAlsoTitle": "関連項目"
+    "seeAlsoTitle": "関連項目",
+    "iconsLabel": "歴代のアイコン",
+    "olderIcon": "前のアイコン",
+    "newerIcon": "次のアイコン",
+    "icons": {
+      "current": "ノート PC を抱えて歩く、いまのやんてねくん",
+      "photoSticker": "ぼかしをかけたプリクラ",
+      "traced": "プリクラをベクタ画像にしたもの",
+      "illustrated": "緑の服で片腕を上げたイラスト",
+      "outlined": "輪郭線のあるイラスト",
+      "flat": "輪郭線を消したイラスト",
+      "summer": "夏の景色のアイコン",
+      "autumn": "秋の景色のアイコン",
+      "winter": "マフラーを巻いた冬のアイコン",
+      "simplified": "目と口だけに簡略化した顔",
+      "pastel": "パーカを着た淡い色のアイコン"
+    }
   }
 }

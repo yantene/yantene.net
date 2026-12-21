@@ -17,11 +17,7 @@ const profile: PublicProfile = {
 };
 
 function renderMasthead(children?: React.ReactNode): HTMLElement {
-  const { container } = render(
-    <ProfileMasthead profile={profile} sourceLine="出典: 本人">
-      {children}
-    </ProfileMasthead>,
-  );
+  const { container } = render(<ProfileMasthead profile={profile}>{children}</ProfileMasthead>);
   return container;
 }
 
@@ -41,13 +37,11 @@ describe("ProfileMasthead の microformats2", () => {
     expect(names[0]?.textContent).toBe(profile.displayName);
   });
 
-  it("分けて見せる名前は読み上げから隠す", () => {
+  it("題は名乗りの名前で、欧文の綴りは読み上げから隠す", () => {
     const heading = renderMasthead().querySelector("h1");
-    const visible = [...(heading?.children ?? [])].filter(
-      (child) => !child.classList.contains("p-name"),
-    );
-    expect(visible.length).toBeGreaterThan(0);
-    for (const part of visible) expect(part.getAttribute("aria-hidden")).toBe("true");
+    expect(heading?.querySelector(".p-name")).toBeNull();
+    expect(heading?.querySelector(".about-masthead-native")?.textContent).toBe("やんてね");
+    expect(heading?.querySelector('[lang="en"]')?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("顔・サイトを持たせる", () => {

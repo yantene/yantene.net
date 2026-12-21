@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import type { PublicProfile } from "~/backend/handlers/profile/profile-view";
-import CharacterSvg from "~/frontend/assets/yantene-character.svg?react";
+import { IconSlider } from "./icon-slider";
 import { PROFILE_PHOTO } from "~/lib/profile-fallback";
 import { SocialLinks } from "~/frontend/components/social/social-links";
 
+/** このサイトで名乗っている名前。題に出す。 */
+const HANDLE = "やんてね";
+const HANDLE_EN = "yantene";
+
 interface ProfileMastheadProps {
   readonly profile: PublicProfile;
-  /** 題のすぐ下に出す、出どころの一文 (「出典: 本人」)。 */
-  readonly sourceLine: string;
   /** 題の下に出す導入 (「吉田 周平は、日本の Web 開発者」の定義文)。渡さなければ出さない。 */
   readonly lede?: ReactNode;
   /** 目次。導入の下、情報の箱の左に置く。渡さなければ出さない。 */
@@ -25,40 +27,31 @@ interface ProfileMastheadProps {
  *
  * ProfileCard と同じく、このページの h-card を兼ねる。**印 (p-name / u-url / u-photo) は
  * ProfileCard と同じものを同じ値で置く。** 短い自己紹介 (p-note) は置かない。トップに
- * 出している文なので、このページでは繰り返さない。 名前は見た目では和文と欧文に
- * 分かれるが、機械が読む p-name は 1 つの文字列 (displayName) のまま sr-only で持つ。
- * 分けた見た目のほうは読み上げから隠す (同じ名前が 2 回読まれる)。
+ * 出している文なので、このページでは繰り返さない。 題は「やんてね」で、
+ * 機械が読む p-name は本名 (displayName) のまま sr-only で持つ。
  */
 export function ProfileMasthead({
   profile,
-  sourceLine,
   lede,
   toc,
   children,
 }: ProfileMastheadProps): React.JSX.Element {
-  const { nameEn } = profile.identity;
-
   return (
     <div className="about-masthead h-card">
       <div className="about-masthead-name">
         {/*
-          題は和文の本名を大きく出す。このページは本名で探されるので、最初に目に入る字を
-          本名にする。欧文の名前は脇に小さく添える。**書体は和文と同じもの (本文の書体)。**
-          欧文だけ別の書体にすると、1 つの名前が 2 つの調子に割れて見える。
+          題は本名ではなく「やんてね」。このサイトで名乗っている名前で、読み手が知っているのも
+          こちら。本名は右の情報の箱に「本名」の欄として書く (コンテンツの表)。欧文の綴りは
+          脇に小さく添える。**書体は和文と同じもの (本文の書体)。**
+          機械が読む p-name は本名 (displayName) のまま変えず、題の外に sr-only で持つ。
         */}
         <h1 className="about-masthead-heading">
-          <span className="sr-only p-name">{profile.displayName}</span>
-          <span className="about-masthead-native" aria-hidden="true">
-            {profile.name}
+          <span className="about-masthead-native">{HANDLE}</span>
+          <span className="about-masthead-display" aria-hidden="true" lang="en">
+            {HANDLE_EN}
           </span>
-          {nameEn !== null && (
-            <span className="about-masthead-display" aria-hidden="true" lang="en">
-              {nameEn}
-            </span>
-          )}
         </h1>
-
-        <p className="about-masthead-source">{sourceLine}</p>
+        <span className="sr-only p-name">{profile.displayName}</span>
 
         {lede !== undefined && <div className="about-masthead-lede">{lede}</div>}
 
@@ -74,14 +67,11 @@ export function ProfileMasthead({
       </div>
 
       {/*
-        情報の箱。上から、絵、基本データ、出ていく先。
-        絵は空を切り取った窓に歩くやんてねくん。飾りなので読み上げからは隠す
-        (顔は u-photo が持っている)。
+        情報の箱。上から、歴代のアイコン (いまのものから始まる)、基本データ、出ていく先。
+        機械に渡す顔は u-photo が持っている。
       */}
       <div className="about-infobox sheet-card">
-        <div className="about-masthead-figure" aria-hidden="true">
-          <CharacterSvg className="about-masthead-character" />
-        </div>
+        <IconSlider />
 
         {children !== undefined && <div className="about-masthead-aside">{children}</div>}
 
