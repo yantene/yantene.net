@@ -1,4 +1,4 @@
-import type { IProfileContentCache } from "~/backend/domain/profile";
+import type { CachedProfilePage, IProfileContentCache } from "~/backend/domain/profile";
 import type { CachedAsset } from "~/backend/domain/shared";
 
 const JSON_CONTENT_TYPE = "application/json";
@@ -7,6 +7,27 @@ const DEFAULT_ASSET_CONTENT_TYPE = "application/octet-stream";
 
 /** プロフィールの写しをまとめる接頭辞。記事は `articles/<slug>/` の下に置く。 */
 const CONTENT_KEY_PREFIX = "profile/";
+
+/** 下層ページの写しの置き場。`profile/pages/<slug>.json`。 */
+const PAGE_KEY_PREFIX = `${CONTENT_KEY_PREFIX}pages/`;
+const PAGE_KEY_SUFFIX = ".json";
+
+/**
+ * 保存されている写しを下層ページとして読む。
+ *
+ * 書いたのは同期なので、形が違えば壊れている。**それらしい値で埋めずに落とす**
+ * (題の無いページを黙って出さない)。
+ */
+function toCachedPage(value: unknown, slug: string): CachedProfilePage {
+  if (typeof value !== "object" || value === null) {
+    throw new Error(`stored profile page is unreadable: ${slug}`);
+  }
+  const { title, description, mdast } = value as Record<string, unknown>;
+  if (typeof title !== "string" || mdast === undefined) {
+    throw new Error(`stored profile page is unreadable: ${slug}`);
+  }
+  return { title, ...(typeof description === "string" ? { description } : {}), mdast };
+}
 
 /**
  * R2 をバックエンドにした {@link IProfileContentCache} 実装。
@@ -27,6 +48,16 @@ export class R2ProfileContentCache implements IProfileContentCache {
 
   private assetKey(path: string): string {
     return `${CONTENT_KEY_PREFIX}assets/${path}`;
+  }
+
+  /**
+   * 下層ページの写し。アセット (`assets/`) とは別の前置に置く。
+   *
+   * **アセット API から引けない場所に置く。** あちらが読むのは `assets/` の下だけなので、
+   * ここに置いたものは生では配られない。
+   */
+  private pageKey(slug: string): string {
+    return `${PAGE_KEY_PREFIX}${slug}${PAGE_KEY_SUFFIX}`;
   }
 
   async putSource(markdown: string): Promise<void> {
@@ -66,6 +97,43 @@ export class R2ProfileContentCache implements IProfileContentCache {
       bytes: new Uint8Array(await object.arrayBuffer()),
       contentType: object.httpMetadata?.contentType ?? DEFAULT_ASSET_CONTENT_TYPE,
     };
+  }
+
+  async putPage(slug: string, page: CachedProfilePage): Promise<void> {
+    await this.bucket.put(this.pageKey(slug), JSON.stringify(page), {
+      httpMetadata: { contentType: JSON_CONTENT_TYPE },
+    });
+  }
+
+  async getPage(slug: string): Promise<CachedProfilePage | undefined> {
+    const object = await this.bucket.get(this.pageKey(slug));
+    if (object === null) return undefined;
+    return toCachedPage(JSON.parse(await object.text()), slug);
+  }
+
+  async listPageSlugs(): Promise<readonly string[]> {
+    const slugs: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const listing = await this.bucket.list({ prefix: PAGE_KEY_PREFIX, cursor });
+      slugs.push(
+        ...listing.objects
+          .map((object) => object.key.slice(PAGE_KEY_PREFIX.length))
+          .filter((name) => name.endsWith(PAGE_KEY_SUFFIX))
+          .map((name) => name.slice(0, -PAGE_KEY_SUFFIX.length)),
+      );
+      cursor = listing.truncated ? listing.cursor : undefined;
+    } while (cursor !== undefined);
+    // R2 が返すのはキー (`<slug>.json`) の順。`-` は `.` より前なので、そのままだと
+    // `desk-setup` が `desk` より先に来る。slug の順 (符号単位) に並べ直す。
+    return slugs.toSorted();
+  }
+
+  async prunePages(keep: ReadonlySet<string>): Promise<void> {
+    await this.deleteUnder(
+      PAGE_KEY_PREFIX,
+      new Set([...keep].map((slug) => `${slug}${PAGE_KEY_SUFFIX}`)),
+    );
   }
 
   /** 行き場を失ったアセットの写しを片付ける。`keep` に無い名前だけを消す。 */

@@ -2,7 +2,7 @@
 import { isBehindBasicAuth } from "~/backend/basic-auth-policy";
 import { Hono } from "hono";
 import { articlePath } from "~/backend/domain/article";
-import { loadProfile } from "~/backend/handlers/profile/pages.handler";
+import { loadAboutSubPaths, loadProfile } from "~/backend/handlers/profile/pages.handler";
 import { loadWorks } from "~/backend/handlers/works/pages.handler";
 import { D1ArticleQueryRepository } from "~/backend/infra/d1/repositories";
 
@@ -49,10 +49,14 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
      * 一枚になる)。載せたまま `noindex` を出すと、Search Console が「sitemap に出した
      * URL が noindex」と言ってくる。`/works` も 1 件も無ければ同じ姿になるので同じ扱い。
      * `/notes` と `/slides` を載せていないのも同じ理由。
+     *
+     * `/about` の下層ページも `/about` と同じ条件で載せる。プロフィールが無ければ
+     * 下層ページは 404 になる。**プロフィールが在ると分かってから引く** (D1 に行の無い下層ページの残りを載せない)。
      */
+    const aboutPaths = profile === null ? [] : ["/about", ...(await loadAboutSubPaths(c.env))];
     const staticUrls = [
       urlEntry(`${origin}/`),
-      ...(profile === null ? [] : [urlEntry(`${origin}/about`)]),
+      ...aboutPaths.map((path) => urlEntry(`${origin}${path}`)),
       urlEntry(`${origin}/articles`),
       ...(works.length === 0 ? [] : [urlEntry(`${origin}/works`)]),
       urlEntry(`${origin}/legal`),

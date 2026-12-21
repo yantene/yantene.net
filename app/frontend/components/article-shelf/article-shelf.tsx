@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { ArticleTimelineItemProps } from "~/frontend/components/article-timeline/article-timeline-item";
+import { ReactionTally } from "~/frontend/components/reaction/reaction-tally";
 import { groupByPublishedYear } from "~/frontend/components/article-timeline/group-by-year";
 import { seasonDotClass } from "~/frontend/components/article-timeline/season-color";
 
@@ -24,6 +25,7 @@ function ShelfItem({
   imageUrl,
   publishedOn,
   language,
+  reactions,
   omitYear,
 }: ArticleTimelineItemProps & { readonly omitYear: boolean }): React.JSX.Element {
   // 日付は ISO 8601 の YYYY-MM-DD。段の頭に年が立っているときは年だけを落として
@@ -58,6 +60,7 @@ function ShelfItem({
           <span className="article-shelf-title p-name">{title}</span>
           <span className="article-shelf-lead p-summary">{summary}</span>
         </span>
+        <ReactionTally reactions={reactions} />
       </Link>
     </li>
   );

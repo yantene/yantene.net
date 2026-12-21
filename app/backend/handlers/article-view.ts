@@ -4,6 +4,7 @@ import type {
   ArticleSortField,
   SortDirection,
 } from "~/backend/domain/article";
+import type { ContentReactionCount } from "~/backend/domain/content-reaction";
 import { DEFAULT_CONTENT_LANGUAGE } from "~/lib/content-language";
 
 /**
@@ -25,6 +26,14 @@ export interface PublicArticle {
   readonly language: string;
 }
 
+/** 一覧に並べる記事。付いているリアクションを多い順に添える。 */
+export interface ListedArticle extends PublicArticle {
+  readonly reactions: readonly ContentReactionCount[];
+}
+
+/** 記事の id ごとのリアクション。付いていない記事は鍵に無い。 */
+export type ReactionsByArticleId = ReadonlyMap<string, readonly ContentReactionCount[]>;
+
 export interface Pagination {
   readonly page: number;
   readonly perPage: number;
@@ -33,7 +42,7 @@ export interface Pagination {
 }
 
 export interface PublicArticleList {
-  readonly articles: readonly PublicArticle[];
+  readonly articles: readonly ListedArticle[];
   readonly pagination: Pagination;
 }
 
@@ -50,15 +59,21 @@ export function toPublicArticle(article: Article): PublicArticle {
   };
 }
 
+/** Article エンティティを、リアクションを添えた一覧用の DTO へ変換する。 */
+export function toListedArticle(article: Article, reactions: ReactionsByArticleId): ListedArticle {
+  return { ...toPublicArticle(article), reactions: reactions.get(article.id) ?? [] };
+}
+
 /** ページネーション付きの一覧結果を公開 DTO へ変換する。 */
 export function toPublicArticleList(
   result: ArticleListResult,
+  reactions: ReactionsByArticleId,
   page: number,
   perPage: number,
 ): PublicArticleList {
   const totalPages = Math.max(1, Math.ceil(result.total / perPage));
   return {
-    articles: result.articles.map((article) => toPublicArticle(article)),
+    articles: result.articles.map((article) => toListedArticle(article, reactions)),
     pagination: {
       // 範囲外のページ番号は totalPages に丸めて pager と整合させる。
       page: Math.min(page, totalPages),

@@ -12,7 +12,7 @@
     "popularTitle": "よく読まれている記事",
     "latestTitle": "最新の記事",
     "aboutCard": "やんてねについて",
-    "aboutCardLead": "経歴と自己紹介",
+    "aboutCardLead": "経歴、逸話、遍歴、好きなもの",
     "worksCard": "作ったもの",
     "worksCardLead": "公開しているプロジェクト",
     "indexLabel": "ほかのページ"
@@ -76,8 +76,13 @@
     "lead": "作ったソフトウェアやサービスを置いています。",
     "relatedArticles": "Related articles"
   },
-  "history": {
-    "heading": "History"
+  "aboutSub": {
+    "back": "About へ戻る",
+    "notFound": {
+      "title": "ページが見つからない",
+      "heading": "ページが見つからない",
+      "description": "お探しのページは存在しないか、公開されていません。"
+    }
   },
   "search": {
     "title": "Search",
@@ -184,5 +189,25 @@
   },
   "hero": {
     "timeLabel": "時刻"
+  },
+  "about": {
+    "indexLabel": "目次",
+    "seeAlsoTitle": "関連項目",
+    "iconsLabel": "歴代のアイコン",
+    "olderIcon": "前のアイコン",
+    "newerIcon": "次のアイコン",
+    "icons": {
+      "current": "ノート PC を抱えて歩く、いまのやんてねくん",
+      "photoSticker": "ぼかしをかけたプリクラ",
+      "traced": "プリクラをベクタ画像にしたもの",
+      "illustrated": "緑の服で片腕を上げたイラスト",
+      "outlined": "輪郭線のあるイラスト",
+      "flat": "輪郭線を消したイラスト",
+      "summer": "夏の景色のアイコン",
+      "autumn": "秋の景色のアイコン",
+      "winter": "マフラーを巻いた冬のアイコン",
+      "simplified": "目と口だけに簡略化した顔",
+      "pastel": "パーカを着た淡い色のアイコン"
+    }
   }
 }

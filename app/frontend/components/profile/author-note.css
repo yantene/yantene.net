@@ -137,20 +137,9 @@
   font-size: 1.25rem;
 }
 
+/* 見た目は丸い端のボタン (design-system の sheet-pill) が持つ。ここは置き場所だけ。 */
 .author-note-more {
   margin-inline-start: auto;
-  color: var(--color-muted-foreground);
-  font-size: 0.8125rem;
-  text-decoration: none;
-}
-
-.author-note-more:hover {
-  color: var(--color-primary);
-}
-
-/* 行き先を指す矢。字の一部ではないので、翻訳リソースではなくここで足す。 */
-.author-note-more::after {
-  content: " →";
 }
 
 /*

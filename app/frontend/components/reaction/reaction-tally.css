@@ -1,0 +1,27 @@
+/*
+ * 記事の札に添えるリアクションの並び (reaction-tally.tsx)。
+ *
+ * 押せないので、縁も地も付けない。字は日付と同じ補足の色と大きさに揃える。
+ */
+
+.reaction-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--sheet-ink-soft);
+}
+
+.reaction-tally-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.reaction-tally-emoji {
+  width: 1rem;
+  height: 1rem;
+}

@@ -1,6 +1,6 @@
 # 0044. 経歴を章で束ねた年表として `/about` の末尾に出す
 
-- Status: Accepted (置き場所の段のみ [0045](0045-show-the-history-right-under-the-profile-card.md) で置き換え)
+- Status: Accepted (画面に年表として出す段は [0057](0057-tell-the-history-in-the-about-prose.md) で置き換え。フロントマターの `history` に持つことと、h-card にも JSON-LD にも出さないことはこのまま)
 - Date: 2026-09-16
 - Deciders: @yantene
 

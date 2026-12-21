@@ -1,6 +1,7 @@
 import { RouterContextProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { meta as aboutMeta } from "./about";
+import { meta as aboutSubPageMeta } from "./about.$page";
 import { meta as articlesMeta } from "./articles";
 import { meta as articleMeta } from "./articles.$slug";
 import { meta as homeMeta } from "./home";
@@ -12,6 +13,7 @@ import * as signInSent from "./sign-in.sent";
 import * as slides from "./slides";
 import { meta as worksMeta } from "./works";
 import {
+  aboutSubPageJsonLd,
   collectionPageJsonLd,
   homeJsonLd,
   profilePageJsonLd,
@@ -51,6 +53,14 @@ const PASSED_THROUGH = {
     const jsonLd = profilePageJsonLd(ORIGIN, null);
     return {
       actual: ldJsonOf(aboutMeta, "/about", { ...BASE, profile: null, jsonLd }),
+      expected: jsonLd,
+    };
+  },
+  "routes/about.$page.tsx": () => {
+    const jsonLd = aboutSubPageJsonLd(ORIGIN, "/about/gear", null, "ja");
+    const page = { slug: "gear", title: "Gear", description: null, language: "ja" };
+    return {
+      actual: ldJsonOf(aboutSubPageMeta, "/about/gear", { ...BASE, profile: null, page, jsonLd }),
       expected: jsonLd,
     };
   },
@@ -152,5 +162,16 @@ describe("ルートの meta は構造化データを HTML まで運ぶ", () => {
 describe("見つからなかったページは構造化データを出さない", () => {
   it("記事", () => {
     expect(ldJsonOf(articleMeta, "/articles/nope", { ...BASE, found: false })).toEqual([]);
+  });
+
+  it("プロフィールの下層ページ", () => {
+    expect(
+      ldJsonOf(aboutSubPageMeta, "/about/nope", {
+        ...BASE,
+        profile: null,
+        page: null,
+        jsonLd: null,
+      }),
+    ).toEqual([]);
   });
 });

@@ -33,7 +33,12 @@ import { PreviewLayer } from "~/frontend/components/preview/preview-layer";
 import { InlineTableOfContents } from "~/frontend/components/toc/inline-table-of-contents";
 import { TOC_TAG, TocHeadingsContext } from "~/frontend/components/toc/toc-context";
 import type { Element, ElementContent, Root as HastRoot, RootContent } from "hast";
-import type { Html, Paragraph, Root as MdastRoot } from "mdast";
+import type {
+  FootnoteReference as MdastFootnoteReference,
+  Html,
+  Paragraph,
+  Root as MdastRoot,
+} from "mdast";
 import type { Handler, Raw, State } from "mdast-util-to-hast";
 import type { TocHeading } from "~/backend/handlers/articles/toc-headings";
 import type { LinkCardMap } from "~/backend/handlers/link-cards/link-card-view";
@@ -178,6 +183,54 @@ function linkCardParagraph(targets: ReadonlyMap<Paragraph, string>): Handler {
     state.patch(node, result);
     return state.applyData(node, result);
   };
+}
+
+/**
+ * 脚注の参照に、渡された番号を振る。表に無い参照は toHast が振った番号のまま。
+ *
+ * toHast は描く木の中で参照が出てくる順に番号を振る。本文を小分けにして描くページ
+ * (`/about`) では塊ごとに 1 から振り直しになるので、ページ通しの番号を外から渡す。
+ * 書き換えるのは見える字だけで、id と href は識別子から作られるので塊をまたいでも
+ * ぶつからない。
+ */
+function numberedFootnoteReference(numbers: ReadonlyMap<string, number>): Handler {
+  return (state: State, node: MdastFootnoteReference): ReturnType<Handler> => {
+    const sup = defaultHandlers.footnoteReference(state, node);
+    const number = numbers.get(node.identifier.toUpperCase());
+    if (number === undefined) return sup;
+
+    const label = String(number);
+    return {
+      ...sup,
+      children: sup.children.map((child) =>
+        child.type === "element" && child.tagName === "a"
+          ? { ...child, children: [{ type: "text", value: label }] }
+          : child,
+      ),
+    };
+  };
+}
+
+/** 脚注の一覧 (`<section data-footnotes>`) か。toHast は根の末尾に置く。 */
+function isFootnoteList(node: RootContent): boolean {
+  return (
+    node.type === "element" &&
+    node.tagName === "section" &&
+    node.properties.dataFootnotes !== undefined
+  );
+}
+
+/**
+ * 本文と脚注の一覧のどちらを残すかを選ぶ。`all` なら両方。
+ *
+ * **脚注の中身を写し終えてから呼ぶこと** (`collectFootnoteBodies`)。本文だけを残すときも、
+ * 触ったときのチップの中身は一覧から写すため。
+ */
+function keepFootnotePart(tree: HastRoot, part: FootnotePart): void {
+  if (part === "all") return;
+  tree.children = tree.children.filter((node) =>
+    part === "list" ? isFootnoteList(node) : !isFootnoteList(node),
+  );
 }
 
 /**
@@ -585,6 +638,11 @@ function appendHeadingLinks(tree: HastRoot): void {
   }
 }
 
+/**
+ * 描く部分。`all` は本文と脚注の一覧、`body` は本文だけ、`list` は脚注の一覧だけ。
+ */
+export type FootnotePart = "all" | "body" | "list";
+
 export interface MdastRendererProps {
   /** レンダリング対象の MDAST (Markdown AST) ルート。 */
   readonly node: MdastRoot;
@@ -638,6 +696,20 @@ export interface MdastRendererProps {
    * 無い記事で使う。** カバー画像があればそれが先頭の絵なので、本文の画像は既定のまま。
    */
   readonly firstImage?: "lazy" | "priority";
+  /**
+   * 脚注の参照に振る番号。識別子 (大文字) をキーに引く。
+   *
+   * 渡さなければ、描く木の中で参照が出てくる順に振る (記事ページはこちら)。本文を
+   * 小分けにして描くページで、番号をページ通しにするために渡す。
+   */
+  readonly footnoteNumbers?: ReadonlyMap<string, number>;
+  /**
+   * 本文と脚注の一覧のどちらを描くか。既定は `all` (両方)。
+   *
+   * 本文を小分けにして描くページは、塊を `body` で、末尾の一覧を `list` で描く。
+   * `body` でも、木に定義を添えておけば触ったときのチップは出る。
+   */
+  readonly footnotePart?: FootnotePart;
 }
 
 /**
@@ -653,6 +725,8 @@ export function MdastRenderer({
   siteOrigin,
   lang,
   firstImage = "lazy",
+  footnoteNumbers,
+  footnotePart = "all",
 }: MdastRendererProps): React.JSX.Element {
   const cardsByUrl = useMemo(() => new Map(Object.entries(linkCards ?? {})), [linkCards]);
 
@@ -675,7 +749,13 @@ export function MdastRenderer({
     // keepEmbedHtml が選ぶ (既定の挙動どおり、埋め込み以外の生 HTML は捨てる)。
     const hast = toHast(node, {
       allowDangerousHtml: true,
-      handlers: { html: keepEmbedHtml, paragraph: linkCardParagraph(targets) },
+      handlers: {
+        html: keepEmbedHtml,
+        paragraph: linkCardParagraph(targets),
+        ...(footnoteNumbers === undefined
+          ? {}
+          : { footnoteReference: numberedFootnoteReference(footnoteNumbers) }),
+      },
     }) as HastRoot;
     const expanded = expandRawHtml(hast);
     // sanitize がスキームを大小を区別して照合するので、その手前で揃える (#306)。
@@ -722,9 +802,19 @@ export function MdastRenderer({
     const footnotes = new Map<string, React.ReactNode>(
       [...collectFootnoteBodies(transformed)].map(([id, body]) => [id, toElement(body)]),
     );
+    keepFootnotePart(transformed, footnotePart);
 
     return { body: toElement(transformed), footnotes };
-  }, [node, transformImageUrl, cardsByUrl, hasToc, siteOrigin, firstImage]);
+  }, [
+    node,
+    transformImageUrl,
+    cardsByUrl,
+    hasToc,
+    siteOrigin,
+    firstImage,
+    footnoteNumbers,
+    footnotePart,
+  ]);
 
   return (
     <article lang={lang} className={`mdast-prose prose max-w-none ${className ?? ""}`.trim()}>

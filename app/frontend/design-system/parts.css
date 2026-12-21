@@ -132,7 +132,8 @@
   margin-bottom: 0;
 }
 
-.sheet-prose.mdast-prose :is(p, ul, ol) {
+/* 読む幅。コードの箱も段落と右端を揃える。 */
+.sheet-prose.mdast-prose :is(p, ul, ol, .code-block) {
   max-width: 46rem;
 }
 

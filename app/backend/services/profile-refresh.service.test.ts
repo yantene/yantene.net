@@ -1,8 +1,9 @@
 import type { ContentEntry, IContentStore } from "~/backend/domain/content";
-import type { IProfileContentCache } from "~/backend/domain/profile";
+import type { CachedProfilePage, IProfileContentCache } from "~/backend/domain/profile";
 import type { CachedAsset } from "~/backend/domain/shared";
 import type { Nodes, Root } from "mdast";
 import { beforeEach, describe, expect, it } from "vitest";
+import { computeContentHash } from "./content-hash";
 import { ProfileRefreshService } from "./profile-refresh.service";
 import {
   D1ProfileCommandRepository,
@@ -71,6 +72,7 @@ class InMemoryCache implements IProfileContentCache {
   source: string | undefined;
   mdast: unknown;
   readonly assets = new Map<string, CachedAsset>();
+  readonly pages = new Map<string, CachedProfilePage>();
   deletedProfile = false;
 
   putSource(markdown: string): Promise<void> {
@@ -107,11 +109,32 @@ class InMemoryCache implements IProfileContentCache {
     return Promise.resolve();
   }
 
+  putPage(slug: string, page: CachedProfilePage): Promise<void> {
+    this.pages.set(slug, page);
+    return Promise.resolve();
+  }
+
+  getPage(slug: string): Promise<CachedProfilePage | undefined> {
+    return Promise.resolve(this.pages.get(slug));
+  }
+
+  listPageSlugs(): Promise<readonly string[]> {
+    return Promise.resolve([...this.pages.keys()].toSorted());
+  }
+
+  prunePages(keep: ReadonlySet<string>): Promise<void> {
+    for (const slug of this.pages.keys()) {
+      if (!keep.has(slug)) this.pages.delete(slug);
+    }
+    return Promise.resolve();
+  }
+
   deleteProfile(): Promise<void> {
     this.deletedProfile = true;
     this.source = undefined;
     this.mdast = undefined;
     this.assets.clear();
+    this.pages.clear();
     return Promise.resolve();
   }
 }
@@ -181,6 +204,25 @@ describe("ProfileRefreshService", () => {
 
     expect(cache.source).toBe(PROFILE_MD);
     expect(cache.assets.get("diagram.png")).toBeDefined();
+  });
+
+  /*
+   * `history` は省略できる。経歴は `/about` の本文で語るので (ADR 0057)、欄ごと消した
+   * `profile.md` もプロフィールごとスキップせずに同期し、前に入れた経歴の行は残さない。
+   */
+  it("syncs a profile without history and drops the history stored before", async () => {
+    await service.refresh();
+    expect(await query.findHistory()).toHaveLength(2);
+
+    const withoutHistory = PROFILE_MD.replace(/^history:\n(?:[ ]+.*\n)+/mu, "");
+    expect(withoutHistory).not.toContain("history:");
+    files.set("profile.md", { hash: "h-no-history", bytes: bytes(withoutHistory) });
+    const result = await service.refresh();
+
+    expect(result.synced).toBe(true);
+    expect(result.skipped).toEqual([]);
+    expect((await query.find())?.name.toString()).toBe("やんてね");
+    expect(await query.findHistory()).toEqual([]);
   });
 
   /*
@@ -345,6 +387,192 @@ describe("ProfileRefreshService", () => {
       bytes: bytes(`${PROFILE_MD}\nhttps://example.com/\n`),
     });
     expect((await service.refresh()).linkedUrls).toContain("https://example.com/");
+  });
+});
+
+/*
+ * 下層ページ (`/about/<slug>`)。`profile/<slug>.md` に書いた Markdown を、題・説明・本文の
+ * 1 つの写しとして R2 に置く。
+ */
+describe("プロフィールの下層ページ", () => {
+  const GEAR_MD = `---
+title: Gear
+description: 使ってきた機材の遍歴。
+---
+
+## 2012
+
+![図](./diagram.png)
+`;
+
+  function setPage(slug: string, hash: string, markdown: string): void {
+    files.set(`profile/${slug}.md`, { hash, bytes: bytes(markdown) });
+  }
+
+  it("syncs profile/<slug>.md as a sub page", async () => {
+    setPage("gear", "h-gear", GEAR_MD);
+
+    const result = await service.refresh();
+
+    expect(result.synced).toBe(true);
+    expect(result.skipped).toEqual([]);
+    const page = cache.pages.get("gear");
+    expect(page?.title).toBe("Gear");
+    expect(page?.description).toBe("使ってきた機材の遍歴。");
+    expect(collectByType(page?.mdast as Root, "heading")).toHaveLength(1);
+  });
+
+  it("holds no description when none is written", async () => {
+    setPage("gear", "h-gear", "---\ntitle: Gear\n---\n\n本文。\n");
+
+    await service.refresh();
+
+    expect(cache.pages.get("gear")).not.toHaveProperty("description");
+  });
+
+  /*
+   * 相対パスの画像は `profile/` のアセットとして解決する (長い自己紹介と同じ置き場)。
+   * 寸法も同じ表から埋める。
+   */
+  it("resolves the page images to the profile asset API with their dimensions", async () => {
+    // 1x1 の PNG。寸法を読める本物のヘッダーを持たせる。
+    const png = Uint8Array.from(
+      atob(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+      ),
+      (character) => character.codePointAt(0) ?? 0,
+    );
+    files.set("profile/diagram.png", { hash: "h-png", bytes: png });
+    setPage("gear", "h-gear", GEAR_MD);
+
+    await service.refresh();
+
+    const [image] = collectByType(cache.pages.get("gear")?.mdast as Root, "image");
+    expect(image).toMatchObject({ url: "/api/v1/profile/assets/diagram.png" });
+    expect(image?.data).toMatchObject({ hProperties: { width: 1, height: 1 } });
+  });
+
+  /*
+   * ⚠️ **下層ページの `.md` そのものはアセットにしない。** アセットとして写すと、
+   * `/api/v1/profile/assets/gear.md` から原文がフロントマターごと生で配られる。
+   */
+  it("does not cache the page source as an asset", async () => {
+    setPage("gear", "h-gear", GEAR_MD);
+
+    await service.refresh();
+
+    expect([...cache.assets.keys()]).toEqual(["diagram.png"]);
+  });
+
+  /* 深い場所の `.md` は下層ページではない (今までどおりアセット)。 */
+  it("treats a nested .md as an asset, not a page", async () => {
+    files.set("profile/notes/memo.md", { hash: "h-memo", bytes: bytes("memo") });
+
+    await service.refresh();
+
+    expect(cache.pages.size).toBe(0);
+    expect(cache.assets.has("notes/memo.md")).toBe(true);
+  });
+
+  it("does not sync a page whose name starts with _", async () => {
+    setPage("_draft", "h-draft", GEAR_MD);
+
+    await service.refresh();
+
+    expect(cache.pages.size).toBe(0);
+    expect(content.reads).not.toContain("profile/_draft.md");
+  });
+
+  /* 変更検出。下層ページも合成ハッシュに入っている。 */
+  it("reads again when a page is added, changed or removed", async () => {
+    await service.refresh();
+
+    setPage("gear", "h-gear", GEAR_MD);
+    expect((await service.refresh()).synced).toBe(true);
+    expect(cache.pages.get("gear")?.title).toBe("Gear");
+
+    setPage("gear", "h-gear-2", GEAR_MD.replace("title: Gear", "title: 機材"));
+    expect((await service.refresh()).synced).toBe(true);
+    expect(cache.pages.get("gear")?.title).toBe("機材");
+
+    expect((await service.refresh()).synced).toBe(false);
+
+    files.delete("profile/gear.md");
+    expect((await service.refresh()).synced).toBe(true);
+    expect(cache.pages.has("gear")).toBe(false);
+  });
+
+  /*
+   * 下層ページをアセットから分けても、合成ハッシュに混ぜる中身は変えていない。変えると、
+   * このコードが出た直後の同期で全環境のプロフィールが「変わった」ことになる。
+   */
+  it("keeps the same content hash as when pages were counted as assets", async () => {
+    setPage("gear", "h-gear", GEAR_MD);
+    await service.refresh();
+
+    expect(await query.findSourceHash()).toBe(
+      computeContentHash({ path: "profile.md", hash: "h-md" }, [
+        { path: "profile/diagram.png", hash: "h-diagram" },
+        { path: "profile/gear.md", hash: "h-gear" },
+      ]),
+    );
+  });
+
+  it("removes every page when profile.md disappears", async () => {
+    setPage("gear", "h-gear", GEAR_MD);
+    await service.refresh();
+
+    files.delete("profile.md");
+    await service.refresh();
+
+    expect(cache.pages.size).toBe(0);
+  });
+
+  it("collects bare link URLs from the pages for link cards", async () => {
+    setPage("gear", "h-gear", `${GEAR_MD}\nhttps://example.com/gear\n`);
+
+    expect((await service.refresh()).linkedUrls).toContain("https://example.com/gear");
+  });
+
+  /*
+   * 読めない下層ページが 1 枚でもあれば、プロフィールごとスキップして前の姿を残す。
+   * **報告するのは読めなかったファイルの名前。** 何枚もあるので、`profile.md` の名前で
+   * 返すと書き手が直す場所を探せない。
+   */
+  it.each([
+    ["題が無い", "gear", "---\ndescription: 説明。\n---\n", "title"],
+    ["知らない欄", "gear", "---\ntitle: Gear\ndraft: true\n---\n", "draft"],
+    ["kebab-case でない名前", "Desk_Setup", "---\ntitle: Desk\n---\n", "slug"],
+  ])(
+    "%s の下層ページは、プロフィールごとスキップして報告する",
+    async (_label, slug, markdown, reason) => {
+      setPage("gear", "h-gear", GEAR_MD);
+      await service.refresh();
+
+      setPage(slug, "h-broken", markdown);
+      files.set("profile.md", {
+        hash: "h-md-2",
+        bytes: bytes(PROFILE_MD.replace("name: やんてね", "name: 新しい名前")),
+      });
+      const result = await service.refresh();
+
+      expect(result.synced).toBe(false);
+      expect(result.skipped).toEqual([
+        { path: `profile/${slug}.md`, reason: expect.stringContaining(reason) as string },
+      ]);
+      // 前の姿のまま。名前も、下層ページも、書き直していない。
+      expect((await query.find())?.name.toString()).toBe("やんてね");
+      expect(cache.pages.get("gear")?.title).toBe("Gear");
+      expect([...cache.pages.keys()]).toEqual(["gear"]);
+    },
+  );
+
+  /* ツリーには在るのに読めない = infra 障害。握りつぶさない。 */
+  it("throws when a page is listed but cannot be read", async () => {
+    setPage("gear", "h-gear", GEAR_MD);
+    content.unreadable.add("profile/gear.md");
+
+    await expect(service.refresh()).rejects.toThrow("profile/gear.md");
   });
 });
 

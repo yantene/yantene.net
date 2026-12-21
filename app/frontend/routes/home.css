@@ -105,6 +105,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 付いているリアクションは日付の下。 */
+.home-rank-body > .reaction-tally {
+  order: 2;
+}
+
 .home-rank-title {
   font-size: 1.0625rem;
   font-weight: 700;

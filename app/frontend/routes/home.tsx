@@ -16,6 +16,7 @@ import { ArticleTimeline } from "~/frontend/components/article-timeline/article-
 import CharacterSvg from "~/frontend/assets/yantene-character.svg?react";
 import { PageFoot } from "~/frontend/components/sheet/page-foot";
 import { SectionHead } from "~/frontend/components/sheet/section-head";
+import { ReactionTally } from "~/frontend/components/reaction/reaction-tally";
 import { PixelComputer } from "~/frontend/components/pixel/pixel-computer";
 import { AppLayout } from "~/frontend/layouts/app-layout";
 import { MainContent } from "~/frontend/components/layout/main-content";
@@ -122,6 +123,7 @@ export default function Home({ loaderData }: Route.ComponentProps): React.JSX.El
                         <span className="home-rank-summary" lang={article.language}>
                           {article.summary}
                         </span>
+                        <ReactionTally reactions={article.reactions} />
                       </span>
                     </Link>
                   </li>
