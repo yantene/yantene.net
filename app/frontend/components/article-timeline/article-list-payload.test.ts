@@ -32,3 +32,22 @@ describe("parseArticleListPayload の言語", () => {
     expect(parseArticleListPayload(payload({ ...article, language: 1 }))).toBeNull();
   });
 });
+
+describe("parseArticleListPayload のリアクション", () => {
+  it("絵文字と数を、並びのまま通す", () => {
+    const reactions = [
+      { emoji: "🎉", count: 2 },
+      { emoji: "❤️", count: 1 },
+    ];
+    expect(parseArticleListPayload(payload({ ...article, reactions }))?.articles).toEqual([
+      { ...article, reactions },
+    ]);
+  });
+
+  it("在るのに形が違えば弾く", () => {
+    expect(parseArticleListPayload(payload({ ...article, reactions: "❤️" }))).toBeNull();
+    expect(
+      parseArticleListPayload(payload({ ...article, reactions: [{ emoji: "❤️", count: "1" }] })),
+    ).toBeNull();
+  });
+});

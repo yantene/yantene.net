@@ -4,6 +4,7 @@ import {
   parsePagination,
   toPublicArticleList,
 } from "~/backend/handlers/article-view";
+import { loadListedReactions } from "./listed-reactions";
 import { D1ArticleQueryRepository } from "~/backend/infra/d1/repositories";
 
 /**
@@ -24,7 +25,8 @@ export function createArticlesApiRouter(): Hono<{ Bindings: Env }> {
 
     const query = D1ArticleQueryRepository.forReaders(c.env.D1);
     const result = await query.list({ limit, offset, sortBy, direction });
-    return c.json(toPublicArticleList(result, page, perPage));
+    const reactions = await loadListedReactions(c.env.D1, result.articles);
+    return c.json(toPublicArticleList(result, reactions, page, perPage));
   });
 
   return router;
