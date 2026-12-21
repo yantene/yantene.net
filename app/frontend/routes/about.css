@@ -82,19 +82,14 @@
   font-size: clamp(2.25rem, 8vw, 3.5rem);
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.06em;
+  /* 仮名は全角の箱のままだと間が空いて見えるので、字面の幅で詰める。 */
+  font-feature-settings: "palt";
+  letter-spacing: -0.01em;
 }
 
 /* 欧文の名前。和文と同じ書体で、細く小さく添える。 */
 .about-masthead-display {
   font-size: 1.125rem;
-  color: var(--sheet-ink-soft);
-}
-
-/* 出どころの一文 (「出典: 本人」)。罫のすぐ下に小さく。 */
-.about-masthead-source {
-  margin-top: -0.375rem;
-  font-size: 0.8125rem;
   color: var(--sheet-ink-soft);
 }
 
@@ -125,24 +120,6 @@
   gap: 0.875rem;
   min-width: 0;
   padding: 0.75rem;
-}
-
-/* 絵。ごく薄い灰の窓の中に、歩くやんてねくんを立たせる。飾りは足さない。 */
-.about-masthead-figure {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 13rem;
-  overflow: hidden;
-  border-radius: var(--sheet-radius);
-  background: var(--sheet-sunk);
-}
-
-.about-masthead-character {
-  width: auto;
-  height: 11.5rem;
-  margin-bottom: 0.5rem;
-  color: var(--sheet-ink);
 }
 
 /* 基本データ。上に罫を引いて、項目と値の表を置く。 */
@@ -287,6 +264,14 @@
   flex-direction: column;
   gap: 1.25rem;
   scroll-margin-top: 5rem;
+}
+
+/*
+ * 節の題。欧文の名前を添えない分、和文の題だけで本文の小見出し (h3) と段が違って見える
+ * ように、ほかのページの節の題より一段大きくする。
+ */
+.about-section > .sheet-head .sheet-section-title {
+  font-size: 1.75rem;
 }
 
 /* ---- 読み物の節と、右の道しるべ ---- */
@@ -585,16 +570,24 @@
   margin-bottom: 0;
 }
 
-/* ---- 関連項目 ---- */
+/* ---- 別のページへの札 ---- */
 
-/* 下層ページへの箱。題と、右端に矢印。 */
-.about-see-also {
+/* 地の文と札を縦に積む。間は段落の間と同じくらい空ける。 */
+.about-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+/* 題と、右端に矢印。本文の中と関連項目が使う。 */
+.about-page-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: 1rem;
 }
 
-.about-see-also-card {
+.about-page-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -602,6 +595,6 @@
   padding: 1rem 1.25rem;
 }
 
-.about-see-also-title {
+.about-page-card-title {
   font-weight: 700;
 }

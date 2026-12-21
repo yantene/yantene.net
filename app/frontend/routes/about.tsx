@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Root, RootContent } from "mdast";
@@ -17,6 +17,12 @@ import { ComingSoon } from "~/frontend/components/coming-soon/coming-soon";
 import { Footer } from "~/frontend/components/layout/footer";
 import { Header } from "~/frontend/components/layout/header";
 import { MdastRenderer } from "~/frontend/components/mdast/mdast-renderer";
+import {
+  collectPageFootnotes,
+  footnoteListRoot,
+  withoutFootnoteDefinitions,
+  withReferencedDefinitions,
+} from "./about-footnotes";
 import { PageFoot } from "~/frontend/components/sheet/page-foot";
 import { SectionHead } from "~/frontend/components/sheet/section-head";
 import { ProfileMasthead } from "~/frontend/components/profile/profile-masthead";
@@ -72,16 +78,17 @@ const SEE_ALSO_SECTION_ID = "see-also";
 type SectionKind = "prose" | "book" | "faq";
 
 /**
- * 本文の節の題から、欧文の名前と見せ方を引く表。
+ * 本文の節の題から、見せ方を引く表。
  *
- * 節は書き手が `profile.md` に書く。ここに無い題の節は、題をそのまま出して地の文として
- * 見せる (書き手が節を足しても画面は壊れない)。欧文の名前は場所の名前なので訳さない。
+ * 節は書き手が `profile.md` に書く。ここに無い題の節は地の文として見せる (書き手が節を
+ * 足しても画面は壊れない)。百科事典の体裁なので、節の頭は目次と同じ和文の題だけを出し、
+ * ほかのページのような欧文の名前は添えない。
  */
-const SECTION_STYLES: Readonly<Record<string, { label: string; kind: SectionKind }>> = {
-  来歴: { label: "History", kind: "prose" },
-  人物: { label: "Person", kind: "prose" },
-  プロフィール帳: { label: "Profile Book", kind: "book" },
-  よくある質問: { label: "FAQ", kind: "faq" },
+const SECTION_KINDS: Readonly<Record<string, SectionKind>> = {
+  来歴: "prose",
+  人物: "prose",
+  プロフィール帳: "book",
+  よくある質問: "faq",
 };
 
 function rootOf(children: readonly RootContent[]): Root {
@@ -151,6 +158,48 @@ function splitBody(
     },
     sections,
   };
+}
+
+/** 別のページへの札 1 枚。 */
+interface PageCard {
+  readonly to: string;
+  readonly title: string;
+}
+
+/**
+ * 段落がサイトの中へのリンク 1 つだけでできていれば、札として読む。文の途中のリンクと
+ * 外へのリンクは札にしない。
+ */
+function pageCardOf(node: RootContent): PageCard | null {
+  if (node.type !== "paragraph" || node.children.length !== 1) return null;
+  const [link] = node.children;
+  if (link?.type !== "link" || !/^\/(?!\/)/u.test(link.url)) return null;
+  return { to: link.url, title: mdastToString(link) };
+}
+
+type BodyBlock =
+  | { readonly id: string; readonly kind: "prose"; readonly nodes: readonly RootContent[] }
+  | { readonly id: string; readonly kind: "cards"; readonly cards: readonly PageCard[] };
+
+/** 節の中身を、地の文と札の並びに分ける。続けて書いた札は 1 つの並びにまとめる。 */
+function splitCards(children: readonly RootContent[]): readonly BodyBlock[] {
+  const blocks: (
+    | { id: string; kind: "prose"; nodes: RootContent[] }
+    | { id: string; kind: "cards"; cards: PageCard[] }
+  )[] = [];
+  for (const node of children) {
+    const card = pageCardOf(node);
+    const current = blocks.at(-1);
+    const id = `block-${blocks.length + 1}`;
+    if (card === null) {
+      if (current?.kind === "prose") current.nodes.push(node);
+      else blocks.push({ id, kind: "prose", nodes: [node] });
+      continue;
+    }
+    if (current?.kind === "cards") current.cards.push(card);
+    else blocks.push({ id, kind: "cards", cards: [card] });
+  }
+  return blocks;
 }
 
 interface FaqItem {
@@ -274,20 +323,37 @@ function AboutSheet({
   origin,
 }: AboutSheetProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { lede, sections } = splitBody(mdast, headings);
+  /*
+   * 脚注はページ通しに揃える (about-footnotes.ts)。定義は本文の塊から抜き、各塊には
+   * その塊が参照する定義だけを添えて本文だけを描く。一覧は末尾で 1 回だけ描く。
+   */
+  const footnotes = useMemo(() => collectPageFootnotes(mdast), [mdast]);
+  const footnoteList = useMemo(() => footnoteListRoot(footnotes), [footnotes]);
+  const { lede, sections } = splitBody(
+    { ...mdast, children: [...withoutFootnoteDefinitions(mdast.children)] },
+    headings,
+  );
 
   const prose = (node: Root, className?: string): React.JSX.Element => (
     <MdastRenderer
-      node={node}
+      node={withReferencedDefinitions(node, footnotes)}
       linkCards={linkCards}
       siteOrigin={origin}
       lang={profile.language}
       className={className}
+      footnoteNumbers={footnotes.numbers}
+      footnotePart="body"
     />
   );
 
-  /* 関連項目。下層ページへの入口。同期されているものだけを並べる (行き先の無い入口を置かない)。 */
-  const seeAlso = subPages.map((page) => ({ to: `/about/${page.slug}`, title: page.title }));
+  /*
+   * 関連項目。本文に札を置いていない下層ページへの入口 (同じ札を 2 か所に出さない)。
+   * 同期されているものだけを並べる (行き先の無い入口を置かない)。
+   */
+  const placed = new Set(mdast.children.map((node) => pageCardOf(node)?.to));
+  const seeAlso = subPages
+    .map((page) => ({ to: `/about/${page.slug}`, title: page.title }))
+    .filter((card) => !placed.has(card.to));
 
   /*
    * 目次。ページに出る節を、出る順に並べる。**節 (下の JSX) と同じ順にすること。**
@@ -313,7 +379,6 @@ function AboutSheet({
 
         <ProfileMasthead
           profile={profile}
-          sourceLine={t("about.sourceLine")}
           lede={lede.definition === null ? undefined : prose(lede.definition)}
           toc={
             // 節が 1 つしか無ければ出さない (行き先が 1 つの目次は要らない)。
@@ -339,17 +404,14 @@ function AboutSheet({
         </ProfileMasthead>
 
         {sections.map((section) => {
-          const style = SECTION_STYLES[section.title];
-          const kind = style?.kind ?? "prose";
+          const kind = SECTION_KINDS[section.title] ?? "prose";
           return (
             <section
               key={section.id}
               id={section.id}
               className={`about-section about-section-${kind}`}
             >
-              {section.title.length > 0 && (
-                <SectionHead name={style?.label} title={section.title} />
-              )}
+              {section.title.length > 0 && <SectionHead title={section.title} />}
 
               {kind === "faq" ? (
                 <Faq nodes={section.children} render={prose} />
@@ -359,37 +421,74 @@ function AboutSheet({
                 <SplitProse
                   label={section.title}
                   stops={stopsOf(headings, section.id)}
-                  body={prose(rootOf(section.children), "sheet-prose")}
+                  body={
+                    <div className="about-flow">
+                      {splitCards(section.children).map((block) =>
+                        block.kind === "cards" ? (
+                          <PageCards key={block.id} cards={block.cards} lang={profile.language} />
+                        ) : (
+                          <Fragment key={block.id}>
+                            {prose(rootOf(block.nodes), "sheet-prose")}
+                          </Fragment>
+                        ),
+                      )}
+                    </div>
+                  }
                 />
               )}
             </section>
           );
         })}
 
+        {/* 脚注の一覧。本文のどの塊の脚注も、ここに通しの番号で 1 回だけ並ぶ。 */}
+        {footnoteList !== null && (
+          <section className="about-section about-footnotes">
+            <MdastRenderer
+              node={footnoteList}
+              linkCards={linkCards}
+              siteOrigin={origin}
+              lang={profile.language}
+              className="sheet-prose"
+              footnoteNumbers={footnotes.numbers}
+              footnotePart="list"
+            />
+          </section>
+        )}
+
         {seeAlso.length > 0 && (
-          <section id={SEE_ALSO_SECTION_ID} className="about-section">
+          <section id={SEE_ALSO_SECTION_ID} className="about-section about-see-also">
             <SectionHead name="See also" title={t("about.seeAlsoTitle")} />
-            <ul className="about-see-also">
-              {seeAlso.map((entry) => (
-                <li key={entry.to}>
-                  <Link
-                    to={entry.to}
-                    className="sheet-card sheet-card-press about-see-also-card press-control"
-                  >
-                    <span className="about-see-also-title">{entry.title}</span>
-                    <span className="sheet-go" aria-hidden="true">
-                      <HiArrowRight />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <PageCards cards={seeAlso} lang={profile.language} />
           </section>
         )}
       </div>
 
       <PageFoot />
     </>
+  );
+}
+
+/** 別のページへの札の並び。題と、右端に矢印。本文の中と関連項目が使う。 */
+function PageCards({
+  cards,
+  lang,
+}: {
+  readonly cards: readonly PageCard[];
+  readonly lang: string;
+}): React.JSX.Element {
+  return (
+    <ul className="about-page-cards" lang={lang}>
+      {cards.map((card) => (
+        <li key={card.to}>
+          <Link to={card.to} className="sheet-card sheet-card-press about-page-card press-control">
+            <span className="about-page-card-title">{card.title}</span>
+            <span className="sheet-go" aria-hidden="true">
+              <HiArrowRight />
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

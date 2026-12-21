@@ -95,6 +95,74 @@ function hrefs(container: HTMLElement, selector: string): (string | null)[] {
   return [...container.querySelectorAll(`${selector} a`)].map((link) => link.getAttribute("href"));
 }
 
+/*
+ * 脚注はページ通しにする。本文は節ごとに分けて描くが、番号は節をまたいで続き、一覧は
+ * 末尾で 1 回だけ出す。塊ごとに描かせると番号が 1 から振り直しになり、定義だけの塊は
+ * 中身ごと捨てられていた。
+ */
+describe("/about の脚注", () => {
+  const withFootnotes = {
+    mdast: {
+      type: "root",
+      children: [
+        { type: "heading", depth: 2, children: [{ type: "text", value: "Favorites" }] },
+        {
+          type: "paragraph",
+          children: [
+            { type: "text", value: "一つ目" },
+            { type: "footnoteReference", identifier: "a", label: "a" },
+          ],
+        },
+        { type: "heading", depth: 2, children: [{ type: "text", value: "来歴" }] },
+        {
+          type: "paragraph",
+          children: [
+            { type: "text", value: "二つ目" },
+            { type: "footnoteReference", identifier: "b", label: "b" },
+          ],
+        },
+        {
+          type: "footnoteDefinition",
+          identifier: "a",
+          label: "a",
+          children: [{ type: "paragraph", children: [{ type: "text", value: "注 A。" }] }],
+        },
+        {
+          type: "footnoteDefinition",
+          identifier: "b",
+          label: "b",
+          children: [{ type: "paragraph", children: [{ type: "text", value: "注 B。" }] }],
+        },
+      ],
+    },
+  };
+
+  it("番号は節をまたいで続く", async () => {
+    const container = await renderPage(withFootnotes);
+
+    const numbers = [...container.querySelectorAll("a[data-footnote-ref]")].map(
+      (link) => link.textContent,
+    );
+    expect(numbers).toEqual(["1", "2"]);
+  });
+
+  it("一覧は 1 回だけ、本文の後、関連項目の前に出す", async () => {
+    const container = await renderPage(withFootnotes);
+
+    const lists = container.querySelectorAll("section[data-footnotes]");
+    expect(lists).toHaveLength(1);
+    expect([...lists[0].querySelectorAll("li")].map((item) => item.id)).toEqual([
+      "user-content-fn-a",
+      "user-content-fn-b",
+    ]);
+    expect(orderOf(container, ["section#来歴", ".about-footnotes", ".about-see-also"])).toEqual([
+      "section#来歴",
+      ".about-footnotes",
+      ".about-see-also",
+    ]);
+  });
+});
+
 describe("/about の節の並び", () => {
   it("名乗りと目次の後に、本文、関連項目の順で出す", async () => {
     const container = await renderPage();
@@ -118,6 +186,33 @@ describe("/about の節の並び", () => {
     expect(section?.textContent).toContain("愛知で生まれた。");
     expect(container.querySelector('a[href="/about/history"]')).toBeNull();
     expect(hrefs(container, ".about-see-also")).toEqual(["/about/gear"]);
+  });
+
+  it("サイトの中へのリンクだけの段落は、その場所に札で出し、関連項目では繰り返さない", async () => {
+    const link = (url: string, text: string): object => ({
+      type: "link",
+      url,
+      children: [{ type: "text", value: text }],
+    });
+    const container = await renderPage({
+      mdast: {
+        type: "root",
+        children: [
+          { type: "heading", depth: 2, children: [{ type: "text", value: "来歴" }] },
+          { type: "paragraph", children: [link("/about/gear", "ガジェット遍歴")] },
+          { type: "paragraph", children: [link("/works", "Works")] },
+          {
+            type: "paragraph",
+            children: [{ type: "text", value: "文の中の" }, link("/articles", "記事")],
+          },
+          { type: "paragraph", children: [link("https://example.com/", "外")] },
+        ],
+      },
+      sections: [{ id: "来歴", text: "来歴", level: 2 }],
+    });
+
+    expect(hrefs(container, "section#来歴 .about-page-cards")).toEqual(["/about/gear", "/works"]);
+    expect(container.querySelector(".about-see-also")).toBeNull();
   });
 
   it("下層ページが 1 つも無ければ、関連項目の節ごと出さない", async () => {
