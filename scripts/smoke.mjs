@@ -84,8 +84,11 @@ const targets = [
    * 見るのは `h-card` の印。**同期されていなければここで落ちる**が、それは正しい
    * 落ち方で、「ナビの行き先に中身が無い」ことを教えてくれる。`noindex` の側を見ると、
    * 中身が入った瞬間に期待を反転しなければならず、忘れると見張りが死ぬ。
+   *
+   * 字は名乗りの箱のクラスの並びそのもの。`/about` で h-card を出すのはこの箱だけなので、
+   * 箱のクラスを変えたらここも合わせる。
    */
-  { label: "/about", path: "/about", expectBodyIncludes: 'class="h-card' },
+  { label: "/about", path: "/about", expectBodyIncludes: 'class="about-masthead h-card"' },
   /*
    * `/works` は作品が同期されていれば一覧が立つ (ADR 0042 / ADR 0056)。
    *
