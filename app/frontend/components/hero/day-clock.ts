@@ -38,6 +38,7 @@ const clockAnimationNames: ReadonlySet<string> = new Set([
   "celestim-moon-shade-left-phases",
   "celestim-moon-shade-right-phases",
   "cityscape-cloud-drift",
+  "cityscape-wheel-turn",
   "time-axis-scroll",
 ]);
 
