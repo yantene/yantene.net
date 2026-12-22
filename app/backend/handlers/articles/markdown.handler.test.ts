@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createArticleMarkdownRouter } from "./markdown.handler";

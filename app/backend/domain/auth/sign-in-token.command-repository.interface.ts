@@ -1,4 +1,3 @@
-import type { Temporal } from "@js-temporal/polyfill";
 import type { EmailAddress } from "./email-address.vo";
 import type { SignInRequestId } from "./sign-in-request-id.vo";
 import type { SignInToken } from "./sign-in-token.vo";

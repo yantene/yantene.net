@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { beforeEach, describe, expect, it } from "vitest";
 import { D1ArticleEmbeddingCommandRepository } from "./article-embedding.command-repository";
 import { D1ArticleEmbeddingQueryRepository } from "./article-embedding.query-repository";

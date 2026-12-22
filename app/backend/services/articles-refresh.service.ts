@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { toString as mdastToString } from "mdast-util-to-string";
 import { contentTypeForPath } from "./asset-content-type";
 import { isSyncedAssetPath } from "./content-asset-path";

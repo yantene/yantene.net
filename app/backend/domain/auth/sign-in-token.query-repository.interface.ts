@@ -1,4 +1,3 @@
-import type { Temporal } from "@js-temporal/polyfill";
 import type { EmailAddress } from "./email-address.vo";
 
 export interface ISignInTokenQueryRepository {

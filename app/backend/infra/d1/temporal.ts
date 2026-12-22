@@ -1,5 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
-
 /**
  * Convert a Temporal.Instant to a Unix timestamp (seconds) for D1 integer storage.
  */

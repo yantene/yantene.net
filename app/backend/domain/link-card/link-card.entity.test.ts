@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { LinkCardUrl } from "./link-card-url.vo";
 import { LinkCard, staleCutoffs } from "./link-card.entity";

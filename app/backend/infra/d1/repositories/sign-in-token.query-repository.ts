@@ -1,6 +1,5 @@
 import { and, count, eq, gt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import type { Temporal } from "@js-temporal/polyfill";
 import type { EmailAddress, ISignInTokenQueryRepository } from "~/backend/domain/auth";
 import { signInTokens } from "~/backend/infra/d1/schema";
 import { instantToUnix } from "~/backend/infra/d1/temporal";

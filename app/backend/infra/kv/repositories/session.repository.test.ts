@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
 import { KvSessionCommandRepository } from "./session.command-repository";
 import { KvSessionQueryRepository } from "./session.query-repository";

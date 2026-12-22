@@ -1,6 +1,5 @@
 import { and, eq, gt, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import type { Temporal } from "@js-temporal/polyfill";
 import type {
   ConsumeSignInTokenOptions,
   ISignInTokenCommandRepository,
