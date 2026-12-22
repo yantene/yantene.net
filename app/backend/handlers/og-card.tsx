@@ -30,7 +30,7 @@ const TITLE_MAX = 120;
  * 上げないと R2 の古い PNG が返り続ける (v14 はやんてねくんがノートパソコンを抱える
  * 姿になった回。preview で旧い絵が返ってきて気づいた)。
  */
-export const OG_TEMPLATE_VERSION = "v17";
+export const OG_TEMPLATE_VERSION = "v18";
 
 /*
  * カードの配色。app.css の daisyUI テーマ (name: "yantene") と、地平線を引いている
