@@ -10,6 +10,11 @@ Pull Request は squash merge で main にマージする。個々のコミッ�
 Conventional Commits 形式でなくてよいが、PR タイトルは必ず Conventional Commits に準拠させる
 (squash 後のコミットメッセージになるため)。
 
+squash の題に PR タイトルを使うのは、リポジトリの設定 (`squash_merge_commit_title: PR_TITLE`)
+が決めている。既定の `COMMIT_OR_PR_TITLE` に戻すと、コミットが 1 本だけの PR では
+**コミットの題がそのまま main に入る**。CI が見ているのは PR タイトルだけなので、規約から
+外れた題が素通りする (#609 で起きた)。
+
 ## コミット・PR タイトル規則
 
 [Conventional Commits](https://www.conventionalcommits.org/) に準拠。
@@ -19,6 +24,23 @@ Conventional Commits 形式でなくてよいが、PR タイトルは必ず Conv
 ```
 
 使用できる type: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+
+使用できる scope は次の 8 つだけ。**当てはまるものが無ければ scope を省く** (`fix: ...`)。
+作品の名前やページの名前 (`works`、`about`) を scope にしない。許す一覧は
+`.github/workflows/pull-request.yml` の `PATTERN` が持っていて、ここはその写し。
+
+| scope      | 対象                    |
+| ---------- | ----------------------- |
+| `frontend` | `app/frontend/`         |
+| `domain`   | `app/backend/domain/`   |
+| `infra`    | `app/backend/infra/`    |
+| `handlers` | `app/backend/handlers/` |
+| `services` | `app/backend/services/` |
+| `db`       | `migrations/`           |
+| `deps`     | 本番の依存の更新        |
+| `deps-dev` | 開発の依存の更新        |
+
+`app/lib/` (i18n を含む) や `.claude/rules/`、`docs/` には対応する scope が無いので、省く。
 
 コミット前に必ず以下を実行すること。
 
