@@ -9,7 +9,7 @@ import { createTestApp } from "~/backend/test-app";
 const ID = "a".repeat(32);
 
 function envWith(bucket: R2Bucket): Env {
-  return { R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", R2: bucket } as unknown as Env;
 }
 
 async function seed(bucket: R2Bucket): Promise<void> {
@@ -80,6 +80,7 @@ describe("createLinkCardAssetsRouter", () => {
     await seed(bucket);
     const env = {
       R2: bucket,
+      BASIC_AUTH: "required",
       BASIC_AUTH_USER: "u",
       BASIC_AUTH_PASS: "p",
     } as unknown as Env;
@@ -96,7 +97,7 @@ describe("link card asset public routing (full app)", () => {
   it("組み上げたアプリから配信できる", async () => {
     const { bucket } = createTestR2();
     await seed(bucket);
-    const env = { R2: bucket, D1: createTestD1() } as unknown as Env;
+    const env = { BASIC_AUTH: "off", R2: bucket, D1: createTestD1() } as unknown as Env;
 
     const res = await createTestApp().request(`/api/v1/link-cards/${ID}/image`, {}, env);
 

@@ -1,9 +1,9 @@
 // XML/MIME 文字列を秘匿情報と誤検知するため無効化 (秘密は含まない)。
+import { isBehindBasicAuth } from "~/backend/basic-auth-policy";
 import { Hono } from "hono";
 import { articlePath } from "~/backend/domain/article";
 import { slidePath } from "~/backend/domain/slide";
-import { workPath } from "~/backend/domain/work";
-import { loadProfile } from "~/backend/handlers/profile/pages.handler";
+import { loadAboutSubPaths, loadProfile } from "~/backend/handlers/profile/pages.handler";
 import { loadSlides } from "~/backend/handlers/slides/pages.handler";
 import { loadWorks } from "~/backend/handlers/works/pages.handler";
 import { D1ArticleQueryRepository } from "~/backend/infra/d1/repositories";
@@ -53,10 +53,14 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
      * 一枚になる)。載せたまま `noindex` を出すと、Search Console が「sitemap に出した
      * URL が noindex」と言ってくる。`/works` と `/slides` も 1 件も無ければ同じ姿に
      * なるので同じ扱い。`/notes` を載せていないのも同じ理由。
+     *
+     * `/about` の下層ページも `/about` と同じ条件で載せる。プロフィールが無ければ
+     * 下層ページは 404 になる。**プロフィールが在ると分かってから引く** (D1 に行の無い下層ページの残りを載せない)。
      */
+    const aboutPaths = profile === null ? [] : ["/about", ...(await loadAboutSubPaths(c.env))];
     const staticUrls = [
       urlEntry(`${origin}/`),
-      ...(profile === null ? [] : [urlEntry(`${origin}/about`)]),
+      ...aboutPaths.map((path) => urlEntry(`${origin}${path}`)),
       urlEntry(`${origin}/articles`),
       ...(slides.length === 0 ? [] : [urlEntry(`${origin}/slides`)]),
       ...(works.length === 0 ? [] : [urlEntry(`${origin}/works`)]),
@@ -68,9 +72,6 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
         article.lastModifiedOn.toString({ calendarName: "never" }),
       ),
     );
-    // 作品に lastmod は付けない。フロントマターに日付を持たせていないので、出せるのは
-    // D1 行の更新時刻だけになる。あれは同期の都合で動く値で、中身が変わった日ではない。
-    const workUrls = works.map((work) => urlEntry(`${origin}${workPath(work.slug)}`));
     // スライドの lastmod は出した日。直した日は持っていないので、記事が
     // `lastModifiedOn` を書かなかったときと同じ倒し方にする (出した日 = 最後に変えた日)。
     const slideUrls = slides.map((slide) =>
@@ -79,7 +80,7 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...staticUrls, ...articleUrls, ...slideUrls, ...workUrls].join("\n")}
+${[...staticUrls, ...articleUrls, ...slideUrls].join("\n")}
 </urlset>
 `;
     return c.body(xml, 200, {
@@ -90,9 +91,8 @@ ${[...staticUrls, ...articleUrls, ...slideUrls, ...workUrls].join("\n")}
 
   router.get("/robots.txt", (c) => {
     const origin = new URL(c.req.url).origin;
-    // staging は BASIC 認証が有効 = 非公開環境。存在ベースで確実にクロールを止める
-    // (fail-loud / secure by default)。production は BASIC 認証を持たない。
-    const isPrivate = Boolean(c.env.BASIC_AUTH_USER);
+    // BASIC 認証の内側 = 非公開環境。クロールを止める (secure by default)。
+    const isPrivate = isBehindBasicAuth(c.env);
     const body = isPrivate
       ? "User-agent: *\nDisallow: /\n"
       : // ログインの入口はクロールさせない。中身ではないので検索結果に出す意味が無い。

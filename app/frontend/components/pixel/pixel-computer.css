@@ -1,0 +1,8 @@
+/* ドットの計算機の塗り。輪郭は currentColor、筐体と画面の字は面の色から取る。 */
+.pixel-computer-body {
+  fill: var(--pixel-fill, #ffffff);
+}
+
+.pixel-computer-glyph {
+  fill: var(--pixel-accent, #ffc93c);
+}

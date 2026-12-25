@@ -4,7 +4,12 @@ import { createArticlesApiRouter } from "./list-api.handler";
 import type { IUnpersisted } from "~/backend/domain/shared";
 import type { PublicArticleList } from "~/backend/handlers/article-view";
 import { Article, ArticleSlug, ArticleTitle } from "~/backend/domain/article";
-import { D1ArticleCommandRepository } from "~/backend/infra/d1/repositories";
+import { ReactionEmoji } from "~/backend/domain/content-reaction";
+import { articleRef } from "~/backend/domain/shared";
+import {
+  D1ArticleCommandRepository,
+  D1ContentReactionCommandRepository,
+} from "~/backend/infra/d1/repositories";
 import { createTestD1 } from "~/backend/infra/d1/test-helper";
 
 function article(slug: string, publishedOn: string): Article<IUnpersisted> {
@@ -27,7 +32,7 @@ async function seed(d1: D1Database): Promise<void> {
 }
 
 function envWith(d1: D1Database): Env {
-  return { D1: d1 } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1 } as unknown as Env;
 }
 
 /**
@@ -55,6 +60,24 @@ describe("createArticlesApiRouter GET /", () => {
     });
     // 既定は publishedOn 降順。
     expect(body.articles.map((n) => n.slug)).toEqual(["b", "c", "a"]);
+  });
+
+  it("付いているリアクションを、その記事に添える", async () => {
+    const d1 = createTestD1();
+    await seed(d1);
+    const liked = await new D1ArticleCommandRepository(d1).upsert(article("d", "2026-04-10"));
+    await new D1ContentReactionCommandRepository(d1).increment(
+      articleRef(liked.id),
+      ReactionEmoji.like(),
+    );
+
+    const body = await fetchList(d1);
+    expect(body.articles.map(({ slug, reactions }) => [slug, reactions])).toEqual([
+      ["d", [{ emoji: "❤️", count: 1 }]],
+      ["b", []],
+      ["c", []],
+      ["a", []],
+    ]);
   });
 
   it("paginates with page and per-page", async () => {
@@ -98,13 +121,17 @@ describe("createArticlesApiRouter GET /", () => {
 
     expect(Object.keys(first).toSorted((a, b) => a.localeCompare(b))).toEqual([
       "imageUrl",
+      "language",
       "lastModifiedOn",
       "publishedOn",
+      "reactions",
       "slug",
       "summary",
       "title",
     ]);
     expect(first.imageUrl).toBeNull();
+    // 題と要約の言語。画面はこれを器の lang に付ける (<html lang> は UI の言語)。
+    expect(first.language).toBe("ja");
     expect(first.publishedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

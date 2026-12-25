@@ -1,4 +1,5 @@
 import type { ParsedProfileContent } from "./profile-content-parser";
+import type { ParsedProfilePage } from "./profile-page-parser";
 import type { ImageDimensions } from "./image-dimensions";
 import type { ContentEntry, IContentStore } from "~/backend/domain/content";
 import type {
@@ -14,13 +15,20 @@ import { computeContentHash } from "./content-hash";
 import { readImageDimensions } from "./image-dimensions";
 import { definitionUrlsOf, withAssetUrls, withImageDimensions } from "./mdast-assets";
 import { resolveProfileAssetUrl } from "./profile-asset-url";
-import { parseProfileContent, ProfileContentError } from "./profile-content-parser";
-import { Profile } from "~/backend/domain/profile";
+import {
+  parseProfileContent,
+  ProfileContentError,
+  ProfilePageContentError,
+} from "./profile-content-parser";
+import { parseProfilePageContent } from "./profile-page-parser";
+import { InvalidProfilePageSlugError, Profile, ProfilePageSlug } from "~/backend/domain/profile";
 import { collectBareLinkUrls } from "~/lib/link-card/bare-link";
 
 /** コンテンツリポジトリの中でプロフィールが置かれる場所。`profile.md` と `profile/<asset>`。 */
 const SOURCE_PATH = "profile.md";
 const ASSET_PREFIX = "profile/";
+/** 下層ページの拡張子。`profile/<slug>.md` が `/about/<slug>` になる。 */
+const PAGE_EXTENSION = ".md";
 
 /** プロフィールの同期結果。 */
 export interface ProfileSyncResult {
@@ -30,7 +38,7 @@ export interface ProfileSyncResult {
   readonly deleted: boolean;
   /** 読めなくてスキップした理由。読めたときは空。 */
   readonly skipped: { path: string; reason: string }[];
-  /** 長い自己紹介が参照しているカード化対象の URL (重複なし)。 */
+  /** 長い自己紹介と下層ページが参照しているカード化対象の URL (重複なし)。 */
   readonly linkedUrls: string[];
 }
 
@@ -41,7 +49,15 @@ export interface ProfileRefreshOptions {
 
 interface ProfileGroup {
   readonly assets: readonly ContentEntry[];
+  /** 下層ページの原文 (`profile/<slug>.md`)。アセットには数えない。 */
+  readonly pages: readonly ContentEntry[];
   readonly contentHash: string;
+}
+
+/** 読み終えた下層ページ 1 枚。 */
+interface ReadProfilePage {
+  readonly slug: ProfilePageSlug;
+  readonly parsed: ParsedProfilePage;
 }
 
 /**
@@ -50,6 +66,12 @@ interface ProfileGroup {
  * 形は記事の同期と同じ。`profile.md` + `profile/` の合成ハッシュで変更を検出し、
  * 変わっていれば読み直して MDAST と原文とアセットを R2 に、メタデータを D1 に書く。
  * `profile.md` が消えていれば D1 と R2 から掃除する。
+ *
+ * **`profile/<slug>.md` は下層ページ (`/about/<slug>`) として読む。** 題・説明・本文を
+ * 1 つの写しにして R2 に置き、アセットには数えない (アセット API から原文が生で配られる
+ * のを防ぐ)。変更検出は同じ合成ハッシュが持つので、下層ページを 1 枚直しただけでも
+ * プロフィールごと読み直す。読めない下層ページが 1 枚でもあれば、プロフィールごと
+ * スキップして前の姿を残す。
  *
  * **「`profile.md` が無い」は事故ではない** (まだ書いていないだけかもしれない) ので、
  * 記事のような件数のガードは持たない。代わりに**ツリーが丸ごと空のときだけ**掃除を拒む。
@@ -105,7 +127,7 @@ export class ProfileRefreshService {
         return {
           synced: false,
           deleted: false,
-          skipped: [{ path: SOURCE_PATH, reason: error.message }],
+          skipped: [{ path: pathOf(error), reason: error.message }],
           linkedUrls: [],
         };
       }
@@ -131,18 +153,59 @@ export class ProfileRefreshService {
     const parsed = parseProfileContent(markdown);
     // 書き始める前に検証を終える。途中で引き返すと、R2 だけが新しい姿になる。
     const profile = buildProfile(group, parsed);
+    const pages = await this.readPages(group);
 
     // アセットを先に処理して寸法を得てから MDAST に埋める (レイアウトシフト対策)。
     const dimensions = await this.cacheAssets(group);
     const linked = withAssetUrls(parsed.mdast, resolveProfileAssetUrl);
     const sized = withImageDimensions(linked, dimensions, definitionUrlsOf(linked));
 
+    const sizedPages = pages.map((page) => {
+      const linkedPage = withAssetUrls(page.parsed.mdast, resolveProfileAssetUrl);
+      return {
+        ...page,
+        mdast: withImageDimensions(linkedPage, dimensions, definitionUrlsOf(linkedPage)),
+      };
+    });
+
     await this.cache.putMdast(sized);
     await this.cache.putSource(markdown);
+    for (const page of sizedPages) {
+      await this.cache.putPage(page.slug.toString(), {
+        title: page.parsed.title,
+        ...(page.parsed.description === undefined ? {} : { description: page.parsed.description }),
+        mdast: page.mdast,
+      });
+    }
     await this.cache.pruneAssets(assetPathsOf(group));
+    await this.cache.prunePages(new Set(pages.map((page) => page.slug.toString())));
     await this.command.upsert(profile, parsed.history);
 
-    return collectBareLinkUrls(sized);
+    return [
+      ...collectBareLinkUrls(sized),
+      ...sizedPages.flatMap((page) => [...collectBareLinkUrls(page.mdast)]),
+    ];
+  }
+
+  /**
+   * 下層ページをすべて読んで解析する。**何も書き込まない。**
+   *
+   * 1 枚でも読めなければ、どのファイルかを添えて {@link ProfilePageContentError} を送出する。
+   * 読めた分だけを出すと、書き手には直したつもりの誤りが残り、画面からはページが 1 枚
+   * 黙って消える。
+   */
+  private async readPages(group: ProfileGroup): Promise<readonly ReadProfilePage[]> {
+    const pages: ReadProfilePage[] = [];
+    for (const entry of group.pages) {
+      const slug = pageSlugOf(entry.path);
+      const bytes = await this.content.readFile(entry.path);
+      if (bytes === undefined) {
+        // ツリーには在るのに読めない = infra 障害。fail-loud で送出。
+        throw new Error(`source file could not be read: ${entry.path}`);
+      }
+      pages.push({ slug, parsed: parsePage(entry.path, new TextDecoder().decode(bytes)) });
+    }
+    return pages;
   }
 
   /**
@@ -169,16 +232,67 @@ function idle(): ProfileSyncResult {
   return { synced: false, deleted: false, skipped: [], linkedUrls: [] };
 }
 
-/** `profile.md` と、その脇の `profile/` 配下をまとめる。無ければ undefined。 */
+/** 読めなかったファイルのパス。下層ページならそのファイル、それ以外は `profile.md`。 */
+function pathOf(error: ProfileContentError): string {
+  return error instanceof ProfilePageContentError ? error.path : SOURCE_PATH;
+}
+
+/**
+ * `profile.md` と、その脇の `profile/` 配下をまとめる。無ければ undefined。
+ *
+ * `profile/` の直下の `.md` は下層ページ、それ以外はアセット。**合成ハッシュには両方を
+ * 混ぜる** (下層ページを分ける前と同じ中身。分けたことでハッシュを動かさない)。
+ */
 function groupProfile(tree: readonly ContentEntry[]): ProfileGroup | undefined {
   const source = tree.find((entry) => entry.path === SOURCE_PATH);
   if (source === undefined) return undefined;
-  const assets = tree.filter(
+  const synced = tree.filter(
     (entry) =>
       entry.path.startsWith(ASSET_PREFIX) &&
       isSyncedAssetPath(entry.path.slice(ASSET_PREFIX.length)),
   );
-  return { assets, contentHash: computeContentHash(source, assets) };
+  return {
+    assets: synced.filter((entry) => !isPagePath(entry.path)),
+    pages: synced.filter((entry) => isPagePath(entry.path)),
+    contentHash: computeContentHash(source, synced),
+  };
+}
+
+/**
+ * 下層ページの原文か。`profile/` の**直下**の `.md` だけ。
+ *
+ * 名前が slug として読めるかはここでは見ない。読めない名前 (`Desk_Setup.md`) を
+ * アセットに回すと、原文がアセット API から生で配られる。下層ページの候補として拾い、
+ * 読めない名前は同期の誤りとして報告する ({@link pageSlugOf})。
+ */
+function isPagePath(path: string): boolean {
+  const relative = path.slice(ASSET_PREFIX.length);
+  return !relative.includes("/") && relative.endsWith(PAGE_EXTENSION);
+}
+
+/** 下層ページのパスから slug を読む。読めない名前は内容の誤り。 */
+function pageSlugOf(path: string): ProfilePageSlug {
+  const name = path.slice(ASSET_PREFIX.length, -PAGE_EXTENSION.length);
+  try {
+    return ProfilePageSlug.create(name);
+  } catch (error) {
+    if (error instanceof InvalidProfilePageSlugError) {
+      throw new ProfilePageContentError(path, error.message);
+    }
+    throw error;
+  }
+}
+
+/** 下層ページを解析する。読めなければ、どのファイルかを添えて送出し直す。 */
+function parsePage(path: string, markdown: string): ParsedProfilePage {
+  try {
+    return parseProfilePageContent(markdown);
+  } catch (error) {
+    if (error instanceof ProfileContentError) {
+      throw new ProfilePageContentError(path, error.message);
+    }
+    throw error;
+  }
 }
 
 /** プロフィールがコンテンツリポジトリに持っているアセットの相対パス。 */

@@ -49,7 +49,12 @@ function renderHeader(): HTMLElement {
         title={TITLE}
         imageUrl={null}
         publishedOn={PUBLISHED_ON}
+        language="ja"
         origin={ORIGIN}
+        realName="吉田 周平"
+        realNameEn="Shuhei YOSHIDA"
+        readingMinutes={3}
+        actions={null}
       />
       <article className="e-content">
         <p>
@@ -90,7 +95,7 @@ describe("ArticleHeader の microformats2", () => {
   });
 
   it("公開日を dt-published として 1 つだけ持つ", () => {
-    // 画面には "2026.05.08" と出すが、機械が読むのは datetime の側。
+    // 画面にも "2026-05-08" と出るが、機械が読むのは datetime の側。
     const dates = marked(renderHeader(), "dt-published");
 
     expect(dates).toHaveLength(1);

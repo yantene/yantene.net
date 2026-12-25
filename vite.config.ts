@@ -52,7 +52,7 @@ const LINT_CONFIG = {
   },
   ignorePatterns: [
     ".claude/worktrees/**",
-    "worker-configuration.d.ts",
+    ".cloudflare/**",
     "app/frontend/pages.gen.ts",
     "build/**",
     "dist/**",

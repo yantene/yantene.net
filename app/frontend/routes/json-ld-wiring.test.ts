@@ -1,6 +1,7 @@
 import { RouterContextProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { meta as aboutMeta } from "./about";
+import { meta as aboutSubPageMeta } from "./about.$page";
 import { meta as articlesMeta } from "./articles";
 import { meta as articleMeta } from "./articles.$slug";
 import { meta as homeMeta } from "./home";
@@ -12,8 +13,8 @@ import * as signInSent from "./sign-in.sent";
 import { meta as slidesMeta } from "./slides";
 import { meta as slideMeta } from "./slides.$slug";
 import { meta as worksMeta } from "./works";
-import { meta as workMeta } from "./works.$slug";
 import {
+  aboutSubPageJsonLd,
   collectionPageJsonLd,
   homeJsonLd,
   profilePageJsonLd,
@@ -56,6 +57,14 @@ const PASSED_THROUGH = {
       expected: jsonLd,
     };
   },
+  "routes/about.$page.tsx": () => {
+    const jsonLd = aboutSubPageJsonLd(ORIGIN, "/about/gear", null, "ja");
+    const page = { slug: "gear", title: "Gear", description: null, language: "ja" };
+    return {
+      actual: ldJsonOf(aboutSubPageMeta, "/about/gear", { ...BASE, profile: null, page, jsonLd }),
+      expected: jsonLd,
+    };
+  },
   "routes/articles.tsx": () => {
     const jsonLd = collectionPageJsonLd(ORIGIN, "/articles");
     return { actual: ldJsonOf(articlesMeta, "/articles", { ...BASE, jsonLd }), expected: jsonLd };
@@ -77,7 +86,7 @@ const PASSED_THROUGH = {
   "routes/works.tsx": () => {
     const jsonLd = collectionPageJsonLd(ORIGIN, "/works");
     return {
-      actual: ldJsonOf(worksMeta, "/works", { ...BASE, works: [], jsonLd }),
+      actual: ldJsonOf(worksMeta, "/works", { ...BASE, entries: [], jsonLd }),
       expected: jsonLd,
     };
   },
@@ -93,14 +102,6 @@ const PASSED_THROUGH = {
     const slide = { slug: "workers-site", title: "題", summary: "要約。" };
     return {
       actual: ldJsonOf(slideMeta, "/slides/workers-site", { ...BASE, slide, jsonLd }),
-      expected: jsonLd,
-    };
-  },
-  "routes/works.$slug.tsx": () => {
-    const jsonLd = { "@type": "CreativeWork" };
-    const work = { slug: "infoholick", name: "infoholick", summary: "概要。", url: null };
-    return {
-      actual: ldJsonOf(workMeta, "/works/infoholick", { ...BASE, work, jsonLd }),
       expected: jsonLd,
     };
   },
@@ -128,7 +129,7 @@ type AnyLoader = (args: never) => unknown;
 async function loaderDataOf(loader: AnyLoader, path: string): Promise<object> {
   const context = new RouterContextProvider();
   context.set(cloudflareContext, {
-    env: { APP_ENV: "test" } as unknown as Env,
+    env: { BASIC_AUTH: "off", APP_ENV: "test" } as unknown as Env,
     ctx: {} as unknown as ExecutionContext,
   });
   // クエリを付けておく。構造化データの `url` に、絞り込みやトークンを載せないこと。
@@ -182,7 +183,14 @@ describe("見つからなかったページは構造化データを出さない"
     expect(ldJsonOf(slideMeta, "/slides/nope", { ...BASE, slide: null, jsonLd: null })).toEqual([]);
   });
 
-  it("作品", () => {
-    expect(ldJsonOf(workMeta, "/works/nope", { ...BASE, work: null, jsonLd: null })).toEqual([]);
+  it("プロフィールの下層ページ", () => {
+    expect(
+      ldJsonOf(aboutSubPageMeta, "/about/nope", {
+        ...BASE,
+        profile: null,
+        page: null,
+        jsonLd: null,
+      }),
+    ).toEqual([]);
   });
 });

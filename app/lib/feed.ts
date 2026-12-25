@@ -23,7 +23,7 @@ const FEED_SUBTITLE = "Web の向こうから。エッセイ、技術記事、�
  * **`notes` はまだ中身が無い** (#412)。それでもフィードとしては実在させ、entry 0 件の
  * Atom を返す。いま購読しておけば中身が入った時点で届く。後から URL を生やすと、
  * その時点で購読している人が誰もいない状態から始まる。`slides` も同じ理由で先に
- * 実在させてあり、いまはスライド (ADR 0052) が entry として入る。
+ * 実在させてあり、いまはスライド (ADR 0058) が entry として入る。
  *
  * 実在することと、ヘッダーの選び場所に出すことは別 ({@link listedFeedIdentities})。
  */
@@ -81,7 +81,7 @@ export const feedIdentities: readonly FeedIdentity[] = [
     /* i18n の articles.lead と同じ一文 (一覧の見出しに続く字)。翻訳リソースは React の
      * 外から引けないので、同じ文字列を二度持つしかない。ja.json を書き換えたらここも
      * 合わせること。FEED_SUBTITLE と meta.description の関係と同じ。 */
-    subtitle: "エッセイ、技術記事、その他もろもろ。長めに書きたいことはここに置いています。",
+    subtitle: "エッセイ、技術記事、その他もろもろを置いています。",
     path: "/feed/articles.xml",
     alternatePath: "/articles",
     labelKey: "navigation.articles",

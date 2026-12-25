@@ -43,7 +43,7 @@ interface SlideFields<T extends IPersisted | IUnpersisted> {
 }
 
 /**
- * スライド集約。発表のための 1 本を表す (ADR 0052)。
+ * スライド集約。発表のための 1 本を表す (ADR 0058)。
  *
  * 本文 (MDAST) と画像は R2 にあり、このエンティティが表すのは D1 に置くメタデータ。
  * 要約とページの数をここに持つのは、`/slides` とフィードが本文を読まずに並べるため。

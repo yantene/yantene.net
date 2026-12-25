@@ -80,7 +80,7 @@ export async function runRefresh(
   ).refresh({ force });
 
   /*
-   * スライドも同じツリーから同期する (`slides/<slug>.md` + `slides/<slug>/`。ADR 0052)。
+   * スライドも同じツリーから同期する (`slides/<slug>.md` + `slides/<slug>/`。ADR 0058)。
    * 経路は作品と同じで、ツリーごと空に見える事故は自前のガードで止める。公開範囲は
    * 記事と同じ `status` で持ち、どの status も同期するので読み取り口は `forAdmin`。
    * 1 ページに入りきらない量は `slides.warnings` に出る (同期は止めない)。
@@ -95,7 +95,7 @@ export async function runRefresh(
   // 本文に貼られた URL のカードを揃える。記事の同期とは失敗の扱いが違う
   // (外部サイトが落ちていることは異常ではない) ので、別のサービスに分けている。
   // 長い自己紹介と作品の説明とスライドが貼った URL も同じ表に入れる
-  // (`/about` と `/works/<slug>` と `/slides/<slug>` だけカードにならない、を避ける)。
+  // (`/about` と `/works` と `/slides/<slug>` だけカードにならない、を避ける)。
   const logger = new ConsoleLogger({ component: "link-cards" });
   const linkedUrls = [
     ...new Set([
@@ -139,7 +139,7 @@ export async function runRefresh(
   ).sync({ force });
 
   // linkedUrls は 4 つを合わせたもの (カードの同期に渡したものと同じ) を返す。
-  // 記事の分だけを返すと、`/about` や `/works/<slug>` や `/slides/<slug>` のカードが
+  // 記事の分だけを返すと、`/about` や `/works` や `/slides/<slug>` のカードが
   // 取れたか取れなかったかを結果から辿れない。
   return { ...result, linkedUrls, profile, works, slides, linkCards, embeddings };
 }

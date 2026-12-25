@@ -12,7 +12,6 @@
 .mf
 .wrangler
 .dev.vars*
-worker-configuration.d.ts
 
 # Storybook
 storybook-static
@@ -41,3 +40,6 @@ public/emoji/svg/
 # ここで記事を書き、artifacts-production / artifacts-staging へ push する。
 # 別リポジトリなので、このリポジトリの履歴にも lint / 整形の対象にも入れない。
 /content/
+
+# cf (ビルド成果物・生成した型・ローカルの状態)
+.cloudflare/

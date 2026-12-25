@@ -77,7 +77,7 @@
 /*
  * 名前。**この区画でいちばん強い字。**
  *
- * 一覧の 1 件の名前 (work-list-name・記事の題) と同じ役なので、大きさと重みもそこへ
+ * 一覧の 1 件の名前 (記事の題) と同じ役なので、大きさと重みもそこへ
  * 揃える。以前は本文と見分けの付かない太字だったので、顔の隣に名前があることが
  * 字の側から伝わっていなかった。
  */
@@ -94,7 +94,7 @@
   color: var(--color-primary);
 }
 
-/* 短い自己紹介。一覧の概要 (work-list-summary) と同じ濃さ・同じ行送りで置く。 */
+/* 短い自己紹介。一覧の概要と同じ濃さ・同じ行送りで置く。 */
 .author-note-tagline {
   font-size: 0.9375rem;
   line-height: 1.7;
@@ -137,20 +137,9 @@
   font-size: 1.25rem;
 }
 
+/* 見た目は丸い端のボタン (design-system の sheet-pill) が持つ。ここは置き場所だけ。 */
 .author-note-more {
   margin-inline-start: auto;
-  color: var(--color-muted-foreground);
-  font-size: 0.8125rem;
-  text-decoration: none;
-}
-
-.author-note-more:hover {
-  color: var(--color-primary);
-}
-
-/* 行き先を指す矢。字の一部ではないので、翻訳リソースではなくここで足す。 */
-.author-note-more::after {
-  content: " →";
 }
 
 /*

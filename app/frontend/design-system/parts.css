@@ -1,0 +1,333 @@
+/*
+ * デザインシステムの部品。面 (`.sheet`) の上で使う、ページをまたぐ形だけを置く。
+ * 値は tokens.css のトークンから取り、ここに色や寸法の生の値を増やさない。
+ * 見本は design-system.stories.tsx (Storybook の Design System)。
+ *
+ * **形は素朴に保つ。** 縁は薄い灰の罫 1 本、角は小さな丸み 1 種、影と色面と飾りの書体は
+ * 持たない。目を引く役は中身 (絵、写真、文) に任せる。
+ */
+
+/* 面の中身を収める器。ヘッダーの帯 (max-w-6xl) と左右を揃える。 */
+.sheet-page {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 3rem 1.5rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+}
+
+/*
+ * 節の頭。名前 (Latest / Popular) を本文の書体の太字で置き、和文のひとことを小さく添える。
+ * 罫も印も付けない。節は余白で分ける。
+ */
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.sheet-head-name {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* 節の題 (h2)。欧文の名前と和文の題を、1 つの見出しの中で横に並べる。 */
+.sheet-head-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+/* 節の頭の右端に置く押しボタン。 */
+.sheet-head-action {
+  align-self: center;
+  margin-left: auto;
+}
+
+.sheet-head-sub {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--sheet-ink-soft);
+}
+
+.sheet-section-title {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* 節。頭 (.sheet-head) と中身を縦に積む。目次から飛んだとき、頭がヘッダーの帯に潜らない。 */
+.sheet-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  scroll-margin-top: 5rem;
+}
+
+/* 見つからなかったとき・まだ中身が無いときの一枚。中身を面の真ん中に寄せる。 */
+.sheet-page-empty {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+/* 読む幅に収める器。一覧や断り書きのように、横へ広げない中身を入れる。 */
+.sheet-measure {
+  width: 100%;
+  max-width: 48rem;
+}
+
+/*
+ * ページの頭 (components/sheet/page-head.tsx)。一覧と下層のページの題。左に戻る矢印、題、
+ * その下に一文。
+ */
+.sheet-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sheet-page-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.sheet-page-head-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.sheet-page-head-row > .sheet-head-sub {
+  align-self: flex-end;
+  padding-bottom: 0.25rem;
+}
+
+.sheet-page-head-lead {
+  max-width: 42rem;
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  color: var(--sheet-ink-soft);
+}
+
+/*
+ * 面の上に流す本文 (Markdown から描いた地の文)。/about とその下層が使う。
+ * 地の文と箇条書きは読む幅 (全角 46 字ほど) に収め、表は面の幅いっぱいまで使う。
+ */
+.sheet-prose.mdast-prose > :first-child {
+  margin-top: 0;
+}
+
+.sheet-prose.mdast-prose > :last-child {
+  margin-bottom: 0;
+}
+
+/* 読む幅。コードの箱も段落と右端を揃える。 */
+.sheet-prose.mdast-prose :is(p, ul, ol, .code-block) {
+  max-width: 46rem;
+}
+
+/* 節の題。下に薄い灰の罫を引く。 */
+.sheet-prose.mdast-prose h2 {
+  margin-top: 2.5rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: var(--sheet-edge);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.sheet-prose.mdast-prose h3 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+/*
+ * 表。薄い灰の外枠、行のあいだも同じ罫。頭の行にごく薄い灰を敷く。
+ * 器 (.mdast-table-scroll) に枠を持たせるのは、横に送ったときも枠が欠けないようにするため。
+ */
+.sheet-prose .mdast-table-scroll {
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
+}
+
+.sheet-prose .mdast-table-scroll > table {
+  width: 100%;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.sheet-prose .mdast-table-scroll > table :is(th, td) {
+  padding: 0.75rem 1rem;
+  vertical-align: top;
+}
+
+.sheet-prose .mdast-table-scroll > table th {
+  border-bottom: var(--sheet-edge);
+  background: var(--sheet-sunk);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sheet-prose .mdast-table-scroll > table td {
+  border-bottom: var(--sheet-edge);
+}
+
+.sheet-prose .mdast-table-scroll > table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* 1 列目は行の名前。太さだけで立てる。 */
+.sheet-prose .mdast-table-scroll > table td:first-child {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/*
+ * 箱。束ねが要る中身 (情報の箱、目次、ひとまとまりの問いと答え) だけを薄い灰の罫で囲う。
+ * 絵と字でできた札 (記事、作品) には使わない。あちらは絵の下に字を置くだけで札として立つ。
+ */
+.sheet-card {
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
+  background: var(--sheet-raised);
+}
+
+/* 押せる箱。hover で地がごく薄い灰になる。動かさない。 */
+.sheet-card-press {
+  transition: background-color 120ms;
+}
+
+.sheet-card-press:hover {
+  background: var(--sheet-hover);
+}
+
+/*
+ * 順位。小さな濃紺の四角に白い数字。絵の角に貼る。1 位も同じ姿 (順位は数字が言う)。
+ * 白い縁で絵から切り離す。暗い写真の上でも四角が地に溶けない。影ではなく縁で立たせる。
+ */
+.sheet-rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding-inline: 0.375rem;
+  border-radius: calc(var(--sheet-radius) / 2);
+  background: var(--sheet-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sheet-raised);
+  font-variant-numeric: tabular-nums;
+  outline: 2px solid var(--sheet-raised);
+}
+
+/* 絵の窓。縁は付けず、角だけ丸める。絵が無いときはごく薄い灰の面になる。 */
+.sheet-window {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--sheet-radius);
+  background: var(--sheet-sunk);
+  object-fit: cover;
+}
+
+/* 絵だけの押しボタン (戻る、続きを見る)。縁は付けず、hover で地がごく薄い灰になる。 */
+.sheet-go {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--sheet-radius);
+  font-size: 1.125rem;
+  color: var(--sheet-ink-soft);
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+
+a.sheet-go:hover {
+  background: var(--sheet-hover);
+  color: var(--sheet-ink);
+}
+
+/* 押しボタン。絵と短い言葉を並べ、ページの中の導線に使う。薄い灰の縁に濃紺の字。 */
+.sheet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex: none;
+  padding: 0.5rem 0.75rem;
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
+  background: var(--sheet-raised);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sheet-ink);
+  transition: background-color 120ms;
+}
+
+.sheet-pill:hover {
+  background: var(--sheet-hover);
+}
+
+/*
+ * ページの終わりに立つ街。ヒーローと同じ線画を、フッターの手前にもう一度置く。
+ * 飾りなので読み上げからは隠す (aria-hidden)。素材は下端が地平線なので、フッターの罫にそのまま乗る。
+ *
+ * 高さは素材の比率 (1539:224) から導き、塔の頭と雲を切らない。狭い画面では高さの下限が
+ * 効いて、切れるのは左右になる。
+ */
+.sheet-skyline {
+  aspect-ratio: 1539 / 224;
+  min-height: 6rem;
+  overflow: hidden;
+  color: var(--sheet-city-line);
+  pointer-events: none;
+}
+
+.sheet-skyline-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* ヒーローと同じ街を左右に返して置く。短いページで同じ絵が 2 度続いて見えないように。 */
+  transform: scaleX(-1);
+}
+
+.sheet-skyline-svg * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: var(--sheet-city-stroke);
+}
+
+/* 面の上では、フッターの中身も面の器と同じ幅に広げて、本文と左端を揃える。 */
+.sheet .site-footer-inner {
+  max-width: 72rem;
+}
+
+.sheet .site-footer {
+  border-top: var(--sheet-edge);
+}
+
+/*
+ * 記事の並び (ArticleTimeline) は部品の姿のまま出す。面の内側で足すのは、題の折り方だけ。
+ */
+.sheet .article-timeline-body h3 {
+  text-wrap: balance;
+  word-break: auto-phrase;
+}

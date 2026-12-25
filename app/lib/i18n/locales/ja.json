@@ -8,7 +8,14 @@
     "tagline": "Web の向こうから",
     "latest": "Latest",
     "popular": "Popular",
-    "viewAll": "すべて見る"
+    "viewAll": "すべての記事を見る",
+    "popularTitle": "よく読まれている記事",
+    "latestTitle": "最新の記事",
+    "aboutCard": "やんてねについて",
+    "aboutCardLead": "経歴、逸話、遍歴、好きなもの",
+    "worksCard": "作ったもの",
+    "worksCardLead": "公開しているプロジェクト",
+    "indexLabel": "ほかのページ"
   },
   "navigation": {
     "loading": "読み込み中",
@@ -28,17 +35,19 @@
     "loadingMore": "続きを読み込んでいる…",
     "loadMoreFailed": "続きを読み込めませんでした。",
     "retry": "もう一度試す",
-    "allLoaded": "ここまで"
+    "allLoaded": "ここまで",
+    "loadMore": "続きを読み込む"
   },
   "articles": {
     "title": "Articles",
     "heading": "Articles",
-    "lead": "エッセイ、技術記事、その他もろもろ。長めに書きたいことはここに置いています。",
+    "lead": "エッセイ、技術記事、その他もろもろを置いています。",
     "empty": "まだ公開された記事がありません。",
     "related": "Related articles",
     "author": "この記事を書いた人",
     "toc": "Contents",
     "viewMarkdown": "Markdown で見る",
+    "readingTime": "約 {{count}} 分で読めます",
     "clearFilter": "すべて表示",
     "pagination": {
       "label": "ページ送り",
@@ -58,21 +67,14 @@
     "footnoteLabel": "脚注",
     "close": "閉じる"
   },
+  "prose": {
+    "tableLabel": "表"
+  },
   "works": {
     "title": "Works",
     "heading": "Works",
-    "lead": "作ったもの。いまも動いているものも、自分だけが使ったものもあります。",
-    "stack": "Stack",
-    "period": "Period",
-    "role": "Role",
-    "relatedArticles": "Related articles",
-    "screenshotsLabel": "スクリーンショット",
-    "notFound": {
-      "title": "作品が見つからない",
-      "heading": "作品が見つからない",
-      "description": "お探しの作品は存在しないか、公開されていません。",
-      "backToList": "作品一覧へ戻る"
-    }
+    "lead": "作ったソフトウェアやサービスを置いています。",
+    "relatedArticles": "Related articles"
   },
   "slides": {
     "title": "Slides",
@@ -92,8 +94,13 @@
       "backToList": "スライドの一覧へ"
     }
   },
-  "history": {
-    "heading": "History"
+  "aboutSub": {
+    "back": "About へ戻る",
+    "notFound": {
+      "title": "ページが見つからない",
+      "heading": "ページが見つからない",
+      "description": "お探しのページは存在しないか、公開されていません。"
+    }
   },
   "search": {
     "title": "Search",
@@ -111,9 +118,11 @@
   "share": {
     "title": "Share",
     "copyLink": "リンクをコピー",
-    "copied": "コピーした",
-    "copyFailed": "コピーできなかった",
-    "shareOn": "{{service}} で共有"
+    "copied": "コピーしました",
+    "copyFailed": "コピーできませんでした",
+    "shareOn": "{{service}} で共有",
+    "hatenaBookmark": "はてなブックマーク",
+    "more": "ほかのアプリで共有"
   },
   "reaction": {
     "like": "いいね",
@@ -169,7 +178,8 @@
     "usage": {
       "twemoji": "リアクションの絵文字の意匠",
       "notoSansJp": "本文と見出しの書体",
-      "stixTwoMath": "数式の書体"
+      "stixTwoMath": "数式の書体",
+      "jetbrainsMono": "ページの終わりの端末の書体"
     },
     "rest": {
       "lead": "このほかにも多くのオープンソースソフトウェアを使用しています。何をどのバージョンで使用しているかは、リポジトリの package.json に記載しています。",
@@ -186,5 +196,36 @@
     "notes": "題を付けるほどでもない、短い投稿。",
     "slides": "発表で使ったスライドと、発表しなかったスライド。",
     "works": "作ったものと、なぜ作ったか。"
+  },
+  "skipLink": {
+    "label": "本文へ移動"
+  },
+  "codeBlock": {
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copyFailed": "コピーできませんでした"
+  },
+  "hero": {
+    "timeLabel": "時刻"
+  },
+  "about": {
+    "indexLabel": "目次",
+    "seeAlsoTitle": "関連項目",
+    "iconsLabel": "歴代のアイコン",
+    "olderIcon": "前のアイコン",
+    "newerIcon": "次のアイコン",
+    "icons": {
+      "current": "ノート PC を抱えて歩く、いまのやんてねくん",
+      "photoSticker": "ぼかしをかけたプリクラ",
+      "traced": "プリクラをベクタ画像にしたもの",
+      "illustrated": "緑の服で片腕を上げたイラスト",
+      "outlined": "輪郭線のあるイラスト",
+      "flat": "輪郭線を消したイラスト",
+      "summer": "夏の景色のアイコン",
+      "autumn": "秋の景色のアイコン",
+      "winter": "マフラーを巻いた冬のアイコン",
+      "simplified": "目と口だけに簡略化した顔",
+      "pastel": "パーカを着た淡い色のアイコン"
+    }
   }
 }

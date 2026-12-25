@@ -154,7 +154,7 @@ CSP が止めなくなっても、自前のコードで連続値を `style` 属�
 
 - **CSP に関わる変更 (inline script / 外部リソースの追加) をしたら、
   `pnpm run preview:staging` で必ず確認する。** `pnpm run preview` では確認できない
-  (`CLOUDFLARE_ENV` を指定しないビルドなので `APP_ENV=development` になり CSP が付かない)。
+  (`--mode development` のビルドなので `APP_ENV=development` になり CSP が付かない)。
   Storybook にも CSP は無いので確認には使えない。
 - 確認の目安は、CSP ヘッダーの `nonce-...` と HTML の `<script nonce="...">` が
   同一リクエスト内で一致していること。

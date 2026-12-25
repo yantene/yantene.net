@@ -12,6 +12,7 @@ Cloudflare Workers + Hono + React Router v8 + React + Drizzle ORM で構成さ�
 @.claude/rules/architecture.md
 @.claude/rules/environments.md
 @.claude/rules/adr.md
+@.claude/rules/design-system.md
 
 ## アーキテクチャ決定の記録 (ADR)
 

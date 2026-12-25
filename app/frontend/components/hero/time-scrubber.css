@@ -120,7 +120,7 @@
   translate: -50% 0;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in oklch, currentcolor 55%, transparent);
+  color: var(--color-muted-foreground);
   white-space: nowrap;
 }
 

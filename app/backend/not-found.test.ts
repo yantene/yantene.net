@@ -6,7 +6,7 @@ import { createTestR2 } from "~/backend/infra/r2/test-helper";
 import { notFoundResponse } from "~/lib/problem-details";
 
 function env(): Env {
-  return { D1: createTestD1(), R2: createTestR2().bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: createTestD1(), R2: createTestR2().bucket } as unknown as Env;
 }
 
 /**

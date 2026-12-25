@@ -1,7 +1,7 @@
 import type { SlideDeck, SlidePage } from "~/lib/slides/deck";
 
 /*
- * デッキの中の現在地と、その送り方 (ADR 0052)。
+ * デッキの中の現在地と、その送り方 (ADR 0058)。
  *
  * React にも DOM にも触らない。「次へ」を押したときにどこへ行くかは、ここだけを
  * 確かめれば分かる。

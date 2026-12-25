@@ -93,6 +93,7 @@ describe("loadSlides", () => {
         publishedOn: "2026-11-14",
         event: { name: "yantene.rb", date: "2026-11-13", url: "https://example.com/events/1" },
         pageCount: 12,
+        language: "ja",
       },
     ]);
   });

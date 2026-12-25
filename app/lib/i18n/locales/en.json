@@ -8,7 +8,14 @@
     "tagline": "From the other side of the web",
     "latest": "Latest",
     "popular": "Popular",
-    "viewAll": "View all"
+    "viewAll": "View all articles",
+    "popularTitle": "Most read",
+    "latestTitle": "Latest articles",
+    "aboutCard": "About yantene",
+    "aboutCardLead": "History, anecdotes, machines, favorites",
+    "worksCard": "Things I made",
+    "worksCardLead": "Published projects",
+    "indexLabel": "Other pages"
   },
   "navigation": {
     "loading": "Loading",
@@ -28,17 +35,19 @@
     "loadingMore": "Loading more…",
     "loadMoreFailed": "Could not load more articles.",
     "retry": "Try again",
-    "allLoaded": "That's all"
+    "allLoaded": "That's all",
+    "loadMore": "Load more"
   },
   "articles": {
     "title": "Articles",
     "heading": "Articles",
-    "lead": "Essays, technical write-ups, and whatever else. Anything worth saying at length ends up here.",
+    "lead": "Essays, technical write-ups, and whatever else I write.",
     "empty": "No articles have been published yet.",
     "related": "Related articles",
     "author": "About the author",
     "toc": "Contents",
     "viewMarkdown": "View as Markdown",
+    "readingTime": "{{count}} min read",
     "clearFilter": "Show all",
     "pagination": {
       "label": "Pagination",
@@ -58,21 +67,14 @@
     "footnoteLabel": "Footnote",
     "close": "Close"
   },
+  "prose": {
+    "tableLabel": "Table"
+  },
   "works": {
     "title": "Works",
     "heading": "Works",
-    "lead": "Things I have made. Some are still running, some were only ever mine.",
-    "stack": "Stack",
-    "period": "Period",
-    "role": "Role",
-    "relatedArticles": "Related articles",
-    "screenshotsLabel": "Screenshots",
-    "notFound": {
-      "title": "Work not found",
-      "heading": "Work not found",
-      "description": "The work you are looking for does not exist or is no longer available.",
-      "backToList": "Back to works"
-    }
+    "lead": "Software and services I have made.",
+    "relatedArticles": "Related articles"
   },
   "slides": {
     "title": "Slides",
@@ -92,8 +94,13 @@
       "backToList": "Back to slides"
     }
   },
-  "history": {
-    "heading": "History"
+  "aboutSub": {
+    "back": "Back to About",
+    "notFound": {
+      "title": "Page not found",
+      "heading": "Page not found",
+      "description": "The page you are looking for does not exist or is no longer available."
+    }
   },
   "search": {
     "title": "Search",
@@ -113,7 +120,9 @@
     "copyLink": "Copy link",
     "copied": "Copied",
     "copyFailed": "Couldn't copy",
-    "shareOn": "Share on {{service}}"
+    "shareOn": "Share on {{service}}",
+    "hatenaBookmark": "Hatena Bookmark",
+    "more": "Share via other apps"
   },
   "reaction": {
     "like": "Like",
@@ -169,7 +178,8 @@
     "usage": {
       "twemoji": "Emoji artwork for reactions",
       "notoSansJp": "Body and heading typeface",
-      "stixTwoMath": "Typeface for mathematics"
+      "stixTwoMath": "Typeface for mathematics",
+      "jetbrainsMono": "Terminal typeface at the foot of pages"
     },
     "rest": {
       "lead": "This site uses plenty of other open source software as well. What it is, and which versions, is listed in package.json in the repository.",
@@ -186,5 +196,36 @@
     "notes": "Short posts, the kind that do not need a title.",
     "slides": "Slides from talks, and the decks that never became one.",
     "works": "Things I have made, and why I made them."
+  },
+  "skipLink": {
+    "label": "Skip to content"
+  },
+  "codeBlock": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy"
+  },
+  "hero": {
+    "timeLabel": "Time of day"
+  },
+  "about": {
+    "indexLabel": "Contents",
+    "seeAlsoTitle": "See also",
+    "iconsLabel": "Icons over the years",
+    "olderIcon": "Older icon",
+    "newerIcon": "Newer icon",
+    "icons": {
+      "current": "The current yantene, walking with a laptop",
+      "photoSticker": "A blurred photo sticker",
+      "traced": "The photo sticker traced as a vector image",
+      "illustrated": "An illustration in green with one arm raised",
+      "outlined": "An illustration with outlines",
+      "flat": "The illustration without outlines",
+      "summer": "The summer icon",
+      "autumn": "The autumn icon",
+      "winter": "The winter icon with a scarf",
+      "simplified": "A face simplified to eyes and a mouth",
+      "pastel": "A pastel icon wearing a hoodie"
+    }
   }
 }

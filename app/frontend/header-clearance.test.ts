@@ -20,7 +20,7 @@ function cssFiles(dir: string): string[] {
 /**
  * ヘッダーの帯をよける位置を、**サイト全体で 1 か所**に保つための見張り。
  *
- * sticky な札 (記事の年表の年、経歴の章) は帯の下で止まる。その位置を各ファイルに数で
+ * sticky な札 (記事の年表の年など) は帯の下で止まる。その位置を各ファイルに数で
  * 書き写すと、**帯の高さを変えたときに片方だけ直り、もう片方は帯に潜るか浮く**。
  * しかも何も落ちないので、誰かがその画面を見るまで気づけない。
  *
@@ -52,8 +52,11 @@ describe("ヘッダーをよける位置", () => {
     const users = files.filter((file) => file.css.includes("top: var(--header-clearance)"));
 
     expect(users.map((file) => file.name).toSorted()).toEqual([
+      // 記事一覧の年の見出し。
+      "components/article-shelf/article-shelf.css",
       "components/article-timeline/article-timeline.css",
-      "components/profile/profile-history.css",
+      // 帯の板を anchor positioning の読めないブラウザで帯のすぐ下に置く落とし先。
+      "components/layout/header.css",
     ]);
   });
 });

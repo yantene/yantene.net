@@ -66,9 +66,8 @@ Hono の責務範囲を直接左右する。
   `<Scripts>` / `<ScrollRestoration>` へ渡す ([0007](0007-strict-csp-outside-development.md))。
 - ページ内アンカー (目次など) は `react-router` の `Link` を使う。素の `<a href="#...">` だと
   `<ScrollRestoration>` がブラウザのハッシュジャンプを打ち消してスクロールしない。
-- ビルドは `build/client` と `build/server` に分かれる。`wrangler.jsonc` の main を直接
-  dry-run すると `virtual:react-router/server-build` を解決できないため、CI は各環境で
-  ビルドしてから `build/server/wrangler.json` を検証する。
+- ビルドの成果物は `.cloudflare/output` に出る。CI は環境 (mode) ごとにビルドしてから、
+  その成果物を `cf deploy --prebuilt --dry-run` で検証する。
 
 ## 帰結 / Consequences
 

@@ -4,14 +4,57 @@ on:
   pull_request:
     types: [closed]
 
+# deploy-preview.yml と同じ group。走っている途中のデプロイを止めてから消す。
+concurrency:
+  group: preview-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
+env:
+  CF_SEND_TELEMETRY: "false"
+
 jobs:
   cleanup:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
+      contents: read
       pull-requests: write
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup
+
+      # PR のプレビュー (deploy-preview.yml が立てた pr-<番号>) を消す。URL もここで死ぬ。
+      #
+      # プレビューを立てなかった PR (dependabot、deploy が通る前に閉じた PR) には消すものが
+      # 無い。「無かった」(10025 Preview not found) は警告に落とし、**それ以外の失敗は赤くする**
+      # (消せていないのに緑だと、公開前の姿を出す URL が残っていることに気づけない)。
+      - name: Delete preview
+        id: delete
+        shell: bash
+        run: |
+          set -uo pipefail
+          if pnpm exec cf previews delete "$NAME" --worker yantene-staging --force 2>&1 | tee delete.log; then
+            echo "deleted=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if grep -q 'Preview not found' delete.log; then
+            echo "::warning::プレビュー $NAME は立っていなかった。"
+            echo "deleted=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::error::プレビュー $NAME を消せなかった。"
+          exit 1
+        env:
+          NAME: pr-${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Update preview comment
+        if: steps.delete.outputs.deleted == 'true'
         uses: actions/github-script@v8
         with:
           script: |
@@ -35,6 +78,6 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 comment_id: botComment.id,
-                body: '## Cloudflare Workers Preview\n\n> Preview deployment has been deactivated (PR closed).',
+                body: '## Cloudflare Workers Preview\n\n> The preview has been deleted (PR closed).',
               });
             }

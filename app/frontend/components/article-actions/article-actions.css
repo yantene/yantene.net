@@ -1,8 +1,13 @@
 /*
- * 記事に対して手を動かす場所 (リアクションと共有)。記事の上と下の両方に出る。
+ * 記事に対して手を動かす場所 (リアクション・共有・原文)。記事の上と下の両方に出る。
  *
+ * 上は記事の頭の名乗りの行の右に置かれ (article-header.css)、下は本文の直後に置かれる。
  * 中の部品は単体でも使えるよう自前の余白を持っているが、ここでは並べ方をこちらが
- * 決めるので打ち消す。上下の違いは、このまとまりが持つ余白と区切りだけで表す。
+ * 決めるので打ち消す。
+ *
+ * ⚠️ **`.article-actions` 自身に `container-type` を付けないこと。** 上の帯は中身なりの
+ * 幅で名乗りの行に並ぶので、大きさの封じ込めを掛けると幅が 0 に潰れる。幅の問い合わせは
+ * 外側の器 (上は .article-header-meta、下は .article-actions-bottom) に向ける。
  */
 
 .article-actions {
@@ -12,32 +17,91 @@
   gap: 0.75rem;
 }
 
-.article-actions .reaction-bar,
-.article-actions .share-menu {
+.article-actions .reaction-bar {
   margin-top: 0;
 }
 
 /*
- * 共有だけ、リアクションとの間を広く空ける。
+ * 末尾の帯では、リアクションと共有の印の間に縦の細い線を引く (リアクション │ 共有)。
  *
- * **形は同じでも別のまとまり。** リアクションはこの記事に手を残すもの、共有はこの記事を
- * 外へ持ち出すもので、並んではいるが続きではない。大きさの差で表すと「揃え損ね」に見える
- * ので、間隔で表す。囲みの gap (0.75rem) と合わせて 20px。
- *
- * 折り返して行が変わったときは効かなくてよい。行が分かれた時点で、間隔より強く分かれる。
+ * **形は似ていても別のまとまり。** リアクションはこの記事に手を残すもの、共有は外へ
+ * 持ち出すもの。大きさの差で表すと「揃え損ね」に見えるので、線で区切る。頭の帯は
+ * 共有を札 1 つに畳んでいるので、札どうしの間隔だけで分かれる。
  */
-.article-actions .share-menu {
-  margin-inline-start: 0.5rem;
+.article-actions > .share-bar {
+  border-inline-start: 1px solid var(--color-base-300);
+  padding-inline-start: 0.5rem;
 }
 
 /*
- * 上に置くもの。本文の手前なので主張を抑え、細い線で本文と隔てる
- * (記事の頭が重くならないように)。
+ * 字つきの札 (頭の帯の Share と、原文 Markdown)。印だけだと、何の押し場所か分からない
+ * 人がいる。見た目は 32px、押せる範囲は ::before で 44px に広げる (リアクションの札と
+ * 同じ作り。reaction-bar.css)。
  */
-.article-actions-top {
-  margin-bottom: 2rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--color-border);
+.article-actions-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 9999px;
+  background-color: var(--color-base-100);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+}
+
+.article-actions-pill::before {
+  content: "";
+  position: absolute;
+  inset: -0.375rem 0;
+}
+
+.article-actions-pill:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.article-actions-pill > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+button.article-actions-pill {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/*
+ * 頭の帯で畳んだ共有の板。札の真下、右端を揃えて降ろす。
+ *
+ * 錨の名前は CSS にしか書けない (`style` 属性は使わない) ので固定の名前にする。頭の帯は
+ * 1 ページに 1 つしか無い。anchor positioning を読めないブラウザでは、Popover の既定
+ * (画面の中央) に出る。
+ */
+.article-actions-share-trigger {
+  anchor-name: --article-share-trigger;
+}
+
+.article-actions-share-panel {
+  margin: 0;
+  padding: 0.375rem;
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
+  background-color: var(--color-base-100);
+  color: inherit;
+}
+
+@supports (anchor-name: --a) {
+  .article-actions-share-panel {
+    position-anchor: --article-share-trigger;
+    inset: auto;
+    top: calc(anchor(bottom) + 0.5rem);
+    right: anchor(right);
+    position-try-fallbacks: flip-block, flip-inline;
+  }
 }
 
 /*
@@ -47,5 +111,28 @@
  * 行との間 (0.5rem) を空けておく。足りないと**本文の最終行に重なって隠す**。
  */
 .article-actions-bottom {
+  /* 共有の帯を、本文の幅 (= この囲みの幅) で出し分けるため。 */
+  container-type: inline-size;
   margin-top: 4rem;
+}
+
+/*
+ * リアクションと共有が 1 行に収まらない幅 (スマホ) では、共有を最初から次の行に置き、
+ * 区切りの線は外す (行が分かれた時点で、線より強く分かれる)。
+ * 境目はリアクション 2 つ (約 100px) + 間隔 + 共有 7 つ (308px) から。
+ */
+@container (width < 30rem) {
+  .article-actions > .share-bar {
+    flex-basis: 100%;
+    border-inline: 0;
+    padding-inline: 0;
+  }
+
+  /*
+   * 頭の帯は 1 行に収まる (リアクション・Share・Markdown)。札 2 つを右端に寄せ、
+   * 左のリアクションと離す。
+   */
+  .article-actions-share-trigger {
+    margin-inline-start: auto;
+  }
 }

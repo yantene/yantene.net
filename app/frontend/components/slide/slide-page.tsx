@@ -2,14 +2,39 @@ import { toString as mdastToString } from "mdast-util-to-string";
 import type { LinkCardMap } from "~/backend/handlers/link-cards/link-card-view";
 import type {
   ContentPage,
+  ItemsBlock,
+  PlainBlock,
   SlideBlock,
   SlideDeck,
+  SlideLine,
   SlidePage as SlidePageModel,
 } from "~/lib/slides/deck";
-import type { Nodes, Root, RootContent } from "mdast";
+import type { SlideItem } from "~/lib/slides/item-forms";
+import type { SlideFigureView } from "./slide-figures";
+import type { SlideItemView } from "./slide-items";
+import type { Nodes, Paragraph, Root, RootContent } from "mdast";
+import { SlideFigure, SlideGallery, SlidePair, SlideQuote } from "./slide-figures";
+import {
+  SlideCards,
+  SlideColumns,
+  SlideDialogue,
+  SlideFlow,
+  SlideRows,
+  SlideStats,
+  SlideTimeline,
+  StatValue,
+} from "./slide-items";
+import { SlideText } from "./slide-text";
 import { mapTree } from "~/backend/services/mdast-tree";
 import { MdastRenderer } from "~/frontend/components/mdast/mdast-renderer";
-import { footnoteNumbers } from "~/lib/slides/deck";
+import {
+  chapterTitleOf,
+  figureRatio,
+  footnoteNumbers,
+  imageOf,
+  isAlert,
+  splitAttribution,
+} from "~/lib/slides/deck";
 
 /** 表紙に出す、発表の場。 */
 export interface SlideEventView {
@@ -28,6 +53,8 @@ export interface SlideContext {
   readonly event: SlideEventView | null;
   readonly linkCards: LinkCardMap;
   readonly siteOrigin?: string;
+  /** 中身の言語。UI の言語とは別 (`app/lib/content-language.ts`)。 */
+  readonly language: string;
 }
 
 export interface SlidePageProps {
@@ -43,7 +70,7 @@ export interface SlidePageProps {
 const MAX_REVEALED_ITEMS = 12;
 
 /**
- * スライドの 1 ページ (ADR 0052)。
+ * スライドの 1 ページ (ADR 0058)。
  *
  * **置き方は `page.layout` が決めていて、ここは描くだけ。** 書き手が選ぶ見た目は無いので、
  * 可変なのは静的なクラスの段階だけになる (`style` 属性は書かない)。
@@ -56,14 +83,47 @@ export function SlidePage({ page, number, step, context }: SlidePageProps): Reac
   return (
     <section
       className={`slide-page slide-page-${page.kind} ${layoutClass(page)}`}
+      lang={context.language}
       aria-roledescription="slide"
       aria-label={`${String(number)} / ${String(total)}`}
     >
       <PageBody page={page} step={step} context={context} />
-      <p className="slide-folio" aria-hidden="true">
-        {number} / {total}
-      </p>
+      <div className="slide-foot">
+        {page.kind === "content" && <FootNote page={page} context={context} />}
+        <p className="slide-folio" aria-hidden="true">
+          {number} / {total}
+        </p>
+      </div>
     </section>
+  );
+}
+
+/** 下端の左。出典があれば出典を、無ければいまの章の名前を出す。 */
+function FootNote({
+  page,
+  context,
+}: {
+  readonly page: ContentPage;
+  readonly context: SlideContext;
+}): React.JSX.Element | null {
+  if (page.sources.length > 0) {
+    const numbers = footnoteNumbers(context.deck);
+    return (
+      <ul className="slide-sources">
+        {page.sources.map((source) => (
+          <li key={source.identifier}>
+            <sup>{numbers.get(source.identifier)}</sup> {mdastToString(source)}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  const chapter = chapterTitleOf(context.deck, page.chapter);
+  if (chapter.length === 0) return null;
+  return (
+    <p className="slide-running-title" aria-hidden="true">
+      <SlideText nodes={chapter} />
+    </p>
   );
 }
 
@@ -73,7 +133,17 @@ export function numbered<T>(items: readonly T[]): readonly { item: T; number: nu
 }
 
 function layoutClass(page: SlidePageModel): string {
-  return page.kind === "content" ? `slide-layout-${page.layout}` : "";
+  if (page.kind === "cover" && page.figure !== null) {
+    return isWide(page.figure) ? "has-wide-figure" : "has-figure";
+  }
+  if (page.kind !== "content") return "";
+  const wide = page.figure !== null && isWide(page.figure) ? "is-wide-figure" : "";
+  return `slide-layout-${page.layout} ${wide} ${page.figureFirst ? "" : "is-figure-last"}`;
+}
+
+/** 横長の図か。並べるときに、縦長の図より幅を渡す。 */
+function isWide(figure: PlainBlock): boolean {
+  return figureRatio(figure.node) >= 1.2;
 }
 
 function PageBody({
@@ -83,7 +153,7 @@ function PageBody({
 }: Pick<SlidePageProps, "page" | "step" | "context">): React.JSX.Element {
   switch (page.kind) {
     case "cover": {
-      return <Cover context={context} />;
+      return <Cover figure={page.figure} context={context} />;
     }
     case "chapter": {
       return (
@@ -92,7 +162,9 @@ function PageBody({
             {String(page.chapter).padStart(2, "0")} /{" "}
             {String(context.deck.chapters).padStart(2, "0")}
           </p>
-          <h2 className="slide-title">{textOf(page.title)}</h2>
+          <h2 className="slide-title">
+            <SlideText nodes={page.title} />
+          </h2>
         </>
       );
     }
@@ -116,10 +188,19 @@ function PageBody({
   }
 }
 
-function Cover({ context }: { readonly context: SlideContext }): React.JSX.Element {
+function Cover({
+  figure,
+  context,
+}: {
+  readonly figure: PlainBlock | null;
+  readonly context: SlideContext;
+}): React.JSX.Element {
   const { event } = context;
   return (
     <>
+      {figure !== null && (
+        <SlideFigure figure={figureView(figure.node, 1, context)} pending={false} />
+      )}
       <h2 className="slide-title">{context.title}</h2>
       <p className="slide-cover-author">{context.author}</p>
       {event !== null && (
@@ -141,46 +222,209 @@ function Content({
   readonly step: number;
   readonly context: SlideContext;
 }): React.JSX.Element {
+  const { title, lead, takeaway, figure, blocks, layout } = page;
+  const narrow = layout === "figure-beside" || layout === "code-beside";
+  const shownFigure = figure !== null && (
+    <SlideFigure figure={figureView(figure.node, 1, context)} pending={figure.step > step} />
+  );
   return (
     <>
-      {page.title.length > 0 && <h2 className="slide-title">{textOf(page.title)}</h2>}
-      <div className="slide-body">
-        {page.figure !== null && (
-          <div className={`slide-figure ${pendingClass(page.figure, step)}`}>
-            <Blocks nodes={[page.figure.node]} context={context} />
-          </div>
-        )}
-        {page.blocks.length > 0 && (
-          <div className="slide-blocks">
-            {numbered(page.blocks).map(({ item: block, number }) => (
-              // 塊は並べ替わらないので、ページの中の順番がそのまま身元になる。
-              <Block key={number} block={block} step={step} context={context} />
-            ))}
-          </div>
-        )}
-      </div>
+      {title.length > 0 && (
+        <h2 className="slide-title">
+          <SlideText nodes={title} />
+        </h2>
+      )}
+      {lead !== null && <Line line={lead} step={step} place="lead" />}
+      {(figure !== null || blocks.length > 0) && (
+        <div className="slide-body">
+          {page.figureFirst && shownFigure}
+          {blocks.length > 0 && (
+            <div className="slide-blocks">
+              {numbered(blocks).map(({ item: block, number }) => (
+                // 塊は並べ替わらないので、ページの中の順番がそのまま身元になる。
+                <Block key={number} block={block} step={step} narrow={narrow} context={context} />
+              ))}
+            </div>
+          )}
+          {!page.figureFirst && shownFigure}
+        </div>
+      )}
+      {takeaway !== null && <Line line={takeaway} step={step} place="takeaway" />}
     </>
   );
 }
 
-function Block({
+/** 見せる一文。題の下 (`lead`) か、下端の結論 (`takeaway`)。 */
+function Line({
+  line,
+  step,
+  place,
+}: {
+  readonly line: SlideLine;
+  readonly step: number;
+  readonly place: "lead" | "takeaway";
+}): React.JSX.Element {
+  return (
+    <p className={`slide-${place} ${line.step > step ? "is-pending" : ""}`}>
+      <SlideText nodes={line.children} />
+    </p>
+  );
+}
+
+interface BlockProps<T extends SlideBlock> {
+  readonly block: T;
+  readonly step: number;
+  /** 図と幅を分け合うページか。 */
+  readonly narrow: boolean;
+  readonly context: SlideContext;
+}
+
+/** 塊を、その形の部品で描く。 */
+function Block({ block, step, narrow, context }: BlockProps<SlideBlock>): React.JSX.Element {
+  switch (block.form) {
+    case "plain": {
+      return <PlainContent block={block} step={step} context={context} />;
+    }
+    case "gallery": {
+      return (
+        <div className={`slide-block slide-block-gallery ${pendingClass(block, step)}`}>
+          <SlideGallery
+            figures={numbered(block.figures).map(({ item, number }) =>
+              figureView(item, number, context),
+            )}
+          />
+        </div>
+      );
+    }
+    case "code-pair": {
+      const [left, right] = block.codes;
+      return (
+        <div className={`slide-block slide-block-code-pair ${pendingClass(block, step)}`}>
+          <SlidePair
+            left={<Blocks nodes={[left]} context={context} />}
+            right={<Blocks nodes={[right]} context={context} />}
+          />
+        </div>
+      );
+    }
+    default: {
+      return (
+        <div className={`slide-block slide-block-items ${pendingClass(block, step)}`}>
+          <Items block={block} step={step} narrow={narrow} context={context} />
+        </div>
+      );
+    }
+  }
+}
+
+/** 名前の付いた項目の並びを、決まった形の部品に渡す。 */
+function Items({ block, step, narrow, context }: BlockProps<ItemsBlock>): React.JSX.Element {
+  const items = numbered(block.items).map(({ item, number }) =>
+    itemView(item, number, (block.itemSteps?.[number - 1] ?? block.step) > step, block, context),
+  );
+  switch (block.form) {
+    case "dialogue": {
+      const speakers = block.items.map((item) =>
+        mdastToString({ type: "paragraph", children: [...item.label] }),
+      );
+      return <SlideDialogue items={items} speakers={speakers} />;
+    }
+    case "cards": {
+      return <SlideCards items={items} />;
+    }
+    case "columns": {
+      return <SlideColumns items={items} />;
+    }
+    case "rows": {
+      return <SlideRows items={items} ordered={block.ordered} />;
+    }
+    case "flow": {
+      return <SlideFlow items={items} />;
+    }
+    case "timeline": {
+      return <SlideTimeline items={items} narrow={narrow} />;
+    }
+    case "stats": {
+      return <SlideStats items={items} />;
+    }
+  }
+}
+
+function itemView(
+  item: SlideItem,
+  id: number,
+  pending: boolean,
+  block: ItemsBlock,
+  context: SlideContext,
+): SlideItemView {
+  return {
+    id,
+    label:
+      block.form === "stats" ? (
+        <StatValue text={mdastToString({ type: "paragraph", children: [...item.label] })} />
+      ) : (
+        <SlideText nodes={item.label} />
+      ),
+    body: item.body.length === 0 ? null : <Blocks nodes={item.body} context={context} />,
+    image: item.image === null ? null : <Blocks nodes={[item.image]} context={context} />,
+    pending,
+  };
+}
+
+function figureView(node: RootContent, id: number, context: SlideContext): SlideFigureView {
+  const image = node.type === "paragraph" ? imageOf(node) : undefined;
+  return {
+    id,
+    image: <Blocks nodes={[withoutImageTitle(node)]} context={context} />,
+    caption: image?.title ?? null,
+  };
+}
+
+/** 説明は下に字で出すので、カーソルを載せたときの吹き出し (title 属性) には出さない。 */
+function withoutImageTitle(node: RootContent): RootContent {
+  if (node.type !== "paragraph") return node;
+  return {
+    ...node,
+    children: node.children.map((child) =>
+      child.type === "image" ? { ...child, title: null } : child,
+    ),
+  } satisfies Paragraph;
+}
+
+function PlainContent({
   block,
   step,
   context,
-}: {
-  readonly block: SlideBlock;
-  readonly step: number;
-  readonly context: SlideContext;
-}): React.JSX.Element {
+}: Omit<BlockProps<PlainBlock>, "narrow">): React.JSX.Element {
   return (
     <div
-      className={`slide-block slide-block-${block.node.type} ${pendingClass(block, step)}`}
+      className={`slide-block slide-block-${block.node.type} ${block.sentences === true ? "is-sentences" : ""} ${pendingClass(block, step)}`}
       // 番号付きリストは 1 項目ずつ出す。いくつ目まで出すかを段階で渡し、隠すのは CSS。
       data-revealed={revealedItems(block, step)}
     >
-      <Blocks nodes={[block.node]} context={context} />
+      <PlainNode node={block.node} context={context} />
     </div>
   );
+}
+
+function PlainNode({
+  node,
+  context,
+}: {
+  readonly node: RootContent;
+  readonly context: SlideContext;
+}): React.JSX.Element {
+  if (node.type === "blockquote" && !isAlert(node)) {
+    const { body, attribution } = splitAttribution(node);
+    if (attribution !== null) {
+      return (
+        <SlideQuote attribution={attribution}>
+          <Blocks nodes={[body]} context={context} />
+        </SlideQuote>
+      );
+    }
+  }
+  return <Blocks nodes={[node]} context={context} />;
 }
 
 function pendingClass(block: SlideBlock, step: number): string {
@@ -218,6 +462,7 @@ function Blocks({
   return (
     <MdastRenderer
       node={root}
+      lang={context.language}
       linkCards={context.linkCards}
       {...(context.siteOrigin === undefined ? {} : { siteOrigin: context.siteOrigin })}
     />
@@ -241,8 +486,4 @@ function withPlainFootnotes<T extends Nodes>(node: T, numbers: ReadonlyMap<strin
       children: [{ type: "text", value: number === undefined ? "*" : String(number) }],
     };
   });
-}
-
-function textOf(title: ContentPage["title"]): string {
-  return mdastToString({ type: "paragraph", children: [...title] });
 }

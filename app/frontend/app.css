@@ -27,6 +27,7 @@
 @import "./components/layout/footer.css";
 @import "./components/link-card/link-card.css";
 @import "./components/layout/header.css";
+@import "./components/layout/skip-link.css";
 @import "./components/search/search-trigger.css";
 @import "./components/search/command-palette.css";
 @import "./components/mdast/code-block.css";
@@ -43,20 +44,27 @@
 @import "./components/webmention/webmention-list.css";
 @import "./components/article-header/article-header.css";
 @import "./components/article-timeline/article-timeline.css";
+@import "./components/article-shelf/article-shelf.css";
 @import "./components/article-branches/article-branches.css";
 @import "./components/reaction/reaction-bar.css";
 @import "./components/reaction/reaction-hint.css";
-@import "./components/share/share-menu.css";
-@import "./components/work/work-list.css";
-@import "./components/work/work-gallery.css";
-@import "./components/work/work-facts.css";
+@import "./components/reaction/reaction-tally.css";
+@import "./components/share/share-bar.css";
+@import "./components/related-articles/related-articles-card.css";
+@import "./components/coming-soon/coming-soon.css";
+@import "./components/work/work-showcase.css";
 @import "./components/slide/slide.css";
 @import "./components/slide/slide-list.css";
 @import "./components/profile/author-note.css";
-@import "./components/profile/profile-history.css";
+@import "./components/profile/icon-slider.css";
 @import "./components/social/social-links.css";
+@import "./components/pixel/pixel-computer.css";
+/* デザインシステム (面)。面を使うページの CSS より前に置く。 */
+@import "./design-system/tokens.css";
+@import "./design-system/parts.css";
 @import "./routes/home.css";
-@import "./routes/page-intro.css";
+@import "./routes/about.css";
+@import "./routes/about-sub.css";
 @import "./routes/articles.css";
 @import "./routes/articles.$slug.css";
 /*
@@ -64,6 +72,11 @@
  * (docs/adr/0043-show-social-marks-as-each-brand-requires.md)。
  */
 @import "./brand-marks.css";
+/*
+ * モーダルが後ろのページを止めている間、スクロールバーの場所を空けておく。
+ * 検索パレットと脚注のドロワーが共有する (lib/scrollbar-gutter.ts)。
+ */
+@import "./scrollbar-gutter.css";
 
 /*
  * 押下・フォーカスの作法はサイト全体で 1 つ。個別のコンポーネントには持たせない。
@@ -128,6 +141,9 @@
  * 少しの余裕を足した値。**数を各所に書き写さない** — 写すと、帯の高さを変えたときに
  * 片方だけ直り、もう片方は帯に潜るか浮く。しかも何も落ちない
  * (`header-clearance.test.ts` が見張る)。
+ *
+ * 帯の絵から開く板も、CSS anchor positioning が読めないブラウザではこの位置に出る
+ * (`header.css` の .header-menu-panel)。
  */
 :root {
   --header-clearance: 4.5rem;

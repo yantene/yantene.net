@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Profile, ProfileName, Tagline } from "~/backend/domain/profile";
+import { HistoryDate, HistoryEntry, Profile, ProfileName, Tagline } from "~/backend/domain/profile";
 import { Work, WorkName, WorkSlug, WorkSummary } from "~/backend/domain/work";
 import {
   D1ProfileCommandRepository,
@@ -7,13 +7,17 @@ import {
 } from "~/backend/infra/d1/repositories";
 import { seedSlide } from "~/backend/handlers/slides/test-seed";
 import { createTestD1 } from "~/backend/infra/d1/test-helper";
+import { R2ProfileContentCache } from "~/backend/infra/r2/r2-profile-content-cache";
+import { createTestR2 } from "~/backend/infra/r2/test-helper";
 import { createTestApp } from "~/backend/test-app";
 
 function envFor(options: { readonly private: boolean }): Env {
   return {
     D1: createTestD1(),
     APP_ENV: "test",
-    ...(options.private ? { BASIC_AUTH_USER: "user", BASIC_AUTH_PASS: "pass" } : {}),
+    ...(options.private
+      ? { BASIC_AUTH: "required", BASIC_AUTH_USER: "user", BASIC_AUTH_PASS: "pass" }
+      : { BASIC_AUTH: "off" }),
   } as unknown as Env;
 }
 
@@ -88,12 +92,68 @@ describe("GET /sitemap.xml", () => {
       "https://yantene.net/sitemap.xml",
       {},
       {
+        BASIC_AUTH: "off",
         D1: d1,
+        R2: createTestR2().bucket,
         APP_ENV: "test",
       },
     );
+    const body = await response.text();
 
-    expect(await response.text()).toContain("<loc>https://yantene.net/about</loc>");
+    expect(body).toContain("<loc>https://yantene.net/about</loc>");
+  });
+
+  /*
+   * `/about` の下。`profile/<slug>.md` から来る下層ページ。載せる条件は `/about` と同じで、
+   * プロフィールが同期されていること。経歴を書いてあっても `/about/history` は載せない
+   * (年表のページは無い。ADR 0057)。
+   */
+  it("下層ページがあれば /about の下も載せ、経歴があっても年表は載せない", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await new D1ProfileCommandRepository(d1).upsert(
+      Profile.create({
+        name: ProfileName.create("やんてね"),
+        tagline: Tagline.create("短い自己紹介。"),
+        socials: [],
+        sourceHash: "h1",
+      }),
+      [HistoryEntry.create({ chapter: "高校", date: HistoryDate.create(2012), text: "卒業" })],
+    );
+    await new R2ProfileContentCache(bucket).putPage("gear", {
+      title: "Gear",
+      mdast: { type: "root", children: [] },
+    });
+
+    const response = await createTestApp().request(
+      "https://yantene.net/sitemap.xml",
+      {},
+      { BASIC_AUTH: "off", D1: d1, R2: bucket, APP_ENV: "test" },
+    );
+    const body = await response.text();
+
+    expect(body).not.toContain("/about/history");
+    expect(body).toContain("<loc>https://yantene.net/about/gear</loc>");
+  });
+
+  /*
+   * 同期が下層ページの書き込みまで進んで D1 の手前で落ちると、行の無いページが R2 に残る。
+   * そのページは 404 を返すので、sitemap にも載せない。
+   */
+  it("プロフィールが無ければ、R2 に残った下層ページは載せない", async () => {
+    const { bucket } = createTestR2();
+    await new R2ProfileContentCache(bucket).putPage("gear", {
+      title: "Gear",
+      mdast: { type: "root", children: [] },
+    });
+
+    const response = await createTestApp().request(
+      "https://yantene.net/sitemap.xml",
+      {},
+      { BASIC_AUTH: "off", D1: createTestD1(), R2: bucket, APP_ENV: "test" },
+    );
+
+    expect(await response.text()).not.toContain("/about");
   });
 
   /** `/works` も 1 件も無ければ `noindex` の「準備中」になる。`/about` と同じ扱い。 */
@@ -107,7 +167,7 @@ describe("GET /sitemap.xml", () => {
     expect(await response.text()).not.toContain("/works");
   });
 
-  it("作品が入れば /works と各作品を載せる", async () => {
+  it("作品が入れば /works を載せる。作品ごとの URL は無い (ADR 0056)", async () => {
     const d1 = createTestD1();
     await new D1WorkCommandRepository(d1).upsert(
       Work.create({
@@ -121,12 +181,12 @@ describe("GET /sitemap.xml", () => {
     const response = await createTestApp().request(
       "https://yantene.net/sitemap.xml",
       {},
-      { D1: d1, APP_ENV: "test" },
+      { BASIC_AUTH: "off", D1: d1, APP_ENV: "test" },
     );
     const body = await response.text();
 
     expect(body).toContain("<loc>https://yantene.net/works</loc>");
-    expect(body).toContain("<loc>https://yantene.net/works/infoholick</loc>");
+    expect(body).not.toContain("/works/infoholick");
   });
 
   /** `/slides` も 1 本も無ければ `noindex` の「準備中」になる。`/works` と同じ扱い。 */
@@ -146,7 +206,7 @@ describe("GET /sitemap.xml", () => {
     const response = await createTestApp().request(
       "https://yantene.net/sitemap.xml",
       {},
-      { D1: d1, APP_ENV: "test" },
+      { BASIC_AUTH: "off", D1: d1, APP_ENV: "test" },
     );
     const body = await response.text();
 
@@ -166,7 +226,7 @@ describe("GET /sitemap.xml", () => {
     const response = await createTestApp().request(
       "https://yantene.net/sitemap.xml",
       {},
-      { D1: d1, APP_ENV: "test" },
+      { BASIC_AUTH: "off", D1: d1, APP_ENV: "test" },
     );
     const body = await response.text();
 
@@ -183,7 +243,7 @@ describe("GET /sitemap.xml", () => {
     const response = await createTestApp().request(
       "https://yantene.net/sitemap.xml",
       {},
-      { D1: d1, APP_ENV: "test" },
+      { BASIC_AUTH: "off", D1: d1, APP_ENV: "test" },
     );
 
     expect(await response.text()).not.toContain("/slides");

@@ -1,9 +1,11 @@
 import { toString as mdastToString } from "mdast-util-to-string";
+import { itemsHeight } from "./items-height";
+import { fullWidthLength } from "./text-width";
 import type { ContentPage, SlideDeck, SlideLayout } from "./deck";
 import type { RootContent } from "mdast";
 
 /*
- * 1 ページに入りきらない量を見つける (ADR 0052)。
+ * 1 ページに入りきらない量を見つける (ADR 0058)。
  *
  * **入りきらないものを縮めて押し込まない。** LaTeX の Overfull \hbox と同じ考え方で、
  * 同期の結果に警告として出し、直すのは書き手。スライドは描く (止めない)。
@@ -61,6 +63,15 @@ const BESIDE_FIGURE: Limits = {
   tableRows: 5,
 };
 
+/** コードの横に並べるページと、コード 2 つを左右に並べるページ。コードの字を 1 段小さくする。 */
+const BESIDE_CODE: Limits = {
+  listItems: 6,
+  textLines: 7,
+  charactersPerLine: 14,
+  codeLines: 13,
+  tableRows: 5,
+};
+
 /** 引用だけのページ。字を大きく出すので、入る量は少ない。 */
 const QUOTE: Limits = {
   listItems: 4,
@@ -72,11 +83,15 @@ const QUOTE: Limits = {
 
 const TABLE_COLUMNS = 5;
 const TITLE_CHARACTERS = 32;
+/** 一言のページは題だけを真ん中に出すので、4 行ほどまで入る。 */
+const STATEMENT_CHARACTERS = 60;
+const GALLERY_FIGURES = 12;
 
 function limitsFor(layout: SlideLayout): Limits {
   if (layout === "figure-over") return UNDER_FIGURE;
   if (layout === "figure-beside") return BESIDE_FIGURE;
-  if (layout === "quote") return QUOTE;
+  if (layout === "quote" || layout === "callout") return QUOTE;
+  if (layout === "code-beside") return BESIDE_CODE;
   return ROOMY;
 }
 
@@ -88,12 +103,18 @@ export function findOverfull(deck: SlideDeck): readonly OverfullWarning[] {
 
 function reasonsFor(page: ContentPage): readonly string[] {
   const limits = limitsFor(page.layout);
-  const nodes = page.blocks.map((block) => block.node);
+  // 名前の付いた項目は形ごとに高さが違うので、行数ではなく高さで別に見る。
+  const nodes = page.blocks.flatMap((block) =>
+    "items" in block || block.form === "code-pair" ? [] : [block.node],
+  );
+  const height = itemsHeight(page);
 
-  const title = mdastToString({ type: "paragraph", children: [...page.title] }).length;
+  const title = fullWidthLength(mdastToString({ type: "paragraph", children: [...page.title] }));
+  const titleLimit = page.layout === "statement" ? STATEMENT_CHARACTERS : TITLE_CHARACTERS;
+  const pairs = page.blocks.flatMap((block) => (block.form === "code-pair" ? block.codes : []));
   const tables = nodes.filter((node) => node.type === "table");
   return [
-    over(title, TITLE_CHARACTERS, "characters in the title"),
+    over(title, titleLimit, "characters in the title"),
     over(sum(nodes, countListItems), limits.listItems, "list items"),
     over(
       sum(nodes, (node) => countTextLines(node, limits.charactersPerLine)),
@@ -106,6 +127,11 @@ function reasonsFor(page: ContentPage): readonly string[] {
       "lines of code",
     ),
     over(
+      Math.max(0, ...pairs.map((node) => countCodeLines(node))),
+      BESIDE_CODE.codeLines,
+      "lines of code side by side",
+    ),
+    over(
       Math.max(0, ...tables.map((table) => table.children.length)),
       limits.tableRows,
       "table rows",
@@ -115,6 +141,17 @@ function reasonsFor(page: ContentPage): readonly string[] {
       TABLE_COLUMNS,
       "table columns",
     ),
+    over(
+      Math.max(
+        0,
+        ...page.blocks.map((block) => (block.form === "gallery" ? block.figures.length : 0)),
+      ),
+      GALLERY_FIGURES,
+      "images side by side",
+    ),
+    height > 1
+      ? `named items take ${String(Math.round(height * 100))}% of the space on the page`
+      : undefined,
   ].flatMap((reason) => (reason === undefined ? [] : [reason]));
 }
 
@@ -146,7 +183,7 @@ function countTextLines(node: RootContent, charactersPerLine: number): number {
   if (node.type === "list" || node.type === "listItem" || node.type === "blockquote") {
     return sum(node.children, (child) => countTextLines(child, charactersPerLine));
   }
-  return Math.ceil(mdastToString(node).length / charactersPerLine);
+  return Math.ceil(fullWidthLength(mdastToString(node)) / charactersPerLine);
 }
 
 /** コードの行数。Mermaid は図に組まれるので、ソースの行数は数えない。 */

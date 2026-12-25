@@ -4,7 +4,7 @@ import { slugsRedirectedFromFormerPath } from "~/backend/domain/article";
 import { createTestApp } from "~/backend/test-app";
 
 function env(): Env {
-  return {} as unknown as Env;
+  return { BASIC_AUTH: "off" } as unknown as Env;
 }
 
 /**
@@ -110,6 +110,8 @@ describe("legacy pages other than articles", () => {
     ["/list.html", "/articles"],
     // 帰属のページは断り書きと一緒に `/legal` が引き継いだ (#552)。
     ["/licenses", "/legal"],
+    // 作品ごとのページは畳んで、一覧の札へ送る (ADR 0056)。
+    ["/works/infoholick", "/works#infoholick"],
   ])("permanently redirects %s to %s", async (from, to) => {
     const res = await createTestApp().request(from, {}, env());
 

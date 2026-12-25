@@ -46,7 +46,7 @@ export interface SlidesSyncResult {
   readonly skipped: { path: string; reason: string }[];
   /**
    * 同期はしたが、書き手に直してほしいこと。いまは「1 ページに入りきらない量」
-   * (Overfull。ADR 0052) と、本文の写しが欠けていること。
+   * (Overfull。ADR 0058) と、本文の写しが欠けていること。
    *
    * **今回読み直したスライドに限らず、保存されている全スライドについて毎回出す。**
    * 読み直したものだけに出すと、次の push で警告が消えて、直っていない量が直ったように
@@ -94,7 +94,7 @@ interface SlideSource {
  * 握りつぶさず throw する (fail-loud)。
  *
  * **量が多すぎるページは止めない。** 警告として結果に載せ、スライドは同期する
- * (LaTeX の Overfull \hbox と同じ扱い。ADR 0052)。
+ * (LaTeX の Overfull \hbox と同じ扱い。ADR 0058)。
  */
 export class SlidesRefreshService {
   constructor(

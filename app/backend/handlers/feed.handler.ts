@@ -42,6 +42,8 @@ interface FeedEntry {
   readonly updatedOn: string;
   /** `<category>` の term。その entry が何であるかの自己記述。 */
   readonly category: string;
+  /** 中身の言語。 */
+  readonly language: string;
 }
 
 function articleEntry(article: PublicArticle): FeedEntry {
@@ -57,6 +59,7 @@ function articleEntry(article: PublicArticle): FeedEntry {
      * Post Type Discovery が `p-name` と `e-content` から導く型 (article) とも一致する。
      */
     category: "article",
+    language: article.language,
   };
 }
 
@@ -72,6 +75,7 @@ function slideEntry(slide: PublicSlide): FeedEntry {
     updatedOn: slide.publishedOn,
     // All のフィードで記事と混ざるので、何であるかを term で名乗る。
     category: "slide",
+    language: slide.language,
   };
 }
 
@@ -80,8 +84,11 @@ function entryXml(origin: string, entry: FeedEntry): string {
   /*
    * `<id>` はページの URL そのもの。URL を動かせば id も動き、購読者には 1 回だけ全件が
    * 新着に見える (ADR 0032)。それを飲んで、URL と別の識別子を持たない。
+   *
+   * `xml:lang` は feed 全体ではなく entry ごとに付ける。言語は記事ごとに DTO が持つ
+   * もので、いずれ記事によって違う言語になる (`<slug>.<lang>.md`)。
    */
-  return `  <entry>
+  return `  <entry xml:lang="${escapeXml(entry.language)}">
     <title>${escapeXml(entry.title)}</title>
     <link href="${url}"/>
     <id>${url}</id>

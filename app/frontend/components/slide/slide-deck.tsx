@@ -36,7 +36,7 @@ const ACTIVATION_KEYS = new Set(["Enter", " "]);
 const INTERACTIVE = "a, button, summary, input, textarea, select, [role='dialog']";
 
 /**
- * スライドを再生する (ADR 0052)。
+ * スライドを再生する (ADR 0058)。
  *
  * **サーバーは全ページを縦に並べて描く。** JavaScript が動き出したら `data-playing` を
  * 立て、そこから先は 1 ページずつ見せる。動かない環境・クローラー・印刷には、縦に

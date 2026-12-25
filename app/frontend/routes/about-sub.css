@@ -1,0 +1,27 @@
+/*
+ * /about の下層ページ (/about/<slug>) の最小の組み。
+ *
+ * 面 (.sheet) の上で、頭 (戻る導線と題) と中身を縦に積むだけ。色・線・書体は
+ * design-system/tokens.css のトークンから取り、ここに生の値を書かない。器は部品の
+ * .sheet-page。
+ */
+
+/* 見つからなかったときの一枚の題。 */
+.about-sub-title {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* 見つからなかったとき・まだ中身が無いときの一枚。 */
+.about-sub-empty {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.about-sub-empty-text {
+  color: var(--sheet-ink-soft);
+}

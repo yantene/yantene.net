@@ -1,3 +1,4 @@
+import { DEFAULT_CONTENT_LANGUAGE } from "~/lib/content-language";
 import type { Slide } from "~/backend/domain/slide";
 import { plainDateToIso } from "~/backend/infra/d1/temporal";
 
@@ -27,6 +28,8 @@ export interface PublicSlide {
   readonly event: PublicSlideEvent | null;
   /** ページの数 (表紙と「参考」を含む)。 */
   readonly pageCount: number;
+  /** 中身の言語。UI の言語とは別 (`app/lib/content-language.ts`)。 */
+  readonly language: string;
 }
 
 export function toPublicSlide(slide: Slide): PublicSlide {
@@ -37,5 +40,6 @@ export function toPublicSlide(slide: Slide): PublicSlide {
     publishedOn: plainDateToIso(slide.publishedOn),
     event: slide.event?.toJSON() ?? null,
     pageCount: slide.pageCount,
+    language: DEFAULT_CONTENT_LANGUAGE,
   };
 }

@@ -11,6 +11,7 @@ import { resolveCopyrightYears } from "~/backend/handlers/copyright";
 import { loadSlideDetailPage } from "~/backend/handlers/slides/pages.handler";
 import { Footer } from "~/frontend/components/layout/footer";
 import { Header } from "~/frontend/components/layout/header";
+import { MainContent } from "~/frontend/components/layout/main-content";
 import { MdastRenderer } from "~/frontend/components/mdast/mdast-renderer";
 import { SlideDeck } from "~/frontend/components/slide/slide-deck";
 import { AppLayout } from "~/frontend/layouts/app-layout";
@@ -19,7 +20,7 @@ import { cloudflareContext, localeRouteContext } from "~/frontend/lib/route-cont
 import { paginate, withoutPauses } from "~/lib/slides/deck";
 
 /*
- * スライド 1 本 (ADR 0052)。
+ * スライド 1 本 (ADR 0058)。
  *
  * 上にスライド、下に同じ原文を読み物として置く。**原文は 1 つで、姿が 2 つ。**
  * スライドには題・列挙・図・表が出て、地の文 (語り) は読み物の側に本文として出る。
@@ -126,6 +127,7 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
       event: slide.event,
       linkCards,
       siteOrigin: origin,
+      language: slide.language,
     };
   }, [slide, mdast, author, linkCards, origin]);
 
@@ -133,30 +135,33 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
 
   if (slide === null || mdast === null || context === null || transcript === null) {
     return (
-      <AppLayout>
+      <AppLayout tone="sheet">
         <Header />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-24 text-center">
+        <MainContent className="mx-auto w-full max-w-3xl flex-1 px-6 py-24 text-center">
           <h1 className="text-3xl font-bold">{t("slides.notFound.heading")}</h1>
           <p className="mt-4 text-base-content/60">{t("slides.notFound.description")}</p>
           <Link to="/slides" className="btn btn-primary press-control mt-8">
             {t("slides.notFound.backToList")}
           </Link>
-        </main>
+        </MainContent>
         <Footer copyright={copyright} />
       </AppLayout>
     );
   }
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       {/* 刷るのはスライドだけ。サイトの帯と読み物は画面にだけ出す (slide.css)。 */}
       <div className="slide-screen-only">
         <Header />
       </div>
-      <main className="slide-print-root mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-10">
+      <MainContent className="slide-print-root mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-10">
         <article className="slide-print-root h-entry flex flex-col gap-10">
           <header className="slide-screen-only flex flex-col gap-2">
-            <h1 className="p-name text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+            <h1
+              className="p-name text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
+              lang={slide.language}
+            >
               {slide.title}
             </h1>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/60">
@@ -201,6 +206,7 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
               {t("slides.transcript")}
             </h2>
             <MdastRenderer
+              lang={slide.language}
               // 「間」の印はスライドの時間の話なので、読み物には出さない。
               node={transcript}
               className="e-content"
@@ -209,7 +215,7 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
             />
           </section>
         </article>
-      </main>
+      </MainContent>
       <div className="slide-screen-only">
         <Footer copyright={copyright} />
       </div>

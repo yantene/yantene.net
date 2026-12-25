@@ -13,11 +13,12 @@ export default [
 
   // プロフィール。中身はコンテンツリポジトリの `profile.md` から来る (ADR 0041)。
   route("about", "routes/about.tsx"),
+  // `/about` の下。コンテンツリポジトリの `profile/<slug>.md` から来る下層ページ。
+  route("about/:page", "routes/about.$page.tsx"),
 
   // 作ったもの。中身はコンテンツリポジトリの `works/<slug>.md` から来る (ADR 0042)。
   // フィードは持たない (作ったものは購読するものではない)。
   route("works", "routes/works.tsx"),
-  route("works/:slug", "routes/works.$slug.tsx"),
 
   /*
    * ヘッダーのナビが指している、まだ中身の無い 2 つ。

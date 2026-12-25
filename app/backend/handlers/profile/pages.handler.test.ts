@@ -1,6 +1,6 @@
 import type { Root } from "mdast";
 import { describe, expect, it } from "vitest";
-import { loadAboutPage, loadProfile } from "./pages.handler";
+import { loadAboutPage, loadAboutSubPage, loadAboutSubPaths, loadProfile } from "./pages.handler";
 import {
   HistoryDate,
   HistoryEntry,
@@ -10,11 +10,7 @@ import {
   SocialAccount,
   Tagline,
 } from "~/backend/domain/profile";
-import { Work, WorkName, WorkSlug, WorkSummary } from "~/backend/domain/work";
-import {
-  D1ProfileCommandRepository,
-  D1WorkCommandRepository,
-} from "~/backend/infra/d1/repositories";
+import { D1ProfileCommandRepository } from "~/backend/infra/d1/repositories";
 import { createTestD1 } from "~/backend/infra/d1/test-helper";
 import { FALLBACK_PROFILE_NAME, PROFILE_PHOTO } from "~/lib/profile-fallback";
 import { R2ProfileContentCache } from "~/backend/infra/r2/r2-profile-content-cache";
@@ -27,7 +23,7 @@ const BODY: Root = {
 };
 
 function envWith(d1: D1Database, bucket: R2Bucket): Env {
-  return { D1: d1, R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1, R2: bucket } as unknown as Env;
 }
 
 async function seedProfile(d1: D1Database): Promise<void> {
@@ -95,47 +91,6 @@ describe("loadAboutPage", () => {
         image: `${ORIGIN}${PROFILE_PHOTO}`,
       },
     });
-  });
-
-  /*
-   * ページごと「準備中」の一枚に倒れるので、作品だけ返しても出る場所が無い。
-   * `noindex` を立てたページに中身がある、というちぐはぐも作らない。
-   */
-  it("returns no works while the profile is missing", async () => {
-    const d1 = createTestD1();
-    const { bucket } = createTestR2();
-    await new D1WorkCommandRepository(d1).upsert(
-      Work.create({
-        slug: WorkSlug.create("infoholick"),
-        name: WorkName.create("infoholick"),
-        summary: WorkSummary.create("読んだものを覚えておくやつ。"),
-        position: 0,
-        sourceHash: "h1",
-      }),
-    );
-
-    const data = await loadAboutPage(envWith(d1, bucket), ORIGIN);
-    expect(data.profile).toBeNull();
-    expect(data.works).toEqual([]);
-  });
-
-  it("returns the works alongside the profile", async () => {
-    const d1 = createTestD1();
-    const { bucket } = createTestR2();
-    await seedProfile(d1);
-    await new R2ProfileContentCache(bucket).putMdast(BODY);
-    await new D1WorkCommandRepository(d1).upsert(
-      Work.create({
-        slug: WorkSlug.create("infoholick"),
-        name: WorkName.create("infoholick"),
-        summary: WorkSummary.create("読んだものを覚えておくやつ。"),
-        position: 0,
-        sourceHash: "h1",
-      }),
-    );
-
-    const data = await loadAboutPage(envWith(d1, bucket), ORIGIN);
-    expect(data.works.map((work) => work.slug)).toEqual(["infoholick"]);
   });
 
   it("returns the profile and its body", async () => {
@@ -236,50 +191,20 @@ describe("loadAboutPage", () => {
     });
   });
 
-  /**
-   * 章に畳み直すのは出す側。**並べ替えない。**
-   *
-   * 章の順は最初に現れた位置、章の中の順は書いた順。年でも章名でもソートしない
-   * (並びは書き手のもので、同じ年に卒業と入学が並ぶときどちらを先に置くかを
-   * 機械が決める理由が無い)。
+  /*
+   * 経歴は運ばない。どの画面も出さないので、`/about` の応答にも載せない (ADR 0057)。
+   * 経歴は `/about` の本文の地の文で語る。
    */
-  it("folds the history into chapters in the order they appear", async () => {
+  it("does not carry the history", async () => {
     const d1 = createTestD1();
     const { bucket } = createTestR2();
     await seedProfile(d1);
     await new R2ProfileContentCache(bucket).putMdast(BODY);
 
-    const { history } = await loadAboutPage(envWith(d1, bucket), ORIGIN);
+    const data = await loadAboutPage(envWith(d1, bucket), ORIGIN);
 
-    expect(history.map((chapter) => chapter.chapter)).toEqual(["高校", "大学"]);
-    expect(history[0]?.entries.map((entry) => [entry.date, entry.text])).toEqual([
-      ["2012-03", "卒業"],
-      ["2011", "入学"],
-    ]);
-    // 書いていない欄は null で渡す (loader の応答に undefined は残らない)。
-    expect(history[0]?.entries[0]?.until).toBeNull();
-    expect(history[1]?.entries[0]?.until).toBe("2012-04-05");
-    expect(history[0]?.entries[0]?.url).toBeNull();
-    expect(history[0]?.entries[0]?.note).toBeNull();
-    expect(history[1]?.entries[0]?.url).toBe("https://example.com/");
-    expect(history[1]?.entries[0]?.note).toBe("補足");
-  });
-
-  it("returns no history when none is written", async () => {
-    const d1 = createTestD1();
-    const { bucket } = createTestR2();
-    await new D1ProfileCommandRepository(d1).upsert(
-      Profile.create({
-        name: ProfileName.create("やんてね"),
-        tagline: Tagline.create("東京で Web 開発者をやっています。"),
-        socials: [],
-        sourceHash: "h1",
-      }),
-      [],
-    );
-    await new R2ProfileContentCache(bucket).putMdast(BODY);
-
-    expect((await loadAboutPage(envWith(d1, bucket), ORIGIN)).history).toEqual([]);
+    expect(data).not.toHaveProperty("history");
+    expect(JSON.stringify(data)).not.toContain("卒業");
   });
 
   /**
@@ -301,6 +226,7 @@ describe("loadAboutPage", () => {
     expect(Object.keys(jsonLd ?? {}).toSorted()).toEqual([
       "@context",
       "@type",
+      "inLanguage",
       "isPartOf",
       "mainEntity",
       "url",
@@ -318,14 +244,8 @@ describe("loadAboutPage", () => {
     expect(JSON.stringify(jsonLd)).not.toContain("卒業");
   });
 
-  /*
-   * ⚠️ **読めない行でページごと落とさない。** 倒れ方は読む口ごとに分かれる。
-   *
-   * 経歴だけが読めないなら、落とすのはその節だけ。名前も自己紹介も作ったものも出せる
-   * ものを、ページごと 500 にする理由が無い。以前はトップと記事ページが既定の h-card に
-   * 倒れるのに `/about` だけ ErrorBoundary に落ちていた (#519)。
-   */
-  it("drops only the history section when a stored history row is unreadable", async () => {
+  /* 経歴は引かないので、保存されている経歴の行が読めなくてもページは出る。 */
+  it("renders the page even when a stored history row is unreadable", async () => {
     const d1 = createTestD1();
     const { bucket } = createTestR2();
     await seedProfile(d1);
@@ -338,7 +258,6 @@ describe("loadAboutPage", () => {
     const data = await loadAboutPage(envWith(d1, bucket), ORIGIN);
 
     expect(data.profile?.name).toBe("やんてね");
-    expect(data.history).toEqual([]);
   });
 
   /** プロフィールそのものが読めないときは、ページごと「準備中」に倒す (500 にしない)。 */
@@ -371,12 +290,173 @@ describe("loadAboutPage", () => {
     });
   });
 
+  /* `/about` から下層ページへ張るための一覧。slug の昇順。 */
+  it("lists the sub pages by slug", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await seedProfile(d1);
+    const cache = new R2ProfileContentCache(bucket);
+    await cache.putMdast(BODY);
+    await cache.putPage("gear", { title: "機材", mdast: BODY });
+    await cache.putPage("desk", { title: "Desk", mdast: BODY });
+
+    const data = await loadAboutPage(envWith(d1, bucket), ORIGIN);
+
+    expect(data.subPages).toEqual([
+      { slug: "desk", title: "Desk" },
+      { slug: "gear", title: "機材" },
+    ]);
+  });
+
+  it("returns no sub pages when none are synced", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await seedProfile(d1);
+    await new R2ProfileContentCache(bucket).putMdast(BODY);
+
+    expect((await loadAboutPage(envWith(d1, bucket), ORIGIN)).subPages).toEqual([]);
+  });
+
+  /* プロフィールが無ければ下層ページは 404。R2 に残っていても導線は返さない。 */
+  it("returns no sub pages while the profile is missing", async () => {
+    const { bucket } = createTestR2();
+    await new R2ProfileContentCache(bucket).putPage("gear", { title: "機材", mdast: BODY });
+
+    expect((await loadAboutPage(envWith(createTestD1(), bucket), ORIGIN)).subPages).toEqual([]);
+  });
+
   it("fails loudly when the body is missing from R2", async () => {
     const d1 = createTestD1();
     const { bucket } = createTestR2();
     await seedProfile(d1);
 
     await expect(loadAboutPage(envWith(d1, bucket), ORIGIN)).rejects.toThrow("missing from R2");
+  });
+});
+
+describe("loadAboutSubPage", () => {
+  const GEAR: Root = {
+    type: "root",
+    children: [{ type: "paragraph", children: [{ type: "text", value: "機材の遍歴。" }] }],
+  };
+
+  it("returns the page with its title, description and body", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await seedProfile(d1);
+    await new R2ProfileContentCache(bucket).putPage("gear", {
+      title: "Gear",
+      description: "使ってきた機材。",
+      mdast: GEAR,
+    });
+
+    const data = await loadAboutSubPage(envWith(d1, bucket), ORIGIN, "gear");
+
+    expect(data.page).toEqual({
+      slug: "gear",
+      title: "Gear",
+      description: "使ってきた機材。",
+      language: "ja",
+    });
+    expect(data.mdast).toEqual(GEAR);
+    expect(data.linkCards).toEqual({});
+    // `<title>` に名前を出すために書き手も運ぶ。
+    expect(data.profile?.name).toBe("やんてね");
+    expect(data.jsonLd).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      url: `${ORIGIN}/about/gear`,
+      isPartOf: { "@id": `${ORIGIN}/#website` },
+      inLanguage: "ja",
+      about: {
+        "@type": "Person",
+        "@id": `${ORIGIN}/#person`,
+        name: "やんてね",
+        url: `${ORIGIN}/about`,
+      },
+    });
+  });
+
+  it("returns a null description when none is written", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await seedProfile(d1);
+    await new R2ProfileContentCache(bucket).putPage("gear", { title: "Gear", mdast: GEAR });
+
+    const data = await loadAboutSubPage(envWith(d1, bucket), ORIGIN, "gear");
+
+    expect(data.page?.description).toBeNull();
+  });
+
+  /* 無い slug は 404 の状態。throw しない。見つからないページは構造化データも名乗らない。 */
+  it("returns the not-found state for a slug that does not exist", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await seedProfile(d1);
+
+    const data = await loadAboutSubPage(envWith(d1, bucket), ORIGIN, "nope");
+
+    expect(data).toEqual({ profile: null, page: null, mdast: null, linkCards: {}, jsonLd: null });
+  });
+
+  /* slug として読めない字は、R2 にも D1 にも触らずに 404。 */
+  it.each(["a--b", "Gear", "../mdast"])(
+    "answers %s as not found without touching storage",
+    async (slug) => {
+      const data = await loadAboutSubPage({} as unknown as Env, ORIGIN, slug);
+
+      expect(data.page).toBeNull();
+    },
+  );
+
+  /*
+   * ⚠️ R2 に在ることを配信の条件にしない。同期が下層ページの書き込みまで進んで D1 の
+   * 手前で落ちると、行の無いページが R2 に残る (アセットと同じ。#316)。
+   */
+  it("answers as not found while the profile is not synced, even if R2 has the page", async () => {
+    const { bucket } = createTestR2();
+    await new R2ProfileContentCache(bucket).putPage("gear", { title: "Gear", mdast: GEAR });
+
+    const data = await loadAboutSubPage(envWith(createTestD1(), bucket), ORIGIN, "gear");
+
+    expect(data.page).toBeNull();
+    expect(data.jsonLd).toBeNull();
+  });
+
+  /* 保存されている行が読めないときも 500 にしない。名前を出せないので 404 に倒す。 */
+  it("answers as not found when the stored profile is unreadable", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await seedProfile(d1);
+    await new R2ProfileContentCache(bucket).putPage("gear", { title: "Gear", mdast: GEAR });
+    await d1
+      .prepare("UPDATE profile_socials SET platform = ? WHERE profile_id = ?")
+      .bind("retired-platform", "profile")
+      .run();
+
+    const data = await loadAboutSubPage(envWith(d1, bucket), ORIGIN, "gear");
+
+    expect(data.page).toBeNull();
+  });
+});
+
+describe("loadAboutSubPaths", () => {
+  /* 経歴が書いてあっても年表のページは載せない (ADR 0057)。 */
+  it("lists every sub page, without a history page", async () => {
+    const d1 = createTestD1();
+    const { bucket } = createTestR2();
+    await seedProfile(d1);
+    const cache = new R2ProfileContentCache(bucket);
+    await cache.putPage("gear", { title: "Gear", mdast: BODY });
+    await cache.putPage("desk", { title: "Desk", mdast: BODY });
+
+    expect(await loadAboutSubPaths(envWith(d1, bucket))).toEqual(["/about/desk", "/about/gear"]);
+  });
+
+  it("lists nothing when no sub page is synced", async () => {
+    const { bucket } = createTestR2();
+
+    expect(await loadAboutSubPaths(envWith(createTestD1(), bucket))).toEqual([]);
   });
 });
 

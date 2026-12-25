@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "aecd918d-5916-4f84-ad4b-39fb52b7f3ce",
-  "prevId": "08360748-3e45-4861-a472-130a1e63e1a5",
+  "id": "5efc1de5-de4c-4d15-9434-ec73f3a8068b",
+  "prevId": "1e4da72c-bb6f-4ce6-ae68-3779503efce3",
   "tables": {
     "article_embeddings": {
       "name": "article_embeddings",
@@ -495,6 +495,43 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "notification_quotas": {
+      "name": "notification_quotas",
+      "columns": {
+        "channel": {
+          "name": "channel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "day": {
+          "name": "day",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sent": {
+          "name": "sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "notification_quotas_channel_day_pk": {
+          "columns": ["channel", "day"],
+          "name": "notification_quotas_channel_day_pk"
+        }
+      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },

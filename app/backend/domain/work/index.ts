@@ -13,7 +13,6 @@ export { InvalidWorkSlugError, WorkSlug } from "./work-slug.vo";
 export { InvalidWorkSummaryError, WorkSummary } from "./work-summary.vo";
 export { InvalidWorkUrlError, WorkUrl } from "./work-url.vo";
 export { Work } from "./work.entity";
-export { WORK_PATH_PREFIX, workPath } from "./work-path";
 export type { WorkId } from "./work.entity";
 export type { IWorkContentCache } from "./work-content-cache.interface";
 export type { IWorkCommandRepository } from "./work.command-repository.interface";

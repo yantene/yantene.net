@@ -1,5 +1,7 @@
 import type { SlideContext } from "./slide-page";
+import type { Image, Root } from "mdast";
 import { parseMarkdownBody } from "~/backend/services/markdown-body";
+import { mapTree } from "~/backend/services/mdast-tree";
 import { paginate } from "~/lib/slides/deck";
 import { SAMPLE_SLIDE_MARKDOWN } from "~/lib/slides/sample-deck";
 
@@ -9,7 +11,7 @@ import { SAMPLE_SLIDE_MARKDOWN } from "~/lib/slides/sample-deck";
  */
 export function sampleSlideContext(markdown: string = SAMPLE_SLIDE_MARKDOWN): SlideContext {
   return {
-    deck: paginate(parseMarkdownBody(markdown).mdast),
+    deck: paginate(withSampleImageSizes(parseMarkdownBody(markdown).mdast)),
     title: "Workers で作る個人サイト",
     author: "吉田 周平 (Shuhei YOSHIDA)",
     event: {
@@ -19,7 +21,23 @@ export function sampleSlideContext(markdown: string = SAMPLE_SLIDE_MARKDOWN): Sl
     },
     linkCards: {},
     siteOrigin: "https://yantene.net",
+    language: "ja",
   };
+}
+
+/** 見本の画像の寸法。本番では同期が画像に埋める (縦横比で置き方が決まるため)。 */
+const SAMPLE_IMAGE_SIZES: Readonly<Record<string, { width: number; height: number }>> = {
+  "/slide-samples/landscape.svg": { width: 1600, height: 900 },
+  "/slide-samples/portrait.svg": { width: 780, height: 1080 },
+};
+
+export function withSampleImageSizes(mdast: Root): Root {
+  return mapTree(mdast, (node) => {
+    const size = node.type === "image" ? SAMPLE_IMAGE_SIZES[node.url] : undefined;
+    return node.type === "image" && size !== undefined
+      ? ({ ...node, data: { ...node.data, hProperties: size } } satisfies Image)
+      : node;
+  });
 }
 
 export const sampleSlideLabels = {

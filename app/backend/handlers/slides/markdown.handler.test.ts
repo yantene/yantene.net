@@ -22,7 +22,7 @@ publishedOn: 2026-11-14
 `;
 
 function env(d1: D1Database, bucket: R2Bucket): Env {
-  return { D1: d1, R2: bucket } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1, R2: bucket } as unknown as Env;
 }
 
 function executionCtx(): ExecutionContext {
@@ -66,7 +66,7 @@ describe("createSlideMarkdownRouter GET /:slug.md", () => {
     const res = await createSlideMarkdownRouter().request(
       "/semantic-slides.md",
       {},
-      { ...env(d1, bucket), BASIC_AUTH_USER: "u", BASIC_AUTH_PASS: "p" },
+      { ...env(d1, bucket), BASIC_AUTH: "required", BASIC_AUTH_USER: "u", BASIC_AUTH_PASS: "p" },
     );
 
     expect(res.headers.get("Cache-Control")).toContain("private");

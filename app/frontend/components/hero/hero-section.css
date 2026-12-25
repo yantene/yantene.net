@@ -2,7 +2,7 @@
  * ヒーロー。空 (Celestim)・街並み・時刻の目盛りが、ひとつの時計として同じ周期で動く。
  *
  * その周期は --day-cycle が持つ。Celestim もこの値を読むので、ここを変えると
- * 空・太陽・月・雲・目盛りがまとめて追随する。
+ * 空・太陽・月・雲・観覧車・目盛りがまとめて追随する。
  */
 
 /*
@@ -29,7 +29,7 @@
    * 太さが幅ごとに変わるため、vector-effect: non-scaling-stroke と組みで使い、
    * 画面上の太さをここで決める。歩行者は塗りだけの絵なので関係しない。
    */
-  --ink-width: 1px;
+  --ink-width: var(--sheet-city-stroke);
 }
 
 /* 全周期を短時間で確かめたいとき (主に Storybook) 用。 */
@@ -57,16 +57,30 @@
   content: "";
   position: absolute;
   /*
-   * 覆うのは文字のあたりから街の上部まで。余白いっぱいに広げるとヒーロー一面が白く
-   * 霞んでしまうので、余白ぶんを戻したうえで裾を街へ少しだけ届かせる。空と本文の境が
-   * 曖昧になり、光そのものは目に留まらなくなる。中心をやや上に寄せているのは、
-   * 下へ伸ばしたぶん文字が楕円の端に来ないようにするため。
+   * 上はヒーローの上端まで、下は街の上部まで。裾を街へ少しだけ届かせると、空と本文の
+   * 境が曖昧になり、光そのものは目に留まらなくなる。
+   *
+   * ⚠️ **上端を内側へ下げないこと。** 楕円は箱の縁で透明になりきるとは限らず、縁の
+   * 手前で残っていた白が縁で急に 0 になる。上端を文字の少し上 (2rem) に置いていた
+   * ときは、ナビのすぐ上に横一直線の段差が出ていた (#580)。ヒーローの上端の先は
+   * ページの最上端なので、ここなら切れ目が見えない。
    */
-  inset: calc(var(--intro-pad-top) - 4rem) -2rem calc(var(--intro-pad-bottom) - 7.5rem);
+  inset: 0 -2rem calc(var(--intro-pad-bottom) - 7.5rem);
   /* 文字より奥へ。位置指定した要素は既定では通常フローの文字より手前に来てしまう。 */
   z-index: -1;
+  /*
+   * 中心をやや上に寄せているのは、下へ伸ばしたぶん文字が楕円の端に来ないようにするため。
+   * 余白いっぱいに大きく広げるとヒーロー一面が白く霞むので、白いのは文字のあたりだけ。
+   *
+   * 中心と縦の半径の % は、箱の高さ (幅 390 〜 1920px で 430 〜 446px) に対する値。
+   * 本文の行数が変わって箱の高さが大きく動くと、光の形も一緒に伸び縮みする。
+   *
+   * 縦の半径を長さとの calc (`calc(62% - 1rem)` など) で書いてはいけない。Chrome は
+   * radial-gradient の大きさに % と長さを混ぜた calc を受け付けず、背景ごと捨てる
+   * (光が消えるだけで、何も言わない)。
+   */
   background: radial-gradient(
-    ellipse 64% 62% at 50% 42%,
+    ellipse 64% 57.5% at 50% 46%,
     rgb(255 255 255 / 44%),
     rgb(255 255 255 / 26%) 48%,
     transparent 80%
@@ -121,7 +135,23 @@
   overflow: hidden;
   pointer-events: none;
   /* 街の輪郭の色。素材が currentColor で受けるので、濃さを変えるならここ。 */
-  color: #9488d3;
+  color: var(--sheet-city-line);
+  /*
+   * 雲が名乗りの字と出ていく先の印の裏を通らないよう、真ん中の帯の上のほうだけ街の絵を抜く。
+   * 雲は絵の上 4 割を流れ、名乗りは真ん中の 24rem に収まる。2 枚のマスクは足し合わされ、
+   * 「下 6 割」か「真ん中の帯の外」のどちらかに当たる所が見える。真ん中の帯には背の高い
+   * 建物が無い (歩く人のために空けてある) ので、抜けるのは雲だけになる。上 4 割に頭を
+   * 出す観覧車は帯の左の外にあり、狭い画面で右肩が帯の縁のぼかしにわずかに掛かるに留まる。
+   */
+  mask-image:
+    linear-gradient(to bottom, transparent 42%, #000 46%),
+    linear-gradient(
+      to right,
+      #000 calc(50% - 15rem),
+      transparent calc(50% - 12rem),
+      transparent calc(50% + 12rem),
+      #000 calc(50% + 15rem)
+    );
 }
 
 .cityscape-svg {
@@ -162,8 +192,70 @@
     calc(var(--day-cycle) * var(--clock-shift-days)) linear infinite;
 }
 
+/*
+ * 観覧車が回る。1 日に 1 周。実物の 15 分で 1 周 (1 日 96 周) に合わせると、この時計では
+ * 3 秒で 1 周することになり、街の中でいちばん忙しいものになってしまう。回っていると
+ * 気づくかどうかの速さに留める。
+ *
+ * 周回数は整数にすること。時計を巻き戻すときの底上げ (day-clock.ts の
+ * liftToStayPositive) は 1 日の整数倍だけ位相をずらすので、1 日で元の向きに戻らないと
+ * そこで輪が飛ぶ。
+ *
+ * 回す中心は座標で書かず、輪 (#wheel-rotor) 自身の外接矩形の中心に取る。輪とゴンドラが
+ * 軸に対して点対称に並んでいる間は、それが軸の位置になる。素材の側で軸を動かしても
+ * ここを直さずに済む。
+ */
+@keyframes cityscape-wheel-turn {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cityscape-svg #wheel-rotor,
+.cityscape-svg .gondola {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cityscape-wheel-turn var(--day-cycle) calc(var(--day-cycle) * var(--clock-shift-days))
+    linear infinite;
+}
+
+/*
+ * ゴンドラは輪と同じ角度だけ逆に回して、床を水平に保つ。同じ keyframes を逆向きに
+ * 再生するので、輪とずれることがない。
+ */
+.cityscape-svg .gondola {
+  animation-direction: reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cityscape-svg #clouds {
+  .cityscape-svg #clouds,
+  .cityscape-svg #wheel-rotor,
+  .cityscape-svg .gondola {
     animation-play-state: paused;
   }
+}
+
+/*
+ * 空の奥行き。空は 1 色で塗られているので、そのままだと紙を貼ったように平たい。
+ * 上を少し深く、地平線に向けて白く霞ませて、遠くまで続いて見えるようにする。
+ *
+ * 載せるのは空の器の上で、街・字・目盛りより奥。太陽と月も地平線の近くで霞む。
+ * 字の後ろは明るくなる向きにしか動かないので、可読性の下限 (celestim.test.tsx) は下がらない。
+ */
+.hero-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(72 110 214 / 16%),
+    rgb(72 110 214 / 0%) 34%,
+    rgb(255 255 255 / 0%) 46%,
+    rgb(255 255 255 / 62%) 88%
+  );
+  pointer-events: none;
 }

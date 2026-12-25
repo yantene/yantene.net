@@ -6,6 +6,10 @@ on:
     branches:
       - main
 
+# cf は既定で利用状況を Cloudflare へ送る。CI からは送らない (公式の CI の例と同じ)。
+env:
+  CF_SEND_TELEMETRY: "false"
+
 jobs:
   code-quality:
     runs-on: ubuntu-latest
@@ -31,7 +35,7 @@ jobs:
       - name: Run ${{ matrix.name }}
         run: ${{ matrix.command }}
 
-  wrangler-config:
+  cloudflare-config:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -41,8 +45,8 @@ jobs:
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
 
-      - name: Validate wrangler.jsonc
-        run: pnpm run wrangler:check
+      - name: Validate cloudflare.config.ts
+        run: pnpm run config:check
 
   migration-check:
     runs-on: ubuntu-latest

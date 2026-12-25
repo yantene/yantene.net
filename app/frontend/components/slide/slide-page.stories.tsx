@@ -21,7 +21,7 @@ const meta: Meta<typeof SlidePage> = {
   args: { context, step: Number.POSITIVE_INFINITY, number: 1, page: pageAt(0) },
   decorators: [
     (Story) => (
-      <div className="w-full max-w-5xl px-6">
+      <div className="sheet w-full max-w-5xl px-6">
         <div className="slide-frame is-current">
           <Story />
         </div>

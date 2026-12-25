@@ -187,3 +187,35 @@ describe("D1ContentReactionCommandRepository", () => {
     });
   });
 });
+
+describe("D1ContentReactionQueryRepository.listByContents", () => {
+  it("id ごとに多い順でまとめ、付いていない id は鍵に出さない", async () => {
+    const { articleId, commands, queries } = await setup();
+
+    await commands.increment(articleRef(articleId), LIKE);
+    await commands.increment(articleRef(articleId), PARTY);
+    await commands.increment(articleRef(articleId), PARTY);
+
+    const found = await queries.listByContents("article", [articleId, "nobody"]);
+    expect([...found]).toEqual([
+      [
+        articleId,
+        [
+          { emoji: "🎉", count: 2 },
+          { emoji: "❤️", count: 1 },
+        ],
+      ],
+    ]);
+  });
+
+  it("取り消されて 0 になったものと、頼んでいない記事のものは返さない", async () => {
+    const { articleId, commands, queries } = await setup();
+
+    await commands.increment(articleRef(articleId), LIKE);
+    expect((await queries.listByContents("article", ["nobody"])).size).toBe(0);
+    expect((await queries.listByContents("article", [])).size).toBe(0);
+
+    await commands.decrement(articleRef(articleId), LIKE);
+    expect((await queries.listByContents("article", [articleId])).size).toBe(0);
+  });
+});

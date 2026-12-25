@@ -34,7 +34,7 @@ function unpersistedArticle(params: {
 }
 
 function env(d1: D1Database): Env {
-  return { D1: d1 } as unknown as Env;
+  return { BASIC_AUTH: "off", D1: d1 } as unknown as Env;
 }
 
 describe("GET /feed.xml", () => {
@@ -72,7 +72,9 @@ describe("GET /feed.xml", () => {
     const res = await createTestApp().request("https://example.test/feed.xml", {}, env(d1));
     const body = await res.text();
 
-    expect(body).toContain("<entry>");
+    // 中身の言語は entry ごとに言う。feed 全体の言語ではない。
+    expect(body).toContain('<entry xml:lang="ja">');
+    expect(body).not.toMatch(/<feed[^>]*xml:lang/);
     expect(body).toContain("https://example.test/articles/hello-world");
     // XML エスケープされていること
     expect(body).toContain("Hello &amp; World");
@@ -157,7 +159,7 @@ describe("種別ごとのフィード", () => {
     const body = await res.text();
 
     expect(res.status).toBe(200);
-    expect(body).not.toContain("<entry>");
+    expect(body).not.toContain("<entry");
     expect(body).not.toContain("hello-world");
   });
 
@@ -208,7 +210,7 @@ describe("書き手の名乗り", () => {
   });
 });
 
-describe("スライドのフィード (ADR 0052)", () => {
+describe("スライドのフィード (ADR 0058)", () => {
   it("/feed/slides.xml はスライドを entry として載せる", async () => {
     const d1 = createTestD1();
     await seedSlide(d1, { title: "意味 & 見た目", summary: "語りの書き出し。" });
@@ -242,7 +244,7 @@ describe("スライドのフィード (ADR 0052)", () => {
 
     const body = await (await createTestApp().request("/feed/articles.xml", {}, env(d1))).text();
 
-    expect(body).not.toContain("<entry>");
+    expect(body).not.toContain("<entry");
   });
 
   it("/feed/notes.xml はスライドを載せない", async () => {
@@ -251,7 +253,7 @@ describe("スライドのフィード (ADR 0052)", () => {
 
     const body = await (await createTestApp().request("/feed/notes.xml", {}, env(d1))).text();
 
-    expect(body).not.toContain("<entry>");
+    expect(body).not.toContain("<entry");
   });
 
   /*
@@ -297,7 +299,7 @@ describe("スライドのフィード (ADR 0052)", () => {
 
     const body = await (await createTestApp().request("/feed.xml", {}, env(d1))).text();
 
-    expect(body.match(/<entry>/gu)).toHaveLength(20);
+    expect(body.match(/<entry /gu)).toHaveLength(20);
     expect(body).toContain("/slides/newest-slide");
     // いちばん古い記事が押し出される。
     expect(body).not.toContain("/articles/article-0<");
@@ -338,7 +340,7 @@ describe("スライドの status とフィード", () => {
 
     const body = await (await createTestApp().request("/feed/slides.xml", {}, env(d1))).text();
 
-    expect(body.match(/<entry>/g)).toHaveLength(1);
+    expect(body.match(/<entry /g)).toHaveLength(1);
     expect(body).toContain("/slides/a-published");
   });
 });

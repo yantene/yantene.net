@@ -6,7 +6,11 @@ import type { JsonLdData, PageMetaBase } from "~/frontend/lib/page-meta";
 import { resolveCopyrightYears } from "~/backend/handlers/copyright";
 import { Footer } from "~/frontend/components/layout/footer";
 import { Header } from "~/frontend/components/layout/header";
+import { PageFoot } from "~/frontend/components/sheet/page-foot";
+import { PageHead } from "~/frontend/components/sheet/page-head";
+import { SectionHead } from "~/frontend/components/sheet/section-head";
 import { AppLayout } from "~/frontend/layouts/app-layout";
+import { MainContent } from "~/frontend/components/layout/main-content";
 import { webPageJsonLd } from "~/backend/handlers/json-ld";
 import { buildPageMeta, translationsFor } from "~/frontend/lib/page-meta";
 import { localeRouteContext } from "~/frontend/lib/route-context";
@@ -46,6 +50,13 @@ export const ATTRIBUTIONS = [
     license: "SIL Open Font License 1.1",
     licenseHref: OPEN_FONT_LICENSE_URL,
     usageKey: "licenses.usage.stixTwoMath",
+  },
+  {
+    name: "JetBrains Mono",
+    href: "https://www.jetbrains.com/lp/mono/",
+    license: "SIL Open Font License 1.1",
+    licenseHref: OPEN_FONT_LICENSE_URL,
+    usageKey: "licenses.usage.jetbrainsMono",
   },
 ] as const satisfies readonly {
   name: string;
@@ -100,71 +111,80 @@ export default function Legal({ loaderData }: Route.ComponentProps): React.JSX.E
   const { copyright } = loaderData;
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       <Header />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("legal.title")}</h1>
+      <MainContent className="flex flex-1 flex-col">
+        <div className="sheet-page flex-1">
+          <PageHead name={t("legal.title")} />
 
-        <h2 className="mt-8 text-lg font-semibold text-foreground">{t("licenses.title")}</h2>
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t("licenses.lead")}</p>
+          <section className="sheet-section">
+            <SectionHead name={t("licenses.title")} />
+            <div className="sheet-measure">
+              <p className="text-sm leading-relaxed text-muted-foreground">{t("licenses.lead")}</p>
 
-        {/*
+              {/*
           1 件ずつが「何に使っていて、誰の成果で、どのライセンスか」の 3 つを持つ。
           表にしないのは、狭い画面で横に溢れるのと、件数が少ないうちは箇条書きのほうが
           読めるため。
         */}
-        <ul className="mt-8 flex flex-col gap-6">
-          {ATTRIBUTIONS.map((attribution) => (
-            <li key={attribution.name} className="border-l-2 border-border pl-4">
-              <p className="text-base font-semibold text-foreground">
+              <ul className="mt-8 flex flex-col gap-6">
+                {ATTRIBUTIONS.map((attribution) => (
+                  <li key={attribution.name} className="border-l-2 border-border pl-4">
+                    <p className="text-base font-semibold text-foreground">
+                      <a
+                        href={attribution.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={linkClassName}
+                      >
+                        {attribution.name}
+                      </a>
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">{t(attribution.usageKey)}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {t("licenses.licenseLabel")}:{" "}
+                      <a
+                        href={attribution.licenseHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={linkClassName}
+                      >
+                        {attribution.license}
+                      </a>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-10 text-sm leading-relaxed text-muted-foreground">
+                {t("licenses.rest.lead")}{" "}
                 <a
-                  href={attribution.href}
+                  href={REPOSITORY_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className={linkClassName}
+                  className={`${linkClassName} inline-flex items-center gap-1.5`}
                 >
-                  {attribution.name}
+                  <SiGithub className="brand-mark" aria-hidden="true" />
+                  {t("licenses.rest.linkLabel")}
                 </a>
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">{t(attribution.usageKey)}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("licenses.licenseLabel")}:{" "}
-                <a
-                  href={attribution.licenseHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={linkClassName}
-                >
-                  {attribution.license}
-                </a>
+            </div>
+          </section>
+
+          <section className="sheet-section">
+            <SectionHead name={t("legal.affiliate.heading")} />
+            <div className="sheet-measure">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {t("legal.affiliate.lead")}
               </p>
-            </li>
-          ))}
-        </ul>
-
-        <p className="mt-10 text-sm leading-relaxed text-muted-foreground">
-          {t("licenses.rest.lead")}{" "}
-          <a
-            href={REPOSITORY_URL}
-            target="_blank"
-            rel="noreferrer"
-            className={`${linkClassName} inline-flex items-center gap-1.5`}
-          >
-            <SiGithub className="brand-mark" aria-hidden="true" />
-            {t("licenses.rest.linkLabel")}
-          </a>
-        </p>
-
-        <h2 className="mt-12 text-lg font-semibold text-foreground">
-          {t("legal.affiliate.heading")}
-        </h2>
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          {t("legal.affiliate.lead")}
-        </p>
-        <p lang="ja" className="mt-2 text-sm leading-relaxed text-foreground">
-          {AMAZON_ASSOCIATES_STATEMENT}
-        </p>
-      </main>
+              <p lang="ja" className="mt-2 text-sm leading-relaxed text-foreground">
+                {AMAZON_ASSOCIATES_STATEMENT}
+              </p>
+            </div>
+          </section>
+        </div>
+        <PageFoot />
+      </MainContent>
       <Footer copyright={copyright} />
     </AppLayout>
   );

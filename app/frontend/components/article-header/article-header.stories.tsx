@@ -9,7 +9,13 @@ const meta: Meta<typeof ArticleHeader> = {
     title: "はじめての記事",
     imageUrl: "https://picsum.photos/seed/yantene/1200/514",
     publishedOn: "2026-05-08",
+    language: "ja",
     origin: "https://yantene.net",
+    realName: "吉田 周平",
+    realNameEn: "Shuhei YOSHIDA",
+    readingMinutes: 8,
+    // 道具の帯 (ArticleActions) はデータルータの中でしか動かないので、ここでは置かない。
+    actions: null,
   },
   decorators: [
     // 記事ページと同じ幅に置く。表題の折り返しは幅で決まる。

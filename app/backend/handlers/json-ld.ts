@@ -49,6 +49,17 @@ export function websiteReference(origin: string): JsonLdNode {
 }
 
 /**
+ * 中身の言語 (`inLanguage`)。記事 (`BlogPosting`)・`/about`
+ * (`ProfilePage`) が、中身の DTO が持つ `language` をそのまま渡す。
+ *
+ * **UI の言語 (`<html lang>`) を渡さないこと。** 英語の UI で開いても、本文は書かれた
+ * 言語のまま出ている。構造化データが言うのは中身のほうの言語。
+ */
+export function inLanguage(language: string): JsonLdNode {
+  return { inLanguage: language };
+}
+
+/**
  * 書き手についてのページ (`/about`) の URL。Person の `url` と、そのページ自身
  * (`ProfilePage`) の `url` が指す先。
  */
@@ -173,8 +184,15 @@ export function personReference(origin: string, profile: PublicProfile | null): 
  */
 const SITE_NAME = "やんてね";
 
-/** サイトの別名。ドメインで呼ばれることがあるので、そちらでも同じサイトだと分かるようにする。 */
-const SITE_ALTERNATE_NAME = "yantene.net";
+/**
+ * サイトの別名。どちらで呼ばれても同じサイトだと分かるようにする。
+ *
+ * - `yantene`: 英語で読みに来た相手の `<title>` と `og:site_name` はこの字になる (翻訳
+ *   リソースの `meta.title`)。クローラーは言語を指定せずに読むことが多いので、構造化データの
+ *   名前 (「やんてね」) とページの見える側の名前が食い違って見える。別名として名乗っておく
+ * - `yantene.net`: ドメインで呼ばれることがある
+ */
+const SITE_ALTERNATE_NAMES = ["yantene", "yantene.net"] as const;
 
 /**
  * `/about` の構造化データ。ページを `ProfilePage` として名乗り、その主題に書き手を置く。
@@ -192,6 +210,8 @@ export function profilePageJsonLd(origin: string, profile: PublicProfile | null)
     "@type": "ProfilePage",
     url: aboutUrl(origin),
     isPartOf: websiteReference(origin),
+    // 中身の言語はプロフィールから来る。同期の前は中身が無いので言わない (profileFields と同じ)。
+    ...(profile === null ? {} : inLanguage(profile.language)),
     mainEntity: personNode(origin, profile),
   };
 }
@@ -220,11 +240,38 @@ export function webPageJsonLd(origin: string, path: string): JsonLdNode {
 }
 
 /**
+ * `/about` の下層ページ (`/about/<slug>`) の構造化データ。ページを
+ * `WebPage` として名乗り、**書き手についてのページだ**と言う (`about`)。
+ *
+ * `mainEntity` ではなく `about` で指す。書き手を主題に据えるページは `/about`
+ * (`ProfilePage`) の 1 枚で、ここは書き手の一面 (機材など) を扱うページ。書き手への
+ * 参照は記事の `author` と同じもの (`personReference`) で、本体は写さない。
+ *
+ * `language` は中身の言語。中身がまだ無いとき (準備中) は渡さない (`profilePageJsonLd` と
+ * 同じ)。
+ *
+ * ⚠️ **書き手の経歴を機械が読む形にしない。** 名乗るのは「書き手についてのページ」まで。`alumniOf` / `award` / `birthDate` / `worksFor` は足さない
+ * (`personNode` と同じ線引き)。
+ */
+export function aboutSubPageJsonLd(
+  origin: string,
+  path: string,
+  profile: PublicProfile | null,
+  language?: string,
+): JsonLdNode {
+  return {
+    ...pageInSite("WebPage", origin, path),
+    ...(language === undefined ? {} : inLanguage(language)),
+    about: personReference(origin, profile),
+  };
+}
+
+/**
  * 一覧のページ (`/articles`、`/works`、`/notes`、`/slides`) の構造化データ。ページを
  * `CollectionPage` として名乗る。
  *
- * **並んでいる中身は載せない。** 1 件ずつの記述はそれぞれのページ (`BlogPosting`、
- * `CreativeWork`) が持っていて、ここに写すと同じものを 2 か所で言うことになる。
+ * **並んでいる中身は載せない。** 記事の 1 件ずつの記述はそれぞれのページ (`BlogPosting`)
+ * が持っていて、ここに写すと同じものを 2 か所で言うことになる。
  */
 export function collectionPageJsonLd(origin: string, path: string): JsonLdNode {
   return pageInSite("CollectionPage", origin, path);
@@ -248,7 +295,7 @@ export function homeJsonLd(origin: string, profile: PublicProfile | null): JsonL
         "@type": "WebSite",
         "@id": websiteId(origin),
         name: SITE_NAME,
-        alternateName: SITE_ALTERNATE_NAME,
+        alternateName: SITE_ALTERNATE_NAMES,
         url: `${origin}/`,
         // 本体が同じ `@graph` のすぐ隣にあるので、ここは `@id` だけで指す。
         publisher: { "@id": personId(origin) },

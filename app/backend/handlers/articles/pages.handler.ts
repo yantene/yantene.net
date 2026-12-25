@@ -1,11 +1,12 @@
 import type { Article, ArticleListResult } from "~/backend/domain/article";
+import { loadListedReactions } from "./listed-reactions";
 import type { PublicProfile } from "~/backend/handlers/profile/profile-view";
 import { loadProfile } from "~/backend/handlers/profile/pages.handler";
 import { collectionPageJsonLd, homeJsonLd } from "~/backend/handlers/json-ld";
 import {
   parseArticleSort,
   parsePagination,
-  toPublicArticle,
+  toListedArticle,
   toPublicArticleList,
   type PublicArticleList,
 } from "~/backend/handlers/article-view";
@@ -22,8 +23,8 @@ import {
  */
 const RECENT_COUNT = 5;
 
-/** ホームに出す「よく読まれている」の件数。脇に添える柱なので短く。 */
-const POPULAR_COUNT = 4;
+/** ホームに出す「よく読まれている」の件数。1 位を大きく、2 位と 3 位を脇に積む組みなので 3 本。 */
+const POPULAR_COUNT = 3;
 
 /**
  * 検索で拾う最大件数。
@@ -71,14 +72,15 @@ export async function loadArticlesListPage(env: Env, url: URL): Promise<Articles
   const list = isSearching
     ? await searchArticles(query, searchQuery)
     : await query.list({ limit, offset, sortBy, direction });
+  const reactions = await loadListedReactions(env.D1, list.articles);
 
   /*
    * 検索は上限までを一度に返すので、続きは無い。1 ページに収めて継ぎ足しを起こさない。
    * 起こしてしまうと、続きを取る API には検索語が渡らず、無関係な記事が混ざる。
    */
   const paged = isSearching
-    ? toPublicArticleList(list, 1, Math.max(list.articles.length, 1))
-    : toPublicArticleList(list, page, perPage);
+    ? toPublicArticleList(list, reactions, 1, Math.max(list.articles.length, 1))
+    : toPublicArticleList(list, reactions, page, perPage);
 
   return {
     ...paged,
@@ -142,9 +144,10 @@ export async function loadHomePage(env: Env, origin: string): Promise<HomePageDa
     loadPopularArticles(env, query),
     loadProfile(env),
   ]);
+  const recentReactions = await loadListedReactions(env.D1, recent.articles);
 
   return {
-    recent: toPublicArticleList(recent, 1, RECENT_COUNT).articles,
+    recent: toPublicArticleList(recent, recentReactions, 1, RECENT_COUNT).articles,
     popular,
     profile,
     jsonLd: homeJsonLd(origin, profile),
@@ -168,9 +171,10 @@ async function loadPopularArticles(
 
   // 引き直した行を、順位の並びに戻す。
   const articles = await query.findByIds(rankedIds);
+  const reactions = await loadListedReactions(env.D1, articles);
   const byId = new Map<string, Article>(articles.map((article) => [article.id, article]));
   return rankedIds
     .map((id) => byId.get(id))
     .filter((article) => article !== undefined)
-    .map((article) => toPublicArticle(article));
+    .map((article) => toListedArticle(article, reactions));
 }

@@ -9,13 +9,16 @@ import { loadSlidesPage } from "~/backend/handlers/slides/pages.handler";
 import { ComingSoon } from "~/frontend/components/coming-soon/coming-soon";
 import { Footer } from "~/frontend/components/layout/footer";
 import { Header } from "~/frontend/components/layout/header";
+import { PageFoot } from "~/frontend/components/sheet/page-foot";
+import { PageHead } from "~/frontend/components/sheet/page-head";
 import { AppLayout } from "~/frontend/layouts/app-layout";
+import { MainContent } from "~/frontend/components/layout/main-content";
 import { buildPageMeta, translationsFor } from "~/frontend/lib/page-meta";
 import { cloudflareContext, localeRouteContext } from "~/frontend/lib/route-context";
 import { feedIdentity } from "~/lib/feed";
 
 /*
- * 発表で使ったスライドの一覧 (ADR 0052)。
+ * 発表で使ったスライドの一覧 (ADR 0058)。
  *
  * 中身はコンテンツリポジトリの `slides/<slug>.md` から来る。1 本も無いうちは「準備中」の
  * 一文だけを置く (ヘッダーのナビには既に並んでいるので、行き先が 404 だとサイトが
@@ -56,17 +59,14 @@ export default function SlidesIndex({ loaderData }: Route.ComponentProps): React
   const { slides, copyright } = loaderData;
 
   return (
-    <AppLayout>
+    <AppLayout tone="sheet">
       <Header />
-      <main className="flex flex-1 flex-col">
+      <MainContent className="flex flex-1 flex-col">
         {slides.length === 0 ? (
           <ComingSoon heading={t("navigation.slides")} description={t("comingSoon.slides")} />
         ) : (
-          <div className="mx-auto w-full max-w-3xl px-6 py-12">
-            <header className="page-intro">
-              <h1 className="page-heading">{t("slides.heading")}</h1>
-              <p className="page-lead">{t("slides.lead")}</p>
-            </header>
+          <div className="sheet-page flex-1">
+            <PageHead name={t("slides.heading")}>{t("slides.lead")}</PageHead>
 
             {/*
               新しい順。行き先は題だけが持つ (行全体を押し場所にしない。発表の場の
@@ -82,12 +82,15 @@ export default function SlidesIndex({ loaderData }: Route.ComponentProps): React
                     <Link
                       to={`/slides/${slide.slug}`}
                       className="slide-list-title p-name u-url press-control"
+                      lang={slide.language}
                     >
                       {slide.title}
                     </Link>
                     {slide.event !== null && <p className="slide-list-event">{slide.event.name}</p>}
                     {slide.summary !== "" && (
-                      <p className="slide-list-summary p-summary">{slide.summary}</p>
+                      <p className="slide-list-summary p-summary" lang={slide.language}>
+                        {slide.summary}
+                      </p>
                     )}
                   </div>
                   <p className="slide-list-pages">
@@ -98,7 +101,8 @@ export default function SlidesIndex({ loaderData }: Route.ComponentProps): React
             </ul>
           </div>
         )}
-      </main>
+        {slides.length > 0 && <PageFoot />}
+      </MainContent>
       <Footer copyright={copyright} />
     </AppLayout>
   );

@@ -3,7 +3,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 /**
  * スライドのメタデータインデックス。原文は git のコンテンツリポジトリに、本文 (MDAST) と
  * 画像は R2 にあり、この表が持つのは `/slides` とフィードが本文を読まずに並べるための
- * ものだけ (ADR 0052)。
+ * ものだけ (ADR 0058)。
  *
  * - published_on: 出した日 (`YYYY-MM-DD`)。一覧はこの新しい順に並ぶ
  * - event_name / event_date / event_url: 発表の場。発表しなかったスライドでは 3 つとも
