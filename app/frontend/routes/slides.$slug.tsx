@@ -180,6 +180,8 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
               start: t("slides.presenterView.start"),
               pause: t("slides.presenterView.pause"),
               reset: t("slides.presenterView.reset"),
+              fullscreen: t("slides.presenterView.fullscreen"),
+              fullscreenRefused: t("slides.presenterView.fullscreenRefused"),
               linked: t("slides.presenterView.linked"),
               unlinked: t("slides.presenterView.unlinked"),
             }}
@@ -235,6 +237,7 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
               fullscreen: t("slides.fullscreen"),
               controls: t("slides.controls"),
               presenter: t("slides.presenter"),
+              print: t("slides.print"),
             }}
             presenter={{
               slug: slide.slug,

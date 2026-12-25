@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SlideNodes, SlidePage } from "./slide-page";
 import { FIRST_POSITION, next, previous } from "./slide-navigation";
+import { requestFullscreenOf } from "./slide-sync";
 import { useSlideKeys } from "./use-slide-keys";
 import { useSlideSync } from "./use-slide-sync";
 import { formatElapsed, useStopwatch } from "./use-stopwatch";
@@ -20,6 +21,9 @@ export interface SlidePresenterLabels {
   readonly start: string;
   readonly pause: string;
   readonly reset: string;
+  /** 投影する窓を全画面にするボタン。 */
+  readonly fullscreen: string;
+  readonly fullscreenRefused: string;
   readonly linked: string;
   readonly unlinked: string;
 }
@@ -55,12 +59,17 @@ export function SlidePresenter({ slug, context, labels }: SlidePresenterProps): 
     positionRef.current = to;
     setPosition(to);
   }, []);
+  const [refused, setRefused] = useState(false);
+  const onFullscreenRefused = useCallback(() => {
+    setRefused(true);
+  }, []);
   const { linked, publish } = useSlideSync({
     role: "presenter",
     slug,
     deck,
     positionRef,
     onMove: apply,
+    onFullscreenRefused,
   });
   const move = useCallback(
     (to: SlidePosition) => {
@@ -95,8 +104,26 @@ export function SlidePresenter({ slug, context, labels }: SlidePresenterProps): 
         <button type="button" className="sheet-pill press-control" onClick={watch.reset}>
           {labels.reset}
         </button>
-        <p className="slide-presenter-link" role="status" data-linked={linked ? "" : undefined}>
-          {linked ? labels.linked : labels.unlinked}
+        {linked && (
+          <button
+            type="button"
+            className="sheet-pill press-control"
+            onClick={() => {
+              setRefused(false);
+              const opener: unknown = globalThis.opener;
+              if (isWindow(opener)) requestFullscreenOf(opener);
+              else setRefused(true);
+            }}
+          >
+            {labels.fullscreen}
+          </button>
+        )}
+        <p
+          className="slide-presenter-link"
+          role="status"
+          data-linked={linked && !refused ? "" : undefined}
+        >
+          {linkStatus(labels, { linked, refused })}
         </p>
         <p className="slide-presenter-clock">{watch.now === null ? "" : clockOf(watch.now)}</p>
       </div>
@@ -168,6 +195,19 @@ export function SlidePresenter({ slug, context, labels }: SlidePresenterProps): 
       </section>
     </div>
   );
+}
+
+/** 開いた元の窓が残っているか。URL を直に開いたときや、元の窓を閉じたあとは無い。 */
+function isWindow(opener: unknown): opener is Window {
+  return typeof opener === "object" && opener !== null && "postMessage" in opener;
+}
+
+function linkStatus(
+  labels: SlidePresenterLabels,
+  { linked, refused }: { readonly linked: boolean; readonly refused: boolean },
+): string {
+  if (!linked) return labels.unlinked;
+  return refused ? labels.fullscreenRefused : labels.linked;
 }
 
 function isSame(a: SlidePosition, b: SlidePosition): boolean {

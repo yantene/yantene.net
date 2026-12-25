@@ -87,7 +87,10 @@
     "fullscreen": "全画面",
     "controls": "スライドの操作",
     "presenter": "発表者画面",
+    "print": "印刷 / PDF",
     "presenterView": {
+      "fullscreen": "スライドを全画面にする",
+      "fullscreenRefused": "全画面にできませんでした。スライドの窓のボタンを押してください。",
       "upNext": "次",
       "end": "これで終わりです。",
       "notes": "ノート",

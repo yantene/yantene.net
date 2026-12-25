@@ -87,7 +87,10 @@
     "fullscreen": "Fullscreen",
     "controls": "Slide controls",
     "presenter": "Presenter view",
+    "print": "Print / PDF",
     "presenterView": {
+      "fullscreen": "Put slides in fullscreen",
+      "fullscreenRefused": "Could not go fullscreen. Use the button in the slides window.",
       "upNext": "Up next",
       "end": "This is the end.",
       "notes": "Notes",

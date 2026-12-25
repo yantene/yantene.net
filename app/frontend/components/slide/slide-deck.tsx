@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { flushSync } from "react-dom";
 import { SlidePage, numbered } from "./slide-page";
 import { INTERACTIVE, useSlideKeys } from "./use-slide-keys";
+import { FULLSCREEN_REQUEST } from "./slide-sync";
 import { useSlideSync } from "./use-slide-sync";
 import {
   FIRST_POSITION,
@@ -20,6 +21,8 @@ export interface SlideDeckLabels {
   readonly fullscreen: string;
   /** 発表者画面を開くボタン。 */
   readonly presenter: string;
+  /** 印刷のダイアログを開くボタン。PDF にするのもここから。 */
+  readonly print: string;
   /** 操作の並びの名前 (読み上げ用)。 */
   readonly controls: string;
 }
@@ -79,7 +82,7 @@ export function SlideDeck({ context, labels, presenter }: SlideDeckProps): React
     },
     [deck],
   );
-  const { publish } = useSlideSync({
+  const { publish, refuseFullscreen } = useSlideSync({
     role: "deck",
     slug: presenter?.slug,
     deck,
@@ -175,6 +178,31 @@ export function SlideDeck({ context, labels, presenter }: SlideDeckProps): React
     goNext();
   };
 
+  /*
+   * 発表者画面からの全画面の頼み。押したのは向こうの窓なので、押した事実を譲り受けて始める。
+   * 譲り受けに対応しないブラウザでは断られるので、そのことを返す。
+   */
+  useEffect(() => {
+    function onMessage(event: MessageEvent<unknown>): void {
+      if (event.origin !== globalThis.location.origin || event.data !== FULLSCREEN_REQUEST) return;
+      stageRef.current?.requestFullscreen().catch(refuseFullscreen);
+    }
+    globalThis.addEventListener("message", onMessage);
+    return () => {
+      globalThis.removeEventListener("message", onMessage);
+    };
+  }, [refuseFullscreen]);
+
+  /*
+   * 動き出したら、隠れているページの画像もすべて読む。遅延読み込みのままだと、送った先で
+   * 絵が一拍遅れて出て、印刷では空のまま刷られる。会場の回線が途中で切れても困らない。
+   *
+   * 描くたびに見直す。Mermaid やページの差し替えで、画像があとから増えることがあるため。
+   */
+  useEffect(() => {
+    for (const image of stageRef.current?.querySelectorAll("img") ?? []) image.loading = "eager";
+  });
+
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement !== null) {
       void document.exitFullscreen();
@@ -249,6 +277,15 @@ export function SlideDeck({ context, labels, presenter }: SlideDeckProps): React
             {labels.presenter}
           </button>
         )}
+        <button
+          type="button"
+          className="slide-control sheet-pill press-control"
+          onClick={() => {
+            globalThis.print();
+          }}
+        >
+          {labels.print}
+        </button>
       </div>
     </div>
   );

@@ -36,8 +36,17 @@
 }
 
 /* 再生中は 1 ページずつ。押すと送れるので、押せる場所だと分かるようにする。 */
+/*
+ * **`display: none` で隠さない。** 寸法が無くなり、隠れたページの Mermaid が潰れた形で
+ * 組まれる (字の幅を測って箱の大きさを決めるため)。同じ升に重ね、見えなくするだけにする。
+ * `visibility` なので、読み上げにもキーボードの焦点にも出てこない。
+ */
+.slide-deck[data-playing] .slide-frame {
+  grid-area: 1 / 1;
+}
+
 .slide-deck[data-playing] .slide-frame:not(.is-current) {
-  display: none;
+  visibility: hidden;
 }
 
 .slide-deck[data-playing] .slide-stage {
@@ -1407,6 +1416,8 @@ html:active-view-transition-type(slide-chapter)::view-transition-new(slide-stage
    * それだけが載った空の 1 枚が先頭に出る。
    */
   .slide-print-root,
+  /* 面の器 (.sheet-page) が、同じ強さで後から余白と幅を足す。重ねて打ち消す。 */
+  .slide-print-root.sheet-page,
   .slide-deck,
   .slide-stage {
     display: block;
@@ -1420,6 +1431,7 @@ html:active-view-transition-type(slide-chapter)::view-transition-new(slide-stage
   .slide-deck .slide-frame,
   .slide-deck[data-playing] .slide-frame:not(.is-current) {
     display: block;
+    visibility: visible;
     page: slide;
     break-after: page;
     break-inside: avoid;
@@ -1428,6 +1440,8 @@ html:active-view-transition-type(slide-chapter)::view-transition-new(slide-stage
     aspect-ratio: auto;
     border: 0;
     border-radius: 0;
+    /* 既定では地の色が刷られない。章の扉の板が白くなり、白い字ごと消える。 */
+    print-color-adjust: exact;
   }
 
   .slide-deck .slide-frame:last-child {

@@ -13,6 +13,8 @@ interface SlideSyncOptions {
   readonly positionRef: React.RefObject<SlidePosition>;
   /** 相手が送ったとき。**ここから送り返さないこと** (2 つの窓が互いを引き戻し合う)。 */
   readonly onMove: (to: SlidePosition) => void;
+  /** 頼んだ全画面を断られたとき (発表者画面だけ)。 */
+  readonly onFullscreenRefused?: () => void;
 }
 
 interface SlideSync {
@@ -20,6 +22,8 @@ interface SlideSync {
   readonly linked: boolean;
   /** 自分が送ったことを相手に伝える。相手の合図で動いたときは呼ばない。 */
   readonly publish: (position: SlidePosition) => void;
+  /** 頼まれた全画面にできなかったことを伝える (投影する窓だけ)。 */
+  readonly refuseFullscreen: () => void;
 }
 
 /** 投影する窓と発表者画面を繋ぐ。 */
@@ -29,6 +33,7 @@ export function useSlideSync({
   deck,
   positionRef,
   onMove,
+  onFullscreenRefused,
 }: SlideSyncOptions): SlideSync {
   const [linked, setLinked] = useState(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
@@ -50,6 +55,7 @@ export function useSlideSync({
         send({ from: role, kind: "position", position: positionRef.current });
       }
       if (message.kind === "position") onMove(message.position);
+      if (message.kind === "fullscreen-refused") onFullscreenRefused?.();
     });
     const sayBye = (): void => {
       send({ from: role, kind: "bye" });
@@ -63,7 +69,7 @@ export function useSlideSync({
       channel.close();
       channelRef.current = null;
     };
-  }, [role, slug, deck, positionRef, onMove]);
+  }, [role, slug, deck, positionRef, onMove, onFullscreenRefused]);
 
   const publish = useCallback(
     (position: SlidePosition) => {
@@ -71,5 +77,8 @@ export function useSlideSync({
     },
     [role],
   );
-  return { linked, publish };
+  const refuseFullscreen = useCallback(() => {
+    channelRef.current?.postMessage({ from: "deck", kind: "fullscreen-refused" });
+  }, []);
+  return { linked, publish, refuseFullscreen };
 }

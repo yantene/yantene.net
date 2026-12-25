@@ -17,6 +17,8 @@ export type SlideMessage =
   | { readonly from: SlideRole; readonly kind: "hello" }
   /** 閉じる。 */
   | { readonly from: SlideRole; readonly kind: "bye" }
+  /** 頼まれた全画面にできなかった。投影する窓だけが送る。 */
+  | { readonly from: "deck"; readonly kind: "fullscreen-refused" }
   | { readonly from: SlideRole; readonly kind: "position"; readonly position: SlidePosition };
 
 export function channelNameOf(slug: string): string {
@@ -37,12 +39,29 @@ export function readMessage(
   const from: SlideRole = role === "deck" ? "presenter" : "deck";
   if (data.from !== from) return null;
   if (data.kind === "hello" || data.kind === "bye") return { from, kind: data.kind };
+  if (from === "deck" && data.kind === "fullscreen-refused") return { from, kind: data.kind };
   if (data.kind !== "position" || !isRecord(data.position)) return null;
 
   const { page, step } = data.position;
   if (!isIndex(page) || !isIndex(step)) return null;
   if (page >= deck.pages.length || step > lastStepOf(deck.pages[page])) return null;
   return { from, kind: "position", position: { page, step } };
+}
+
+/**
+ * 発表者画面から、投影する窓に全画面を頼む合図。
+ *
+ * 全画面は、押された窓でしか始められない。**押した事実を相手の窓へ譲る** (Capability
+ * Delegation) ために、BroadcastChannel ではなく `window.postMessage` で送る。
+ */
+export const FULLSCREEN_REQUEST = "slide:fullscreen";
+
+export function requestFullscreenOf(target: Window): void {
+  const options: WindowPostMessageOptions & { readonly delegate: string } = {
+    targetOrigin: globalThis.location.origin,
+    delegate: "fullscreen",
+  };
+  target.postMessage(FULLSCREEN_REQUEST, options);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

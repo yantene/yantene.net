@@ -45,6 +45,7 @@ export const sampleSlideLabels = {
   next: "次へ",
   fullscreen: "全画面",
   presenter: "発表者画面",
+  print: "印刷 / PDF",
   controls: "スライドの操作",
 };
 
@@ -60,6 +61,8 @@ export const samplePresenterLabels = {
   start: "計測を始める",
   pause: "止める",
   reset: "0 に戻す",
+  fullscreen: "スライドを全画面にする",
+  fullscreenRefused: "全画面にできませんでした。スライドの窓のボタンを押してください。",
   linked: "スライドとつながっています。",
   unlinked: "スライドの画面が見つかりません。",
 };

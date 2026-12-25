@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SlideDeck } from "./slide-deck";
 import { samplePresenterLabels, sampleSlideContext, sampleSlideLabels } from "./slide-fixture";
 import { SlidePresenter } from "./slide-presenter";
-import { readMessage } from "./slide-sync";
+import { FULLSCREEN_REQUEST, readMessage } from "./slide-sync";
 import { formatElapsed } from "./use-stopwatch";
 
 /* 見本のデッキは使わない。jsdom の MathML は style を持てず、数式のページで落ちる。 */
@@ -131,6 +131,67 @@ describe("発表者画面と投影する窓", () => {
     );
     press("one", "次へ");
     expect([positionIn("one"), positionIn("two")]).toEqual(["2 / 4", "1 / 4"]);
+  });
+});
+
+describe("発表者画面からの全画面", () => {
+  function openBoth(): void {
+    render(
+      <MemoryRouter>
+        {deckOf("deck")}
+        {presenter}
+      </MemoryRouter>,
+    );
+  }
+
+  /* 押した事実を譲らないと、相手の窓は全画面を始められない。 */
+  it("delegates the press to the window that opened it", () => {
+    const opener = { postMessage: vi.fn() };
+    vi.stubGlobal("opener", opener);
+    openBoth();
+    press("presenter", samplePresenterLabels.fullscreen);
+    expect(opener.postMessage).toHaveBeenCalledWith(FULLSCREEN_REQUEST, {
+      targetOrigin: globalThis.location.origin,
+      delegate: "fullscreen",
+    });
+  });
+
+  it("says so when the slides window could not go fullscreen", async () => {
+    openBoth();
+    const stage = document.querySelector<HTMLElement>(".slide-stage");
+    if (stage === null) throw new Error("no stage");
+    stage.requestFullscreen = vi.fn().mockRejectedValue(new TypeError("denied"));
+    await act(async () => {
+      globalThis.dispatchEvent(
+        new MessageEvent("message", {
+          data: FULLSCREEN_REQUEST,
+          origin: globalThis.location.origin,
+        }),
+      );
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(samplePresenterLabels.fullscreenRefused)).not.toBeNull();
+  });
+
+  it("ignores requests from other origins", () => {
+    openBoth();
+    const stage = document.querySelector<HTMLElement>(".slide-stage");
+    if (stage === null) throw new Error("no stage");
+    stage.requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    globalThis.dispatchEvent(
+      new MessageEvent("message", { data: FULLSCREEN_REQUEST, origin: "https://evil.example" }),
+    );
+    expect(stage.requestFullscreen).not.toHaveBeenCalled();
+  });
+});
+
+describe("印刷", () => {
+  it("opens the print dialog from the controls", () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    render(<MemoryRouter>{deckOf("deck")}</MemoryRouter>);
+    press("deck", sampleSlideLabels.print);
+    expect(print).toHaveBeenCalledOnce();
   });
 });
 
