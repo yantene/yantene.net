@@ -44,7 +44,8 @@ export class WorkersAiEmbeddingGenerator implements IEmbeddingGenerator {
   readonly maxInputCharacters = MAX_INPUT_CHARACTERS;
 
   constructor(
-    private readonly ai: Ai,
+    /** 手元では既定で渡らない (cloudflare.config.ts)。 */
+    private readonly ai: Ai | undefined,
     readonly model: string = DEFAULT_EMBEDDING_MODEL,
   ) {}
 
@@ -58,6 +59,12 @@ export class WorkersAiEmbeddingGenerator implements IEmbeddingGenerator {
   }
 
   private async embedBatch(texts: readonly string[]): Promise<readonly EmbeddingVector[]> {
+    if (this.ai === undefined) {
+      throw new EmbeddingGenerationError(
+        "Workers AI is not bound. In development, start the server with REMOTE_AI=1 to use it.",
+      );
+    }
+
     let response: EmbeddingResponse;
     try {
       response = (await this.ai.run(

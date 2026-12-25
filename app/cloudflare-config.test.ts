@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import config from "../cloudflare.config";
 
 type WorkerEnv = ReturnType<typeof config>["worker"]["env"];
@@ -32,6 +32,26 @@ describe("cloudflare.config.ts", () => {
       expect(envOf(mode).BASIC_AUTH).toBeTruthy();
     },
   );
+
+  describe("Workers AI", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    /* 外れると関連記事が更新されなくなる。同期は通ってしまうので、画面からは気づけない。 */
+    it.each(["staging", "production"])("is always bound in mode %s", (mode) => {
+      vi.stubEnv("REMOTE_AI", "");
+      expect(envOf(mode).AI).toMatchObject({ type: "ai" });
+    });
+
+    /* 置くと、dev サーバーの起動に Cloudflare へのログインが要る。 */
+    it("is bound in development only when asked for", () => {
+      vi.stubEnv("REMOTE_AI", "");
+      expect(envOf("development").AI).toBe(false);
+      vi.stubEnv("REMOTE_AI", "1");
+      expect(envOf("development").AI).toMatchObject({ type: "ai" });
+    });
+  });
 
   describe("previews", () => {
     const preview = config({ mode: "staging", isPreview: true }).worker;

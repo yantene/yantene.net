@@ -108,6 +108,14 @@ function contentEventConsumers(
   ];
 }
 
+/**
+ * Workers AI を繋ぐか。staging と production は必ず繋ぐ。
+ * 手元で関連記事を触るときは `REMOTE_AI=1 pnpm dev` で繋ぐ (`cf auth login` が要る)。
+ */
+function usesWorkersAi(environment: Environment): boolean {
+  return environment !== "development" || process.env.REMOTE_AI === "1";
+}
+
 export default defineConfig((ctx) => {
   const environment = environmentOf(ctx.mode);
   const resources = RESOURCES[environment];
@@ -195,7 +203,9 @@ export default defineConfig((ctx) => {
         // 送信元のドメインは先に Email Sending を有効にしておくこと。
         EMAIL: bindings.sendEmail({}),
         // Workers AI: 記事のベクトル (関連記事の並び)。モデルは infra 側が持つ。
-        AI: bindings.ai({}),
+        // 手元で動く版が無く、置くと dev サーバーが起動のたびにリモートへ繋ぎに行き、
+        // ログインを求める。使うのは関連記事のベクトルを作るときだけなので、手元では既定で外す。
+        AI: usesWorkersAi(environment) && bindings.ai({}),
         // Rate Limiting: ログインの依頼の連打を止める (ADR 0039)。**窓は 10 秒か 60 秒しか
         // 選べない**ので、担えるのは瞬間的な連打まで。受信箱を埋めさせない側の上限は
         // 生きているトークンの本数で別に持つ。namespace は環境ごとに分ける。
