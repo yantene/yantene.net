@@ -2,7 +2,9 @@
 import { isBehindBasicAuth } from "~/backend/basic-auth-policy";
 import { Hono } from "hono";
 import { articlePath } from "~/backend/domain/article";
+import { slidePath } from "~/backend/domain/slide";
 import { loadAboutSubPaths, loadProfile } from "~/backend/handlers/profile/pages.handler";
+import { loadSlides } from "~/backend/handlers/slides/pages.handler";
 import { loadWorks } from "~/backend/handlers/works/pages.handler";
 import { D1ArticleQueryRepository } from "~/backend/infra/d1/repositories";
 
@@ -25,7 +27,8 @@ function urlEntry(loc: string, lastmod?: string): string {
 
 /**
  * SEO 関連の公開ルータ。
- * - GET /sitemap.xml : ホーム / 一覧 / ライセンス / 全記事を列挙 (記事は lastmod つき)
+ * - GET /sitemap.xml : ホーム / 一覧 / 断り書き / 全記事・全スライド・全作品を列挙
+ *   (記事とスライドは lastmod つき)
  * - GET /robots.txt  : production は sitemap を案内、staging (BASIC 認証あり) は全 Disallow
  */
 export function createSeoRouter(): Hono<{ Bindings: Env }> {
@@ -33,7 +36,7 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
 
   router.get("/sitemap.xml", async (c) => {
     const origin = new URL(c.req.url).origin;
-    const [result, profile, works] = await Promise.all([
+    const [result, profile, works, slides] = await Promise.all([
       D1ArticleQueryRepository.forReaders(c.env.D1).list({
         limit: SITEMAP_ARTICLE_LIMIT,
         offset: 0,
@@ -42,13 +45,14 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
       }),
       loadProfile(c.env),
       loadWorks(c.env),
+      loadSlides(c.env),
     ]);
 
     /*
      * `/about` はプロフィールが同期されていなければ `noindex` を立てる (「準備中」の
      * 一枚になる)。載せたまま `noindex` を出すと、Search Console が「sitemap に出した
-     * URL が noindex」と言ってくる。`/works` も 1 件も無ければ同じ姿になるので同じ扱い。
-     * `/notes` と `/slides` を載せていないのも同じ理由。
+     * URL が noindex」と言ってくる。`/works` と `/slides` も 1 件も無ければ同じ姿に
+     * なるので同じ扱い。`/notes` を載せていないのも同じ理由。
      *
      * `/about` の下層ページも `/about` と同じ条件で載せる。プロフィールが無ければ
      * 下層ページは 404 になる。**プロフィールが在ると分かってから引く** (D1 に行の無い下層ページの残りを載せない)。
@@ -58,6 +62,7 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
       urlEntry(`${origin}/`),
       ...aboutPaths.map((path) => urlEntry(`${origin}${path}`)),
       urlEntry(`${origin}/articles`),
+      ...(slides.length === 0 ? [] : [urlEntry(`${origin}/slides`)]),
       ...(works.length === 0 ? [] : [urlEntry(`${origin}/works`)]),
       urlEntry(`${origin}/legal`),
     ];
@@ -67,10 +72,15 @@ export function createSeoRouter(): Hono<{ Bindings: Env }> {
         article.lastModifiedOn.toString({ calendarName: "never" }),
       ),
     );
+    // スライドの lastmod は出した日。直した日は持っていないので、記事が
+    // `lastModifiedOn` を書かなかったときと同じ倒し方にする (出した日 = 最後に変えた日)。
+    const slideUrls = slides.map((slide) =>
+      urlEntry(`${origin}${slidePath(slide.slug)}`, slide.publishedOn),
+    );
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...staticUrls, ...articleUrls].join("\n")}
+${[...staticUrls, ...articleUrls, ...slideUrls].join("\n")}
 </urlset>
 `;
     return c.body(xml, 200, {

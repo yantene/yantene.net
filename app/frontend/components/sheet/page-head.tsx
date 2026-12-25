@@ -12,6 +12,8 @@ interface PageHeadProps {
   readonly title?: string;
   /** 題の言語。書き手が付けた題 (コンテンツ) のときに渡す。 */
   readonly titleLang?: string;
+  /** 題 (h1) に足すクラス。microformats2 の `p-name` のように、題に意味を付けるとき。 */
+  readonly titleClassName?: string;
   /** 一つ上の場所へ戻る丸い矢印。行き先と、読み上げ用の名前。 */
   readonly back?: { readonly to: string; readonly label: string };
   /** 題に続く一文。この場所に何があるかを言う。 */
@@ -29,6 +31,7 @@ export function PageHead({
   name,
   title,
   titleLang,
+  titleClassName,
   back,
   children,
 }: PageHeadProps): React.JSX.Element {
@@ -48,7 +51,10 @@ export function PageHead({
           </Link>
         )}
         {name === undefined ? (
-          <h1 className="sheet-page-head-title" lang={titleLang}>
+          <h1
+            className={`sheet-page-head-title ${titleClassName ?? ""}`.trimEnd()}
+            lang={titleLang}
+          >
             {title}
           </h1>
         ) : (

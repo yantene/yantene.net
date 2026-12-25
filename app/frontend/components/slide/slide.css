@@ -1,0 +1,1658 @@
+/*
+ * スライド (slide-deck.tsx / slide-page.tsx、ADR 0058)。
+ *
+ * **これがテーマ。** 原文には意味しか書かれていないので、置き方・大きさ・色・動きは
+ * すべてここが決める。直せば、過去のデッキ全部の見た目が揃って変わる。
+ *
+ * 大きさは枠の幅に対する比 (`cqw`) で決める。枠を 16:9 に保ち、字も余白も `cqw` で
+ * 組んであるので、どの幅でも同じ絵が拡大縮小されるだけになる。JavaScript で縮めないので
+ * `style` 属性も要らない。
+ *
+ * 出し分けは 3 つ。
+ * - 再生していない (JavaScript が動かない・クローラー): 全ページを縦に並べる
+ * - 再生中 (`data-playing`): いまのページだけを見せ、まだ出していない段を隠す
+ * - 印刷: 全ページを 1 枚ずつ。段はすべて出す
+ */
+
+.slide-deck {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/*
+ * 開いた最初の画面に、スライドと操作の両方が収まる幅にする。引いているのは、ヘッダー・
+ * 上の余白・操作の並びの高さ。
+ */
+.slide-theatre .slide-deck {
+  width: 100%;
+  max-width: max(20rem, calc((100svh - 11rem) * 16 / 9));
+  margin-inline: auto;
+}
+
+.slide-stage {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.slide-frame {
+  container-type: inline-size;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+}
+
+/* 再生中は 1 ページずつ。押すと送れるので、押せる場所だと分かるようにする。 */
+/*
+ * 隠れているページは組まない (`display: none`)。全ページを組むと、操作できるようになるまでの
+ * 時間が目に見えて延びる (17 ページの見本で 2 秒近く)。
+ *
+ * **Mermaid の図があるページだけは別。** 字の幅を測って箱の大きさを決めるので、寸法が無いと
+ * 潰れた形で組まれる。同じ升に重ね、見えなくするだけにする。`visibility` なので、読み上げにも
+ * キーボードの焦点にも出てこない。
+ */
+.slide-deck[data-playing] .slide-frame {
+  grid-area: 1 / 1;
+}
+
+.slide-deck[data-playing] .slide-frame:not(.is-current) {
+  display: none;
+}
+
+.slide-deck[data-playing]
+  .slide-frame:not(.is-current):has(:is(.mermaid-source, .mermaid-diagram)) {
+  display: block;
+  visibility: hidden;
+}
+
+.slide-deck[data-playing] .slide-stage {
+  cursor: pointer;
+  view-transition-name: slide-stage;
+  /*
+   * 横の払いは送る操作に使う。ブラウザに渡すと、スクロールとみなされて `pointercancel` が
+   * 来て、払い終わり (`pointerup`) が届かない。縦のスクロールと拡大は渡したままにする。
+   */
+  touch-action: pan-y pinch-zoom;
+}
+
+/* 全画面。枠を画面いっぱいに、縦横比は保ったまま。 */
+.slide-stage:fullscreen {
+  place-items: center;
+  background: var(--color-base-100);
+}
+
+.slide-stage:fullscreen .slide-frame {
+  width: min(100vw, calc(100vh * 16 / 9));
+  border: 0;
+  border-radius: 0;
+}
+
+/* ---- ページ ---- */
+
+/*
+ * ページの骨格。上から、題・見せる一文・本体・結論。**題はどのページでも同じ高さに置く**
+ * (送ったときに跳ねさせない)。余りの高さは本体が引き受ける。
+ */
+.slide-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqw;
+  height: 100%;
+  padding: 5cqw 6.5cqw 5.5cqw;
+  font-size: 2.7cqw;
+  line-height: 1.5;
+  /* 入りきらない量は切る。縮めて押し込まない (同期のときに警告を出してある)。 */
+  overflow: hidden;
+}
+
+.slide-title {
+  font-size: 1.55em;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  /* 日本語の題を、文節の切れ目で折り返す (語の途中で割らない)。 */
+  word-break: auto-phrase;
+}
+
+.slide-page :is(.slide-title, .slide-lead, .slide-takeaway, .slide-item-label) code {
+  font-family: var(--sheet-mono, monospace);
+  font-size: 0.92em;
+}
+
+/* 題に続く一文。題の側に寄せて、題と 1 つのまとまりに見せる。 */
+.slide-lead {
+  margin-top: -1.4cqw;
+  font-size: 0.9em;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+  color: var(--color-muted-foreground);
+}
+
+/* 結論。下端に置き、ページの中で題の次に大きく見せる。 */
+.slide-takeaway {
+  font-size: 1.15em;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+/* 題の中の強調。題はもともと太いので、太さでも色でもなく線で言う。 */
+.slide-page .slide-title strong {
+  text-decoration: underline;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.18em;
+}
+
+.slide-page .slide-title del {
+  color: var(--color-muted-foreground);
+}
+
+/* 下端の帯。左に出典か章の名前、右にページ番号。本体はここへ入ってこない。 */
+.slide-foot {
+  position: absolute;
+  right: 3cqw;
+  bottom: 1.5cqw;
+  left: 6.5cqw;
+  display: flex;
+  gap: 2cqw;
+  align-items: flex-end;
+  font-size: 0.48em;
+  line-height: 1.4;
+  color: var(--color-muted-foreground);
+}
+
+.slide-folio {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.slide-sources {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 出典は 1 行ずつ。溢れたぶんは最後の References で読める。 */
+.slide-sources > li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.slide-sources br {
+  display: none;
+}
+
+.slide-sources > li:nth-child(n + 3) {
+  display: none;
+}
+
+.slide-body {
+  display: grid;
+  flex: 1;
+  gap: 2.5cqw;
+  min-height: 0;
+  align-content: start;
+}
+
+.slide-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.4cqw;
+  min-width: 0;
+  min-height: 0;
+  align-content: start;
+}
+
+/* ---- 本文の塊 (記事と同じ描画を、枠の大きさに従わせる) ---- */
+
+.slide-page .mdast-prose {
+  max-width: none;
+  font-size: 1em;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  --tw-prose-body: var(--color-base-content);
+  --tw-prose-bold: var(--color-base-content);
+  --tw-prose-bullets: var(--color-muted-foreground);
+  --tw-prose-counters: var(--color-muted-foreground);
+}
+
+.slide-page .mdast-prose > :first-child {
+  margin-top: 0;
+}
+
+.slide-page .mdast-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.slide-page .mdast-prose :is(ul, ol) {
+  margin-block: 0;
+  padding-inline-start: 1.3em;
+}
+
+.slide-page .mdast-prose li {
+  margin-block: 0.3em;
+  padding-inline-start: 0.2em;
+}
+
+.slide-page .mdast-prose li > :is(ul, ol) {
+  font-size: 0.85em;
+}
+
+/* 強調は太さで言う。明るい紺は押せる字の色なので、押せない字には使わない。 */
+.slide-page .mdast-prose strong {
+  color: inherit;
+  font-weight: 700;
+}
+
+.slide-page .mdast-prose :is(h3, h4, h5, h6) {
+  margin-block: 0 0.4em;
+  font-size: 1.05em;
+  color: var(--color-muted-foreground);
+}
+
+.slide-page .mdast-prose pre {
+  font-size: 0.72em;
+  line-height: 1.55;
+}
+
+/* 縮めるのは pre だけ。code にも em で掛けると、二重に小さくなる。 */
+.slide-page .mdast-prose pre code {
+  font-size: 1em;
+  line-height: inherit;
+}
+
+/* 写すのは読み物の側でできる。壇上の画面に押しボタンは要らない。 */
+.slide-page .code-copy {
+  display: none;
+}
+
+.slide-page .mdast-prose pre {
+  margin-block: 0;
+  padding: 1.2em 1.5em;
+}
+
+.slide-page .mdast-prose :not(pre) > code {
+  font-size: 0.9em;
+}
+
+.slide-page .mdast-prose table {
+  margin-block: 0;
+  font-size: 0.82em;
+  line-height: 1.4;
+}
+
+.slide-page .mdast-prose :is(th, td) {
+  padding: 0.4em 0.8em;
+}
+
+/* 表。/about の表と同じ、薄い灰の外枠と罫、頭の行にごく薄い灰。 */
+.slide-page .mdast-table-scroll {
+  border: var(--slide-edge);
+  border-radius: var(--slide-radius);
+}
+
+.slide-page .mdast-table-scroll > table {
+  width: 100%;
+}
+
+.slide-page .mdast-table-scroll > table th {
+  background: var(--color-base-200);
+  font-size: 0.9em;
+}
+
+.slide-page .mdast-table-scroll > table :is(th, td) {
+  border-bottom: var(--slide-edge);
+  vertical-align: top;
+}
+
+.slide-page .mdast-table-scroll > table tr:last-child td {
+  border-bottom: 0;
+}
+
+.slide-page .mdast-table-scroll > table td:first-child {
+  font-weight: 700;
+}
+
+.slide-page .mdast-prose blockquote {
+  border-inline-start-color: var(--color-base-300);
+  color: inherit;
+  margin-block: 0;
+  font-style: normal;
+  quotes: none;
+}
+
+.slide-page .mdast-prose img {
+  margin-block: 0;
+}
+
+.slide-page .mdast-prose p {
+  margin-block: 0 0.6em;
+}
+
+.slide-page .mdast-prose math[display="block"] {
+  font-size: 1.7em;
+}
+
+/* ---- 置き方 ---- */
+
+/* 一言のページ。題と見せる一文だけなので、枠の真ん中に大きく置く。 */
+.slide-layout-statement {
+  justify-content: center;
+  text-align: center;
+}
+
+.slide-layout-statement .slide-title {
+  font-size: 2.2em;
+}
+
+.slide-layout-statement :is(.slide-lead, .slide-takeaway) {
+  margin-top: 0;
+  font-size: 1.1em;
+}
+
+/* 名前の付いた項目だけのページ。余りの高さの真ん中に置き、下だけが空くのを避ける。 */
+.slide-layout-items .slide-body {
+  align-content: safe center;
+}
+
+/* 図だけ・画像の並びだけ。残りの高さを全部渡す。 */
+.slide-layout-figure .slide-body,
+.slide-layout-gallery .slide-body,
+.slide-layout-gallery :is(.slide-blocks, .slide-block-gallery) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.slide-layout-gallery :is(.slide-blocks, .slide-block-gallery, .slide-gallery) {
+  height: 100%;
+}
+
+/* 横長の図と、ほかの塊。上下に積む。 */
+.slide-layout-figure-over .slide-body {
+  /* 図には少なくとも半分ほどを残す。下が増えても図を潰さず、溢れるのは下の側にする。 */
+  grid-template-rows: minmax(45%, 1fr) auto;
+}
+
+/* 縦長の図と、ほかの塊。左右に並べる。 */
+.slide-layout-figure-beside .slide-body {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  gap: 4cqw;
+}
+
+/* 横長の図は、縦長より幅を渡す。 */
+.slide-layout-figure-beside.is-wide-figure .slide-body {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 図を後に書いたら、右 (下) に出る。 */
+.slide-layout-figure-beside.is-figure-last:not(.is-wide-figure) .slide-body {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.slide-layout-figure-over.is-figure-last .slide-body {
+  grid-template-rows: auto minmax(45%, 1fr);
+}
+
+/* 箇条書きの下の画像の並びには、残りの高さを全部渡す。 */
+.slide-body:has(> .slide-blocks:only-child > .slide-block-gallery:nth-child(2):last-child),
+.slide-blocks:only-child:has(> .slide-block-gallery:nth-child(2):last-child) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.slide-blocks:only-child:has(> .slide-block-gallery:nth-child(2):last-child) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.slide-page
+  .slide-blocks:only-child
+  > .slide-block-gallery:nth-child(2):last-child
+  > .slide-gallery {
+  grid-auto-rows: minmax(0, 1fr);
+  height: 100%;
+}
+
+/* 長めのコードと箇条書き。左右に並べ、コードに広いほうを渡す。書いた順に左から。 */
+.slide-layout-code-beside .slide-blocks {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 3cqw;
+}
+
+.slide-layout-code-beside .slide-blocks:has(> .slide-block-code:first-child) {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.slide-page.slide-layout-code-beside .slide-block-code .mdast-prose pre {
+  font-size: 0.56em;
+}
+
+/* 短いコードだけ。大きく、真ん中に。 */
+.slide-page.slide-layout-code .mdast-prose pre {
+  font-size: 0.98em;
+}
+
+/* 注意書きだけ。囲みを外して、一言のページと同じ重みで出す。 */
+.slide-layout-callout .markdown-alert {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.slide-layout-callout .markdown-alert-title {
+  justify-content: center;
+  font-size: 0.6em;
+}
+
+/* 画像を枠いっぱいに。見せる一文は、下端の帯に載せる。 */
+.slide-layout-bleed {
+  isolation: isolate;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.slide-layout-bleed .slide-body {
+  /* 一文は題の位置 (画像より前) に書かれている。重ね順を下げないと画像が覆う。 */
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.slide-layout-bleed .slide-figure-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+/*
+ * 画像の上に載る字は、画像が明るくても暗くても読めるよう、地の色の帯に置く。
+ * 画像の説明も、2 つある一文も、下端に積む。
+ */
+.slide-layout-bleed :is(.slide-lead, .slide-takeaway) {
+  position: relative;
+  margin: 0;
+  padding: 1.6cqw 6.5cqw;
+  font-size: 1.15em;
+  font-weight: 700;
+  text-align: start;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+}
+
+.slide-layout-bleed .slide-figure-caption {
+  position: absolute;
+  bottom: 1.2cqw;
+  left: 1.2cqw;
+  padding: 0.3em 0.8em;
+  background: var(--color-base-100);
+}
+
+.slide-layout-bleed .slide-foot {
+  display: none;
+}
+
+/* 引用だけ。引用を大きく、真ん中に。 */
+.slide-layout-quote .slide-body {
+  align-content: safe center;
+}
+
+.slide-layout-quote .mdast-prose blockquote {
+  font-size: 1.45em;
+  line-height: 1.5;
+  font-style: normal;
+  font-weight: 400;
+  quotes: none;
+}
+
+/* 表・図式・数式・コード・注意書きだけ。真ん中に。 */
+:is(.slide-layout-table, .slide-layout-diagram, .slide-layout-code, .slide-layout-callout)
+  .slide-body {
+  align-content: safe center;
+}
+
+/*
+ * 図を組んでいる間だけ、元のソースを見せない。スライドでは字が大きく、図に替わるまでの一拍が
+ * 目立つ。組めなかったときと、スクリプトの動かない環境では印が立たないので、ソースが出る。
+ */
+.slide-page .mermaid-source[aria-busy="true"] .code-block {
+  visibility: hidden;
+}
+
+/*
+ * 図式 (Mermaid)。丈の高い図 (円グラフなど) も、残りの高さに縦横比を保って収める。
+ * SVG の中身は viewBox に従って縮むので、上限の高さだけを決めればよい。
+ */
+/* 字を大きくすると SVG の縁から少し出る。切らずに見せる。 */
+.slide-page .mermaid-diagram,
+.slide-page .mermaid-diagram svg {
+  overflow: visible;
+}
+
+.slide-page .mermaid-diagram {
+  margin: 0;
+}
+
+.slide-page .mdast-prose .mermaid-diagram svg {
+  /*
+   * Mermaid は図の幅の上限を px で SVG に書く。そのままだと枠を広げても図だけが元の大きさに
+   * 留まり、全画面ほど小さく見える。枠に対する比で持ち直す。
+   */
+  width: 100%;
+  max-width: 88% !important;
+  max-height: 24cqw;
+}
+
+.slide-page.slide-layout-diagram .mdast-prose .mermaid-diagram svg {
+  max-height: 36cqw;
+}
+
+.slide-page.slide-layout-diagram:has(> :is(.slide-lead, .slide-takeaway))
+  .mdast-prose
+  .mermaid-diagram
+  svg {
+  max-height: 28cqw;
+}
+
+/* 円グラフの字は図の大きさに対して小さすぎる。後ろの席から読めるところまで上げる。 */
+.slide-page .mermaid-diagram svg .legend text {
+  font-size: 21px !important;
+}
+
+.slide-page .mermaid-diagram svg .slice {
+  font-size: 26px !important;
+}
+
+/* 棒と折れ線。既定の灰色は投影すると消えるので、サイトの紺で描く。 */
+.slide-page .mermaid-diagram svg [class^="bar-plot"] rect {
+  fill: var(--color-primary) !important;
+  stroke: none !important;
+}
+
+.slide-page .mermaid-diagram svg [class^="line-plot"] path {
+  stroke: var(--color-primary) !important;
+  stroke-width: 5 !important;
+}
+
+/* 重ねたときは棒を薄くする。同じ濃さだと、線が棒に埋もれて見えない。 */
+.slide-page .mermaid-diagram svg:has([class^="line-plot"]) [class^="bar-plot"] rect {
+  fill: color-mix(in oklch, var(--color-primary) 30%, var(--color-base-100)) !important;
+}
+
+.slide-page .mermaid-diagram svg :is(.bottom-axis, .left-axis) .label text {
+  font-size: 20px !important;
+}
+
+/* 文の並び。印を出さず、文として読ませる。 */
+.slide-page .is-sentences .mdast-prose > ul {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.slide-page .is-sentences .mdast-prose > ul > li {
+  margin-block: 0 0.55em;
+  padding-inline-start: 0;
+}
+
+/* 短い項目が少しだけのページ。字と行の間を広げて、下だけが空くのを和らげる。 */
+.slide-page .is-roomy .mdast-prose {
+  font-size: 1.3em;
+}
+
+.slide-page .is-roomy .mdast-prose > :is(ul, ol) > li {
+  margin-block: 0.55em;
+}
+
+/* 引用の出どころ。 */
+.slide-quote-attribution {
+  margin-top: 1.6cqw;
+  font-size: 0.85em;
+  text-align: end;
+  color: var(--color-muted-foreground);
+}
+
+.slide-quote-attribution::before {
+  content: "— ";
+}
+
+/* ---- 画像 (slide-figures.tsx) ---- */
+
+.slide-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+/*
+ * 図は、渡された枠の中に縦横比を保って収める。中に挟まる器 (記事の描画の article、
+ * 段落、拡大のボタン) は高さを持たないので、図まで高さを通す。
+ */
+.slide-figure-image {
+  flex: 1;
+}
+
+:is(.slide-figure-image, .slide-item-image),
+:is(.slide-figure-image, .slide-item-image) .mdast-prose,
+:is(.slide-figure-image, .slide-item-image) .mdast-prose > p,
+:is(.slide-figure-image, .slide-item-image) .lightbox-trigger {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  justify-content: center;
+  align-items: center;
+}
+
+:is(.slide-figure-image, .slide-item-image) .mdast-prose,
+:is(.slide-figure-image, .slide-item-image) .mdast-prose > p,
+:is(.slide-figure-image, .slide-item-image) .lightbox-trigger {
+  width: 100%;
+  height: 100%;
+}
+
+:is(.slide-figure-image, .slide-item-image) img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--slide-radius);
+}
+
+/* 説明のある画像は、余りの高さを上に逃がして説明のすぐ上に置く。 */
+.slide-figure:has(> .slide-figure-caption)
+  :is(.slide-figure-image, .mdast-prose, .mdast-prose > p, .lightbox-trigger) {
+  align-items: flex-end;
+}
+
+.slide-figure-caption {
+  font-size: 0.6em;
+  text-align: center;
+  color: var(--color-muted-foreground);
+}
+
+/* 画像の並び。枚数から列の数が決まる。 */
+.slide-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 1.6cqw;
+}
+
+.slide-gallery:is([data-count="2"], [data-count="4"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ロゴの並びのように、数の多いもの。 */
+.slide-gallery:is(
+  [data-count="7"],
+  [data-count="8"],
+  [data-count="10"],
+  [data-count="11"],
+  [data-count="12"]
+) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* ほかの塊と一緒に置くときは、高さを決めておく (決めないと画像が高さを取り切る)。 */
+.slide-page:not(.slide-layout-gallery) .slide-gallery {
+  grid-auto-rows: 17cqw;
+}
+
+/* ---- 名前の付いた項目 (slide-items.tsx) ---- */
+
+:is(
+  .slide-dialogue,
+  .slide-cards,
+  .slide-columns,
+  .slide-rows,
+  .slide-flow,
+  .slide-timeline,
+  .slide-stats
+) {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slide-item {
+  min-width: 0;
+}
+
+.slide-item-label {
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+.slide-item-body {
+  margin-top: 0.5cqw;
+  font-size: 0.76em;
+  color: var(--color-base-content);
+}
+
+.slide-page .slide-item-body .mdast-prose {
+  line-height: 1.55;
+}
+
+.slide-page .slide-item-body .mdast-prose p:last-child {
+  margin-bottom: 0;
+}
+
+/* 会話。最初の話し手を左、ほかの人を右に置く。 */
+.slide-dialogue {
+  gap: 1.2cqw;
+}
+
+/* 名前は吹き出しの脇に置く。上に置くと、往復の数だけ高さを食う。 */
+.slide-dialogue > .slide-item {
+  display: flex;
+  gap: 1.2cqw;
+  align-items: baseline;
+  width: fit-content;
+  max-width: 78%;
+}
+
+.slide-dialogue > .slide-item[data-side="end"] {
+  flex-direction: row-reverse;
+  justify-self: end;
+}
+
+.slide-dialogue .slide-item-label {
+  flex: none;
+  font-size: 0.65em;
+  font-weight: 400;
+  color: var(--color-muted-foreground);
+}
+
+.slide-dialogue .slide-item-body {
+  margin-top: 0.2cqw;
+  padding: 0.7cqw 1.6cqw;
+  border: var(--slide-edge);
+  border-radius: var(--slide-radius);
+  font-size: 0.86em;
+}
+
+.slide-dialogue > [data-side="end"] .slide-item-body {
+  border-color: var(--color-base-content);
+}
+
+/* カード。薄い縁で束ねるだけで、地の色も影も付けない。 */
+.slide-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.6cqw;
+}
+
+.slide-cards:is([data-count="2"], [data-count="4"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:is(.slide-cards, .slide-flow) > .slide-item {
+  padding: 1.8cqw 2cqw;
+  border: var(--slide-edge);
+  border-radius: var(--slide-radius);
+}
+
+.slide-item-image {
+  height: 11cqw;
+  margin-bottom: 1.2cqw;
+}
+
+/* 2 枚だけなら場所が余る。顔写真や画面写真を大きく見せる。 */
+.slide-cards[data-count="2"] .slide-item-image {
+  height: 17cqw;
+}
+
+/* 列。名前の下に罫を引いて、そこから下がその列の中身だと示す。 */
+.slide-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4cqw;
+}
+
+.slide-columns[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.6cqw;
+}
+
+.slide-columns .slide-item-label {
+  padding-bottom: 0.8cqw;
+  border-bottom: var(--slide-edge);
+}
+
+.slide-columns .slide-item-body {
+  margin-top: 1.2cqw;
+}
+
+/* 行。左に名前、右に説明。 */
+.slide-rows > .slide-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0 2.4cqw;
+  align-items: baseline;
+  padding-block: 1.2cqw;
+  border-top: var(--slide-edge);
+}
+
+.slide-rows > .slide-item:first-child {
+  border-top: 0;
+}
+
+.slide-rows .slide-item-label {
+  font-size: 0.9em;
+}
+
+.slide-rows .slide-item-body {
+  margin-top: 0;
+}
+
+.slide-rows .slide-item-image {
+  grid-column: 1 / -1;
+}
+
+.slide-rows[data-ordered] {
+  counter-reset: slide-row;
+}
+
+.slide-rows[data-ordered] > .slide-item {
+  grid-template-columns: 1.6em minmax(0, 1fr) minmax(0, 2fr);
+  counter-increment: slide-row;
+}
+
+.slide-rows[data-ordered] > .slide-item::before {
+  /* サイトの順位 (.sheet-rank) と同じ、濃紺の四角に白い数字。 */
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: calc(var(--slide-radius) / 2);
+  background: var(--color-base-content);
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-base-100);
+  content: counter(slide-row);
+}
+
+/* 図の横では幅が足りない。名前の下に説明を置く。 */
+:is(.slide-layout-figure-beside, .slide-layout-code-beside) .slide-rows > .slide-item {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:is(.slide-layout-figure-beside, .slide-layout-code-beside)
+  .slide-rows[data-ordered]
+  > .slide-item {
+  grid-template-columns: 1.6em minmax(0, 1fr);
+}
+
+:is(.slide-layout-figure-beside, .slide-layout-code-beside)
+  .slide-rows[data-ordered]
+  .slide-item-body {
+  grid-column: 2;
+}
+
+/* 流れ。間の矢印は、2 つ目からの項目が自分の手前に出す。 */
+.slide-flow {
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3.6cqw;
+}
+
+.slide-flow > .slide-item {
+  position: relative;
+}
+
+.slide-flow > .slide-item + .slide-item::before {
+  position: absolute;
+  top: 50%;
+  left: -3.6cqw;
+  width: 3.6cqw;
+  text-align: center;
+  line-height: 1;
+  color: var(--color-muted-foreground);
+  /* 順番は番号付きリストが言っているので、矢印は読み上げない。 */
+  content: "→";
+  content: "→" / "";
+  transform: translateY(-50%);
+}
+
+.slide-flow > .slide-item {
+  padding-inline: 1.4cqw;
+}
+
+/* 幅の狭い箱に入れるので、短い名前が途中で割れない大きさまで下げる。 */
+.slide-flow .slide-item-label {
+  font-size: 0.82em;
+}
+
+/* 年表。線の上に点を打ち、点から出来事を下げる (縦に積むときは右に出す)。 */
+.slide-timeline > .slide-item {
+  position: relative;
+}
+
+.slide-timeline > .slide-item::before,
+.slide-timeline > .slide-item::after {
+  position: absolute;
+  content: "";
+}
+
+.slide-timeline > .slide-item::before {
+  background: var(--color-base-300);
+}
+
+.slide-timeline > .slide-item::after {
+  width: 1.1cqw;
+  height: 1.1cqw;
+  border-radius: 50%;
+  background: var(--color-base-content);
+}
+
+.slide-timeline .slide-item-label {
+  font-variant-numeric: tabular-nums;
+}
+
+.slide-timeline[data-direction="across"] {
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.slide-timeline[data-direction="across"] > .slide-item {
+  padding: 2.6cqw 2cqw 0 0;
+}
+
+.slide-timeline[data-direction="across"] > .slide-item::before {
+  top: 0.45cqw;
+  right: 0;
+  left: 0;
+  height: 0.2cqw;
+}
+
+.slide-timeline[data-direction="across"] > .slide-item::after {
+  top: 0;
+  left: 0;
+}
+
+.slide-timeline[data-direction="down"] > .slide-item {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  gap: 0 1.6cqw;
+  align-items: baseline;
+  padding: 0 0 1.4cqw 3cqw;
+}
+
+.slide-timeline[data-direction="down"] .slide-item-label {
+  font-size: 0.85em;
+}
+
+.slide-timeline[data-direction="down"] .slide-item-body {
+  margin-top: 0;
+}
+
+.slide-timeline[data-direction="down"] > .slide-item::before {
+  top: 1.4cqw;
+  bottom: -1.4cqw;
+  left: 0.45cqw;
+  width: 0.2cqw;
+}
+
+.slide-timeline[data-direction="down"] > .slide-item:last-child::before {
+  display: none;
+}
+
+.slide-timeline[data-direction="down"] > .slide-item::after {
+  top: 1.2cqw;
+  left: 0;
+}
+
+:is(.slide-layout-figure-beside, .slide-layout-code-beside) .slide-timeline > .slide-item {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 大きな数字。数が主役で、単位と説明は小さく添える。 */
+.slide-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3cqw 2.4cqw;
+  text-align: center;
+}
+
+.slide-stats:is([data-count="2"], [data-count="4"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.slide-stats .slide-item-label {
+  font-size: 2.7em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.slide-stats[data-count="2"] .slide-item-label {
+  font-size: 3.4em;
+}
+
+.slide-stat-unit {
+  margin-inline: 0.15em;
+  font-size: 0.45em;
+  letter-spacing: 0;
+}
+
+:is(.slide-layout-figure-beside, .slide-layout-code-beside) .slide-stats {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: start;
+}
+
+:is(.slide-layout-figure-beside, .slide-layout-code-beside) .slide-stats .slide-item-label {
+  font-size: 2.2em;
+}
+
+/* 左右の対比。 */
+.slide-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2cqw;
+}
+
+.slide-page .slide-pair .mdast-prose pre {
+  font-size: 0.56em;
+}
+
+/* ---- 表紙・章の扉・参考 ---- */
+
+/*
+ * 街の線画。サイトのどのページも、終わりにこの街を置く (.sheet-skyline)。スライドでは
+ * 表紙と、最後の一言のページに立てる。線の太さも枠の幅に対する比で持つ。
+ */
+.slide-skyline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  aspect-ratio: 1539 / 224;
+  color: var(--sheet-city-line);
+  pointer-events: none;
+}
+
+.slide-skyline svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.slide-skyline svg * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: var(--slide-city-stroke);
+}
+
+/* 最後のページの街は、表紙と左右を返す (ヒーローとページの終わりの関係と同じ)。 */
+.slide-page-content .slide-skyline svg {
+  transform: scaleX(-1);
+}
+
+:is(.slide-page-cover, .slide-page-content):has(> .slide-skyline) {
+  isolation: isolate;
+  padding-bottom: 17cqw;
+}
+
+/* 街の上に字を重ねない。 */
+.slide-page:has(> .slide-skyline) .slide-foot {
+  display: none;
+}
+
+.slide-page-cover {
+  justify-content: flex-end;
+  gap: 0.8cqw;
+}
+
+.slide-page-cover .slide-title {
+  margin-block: auto;
+  font-size: 2.3em;
+  line-height: 1.3;
+}
+
+.slide-cover-logo {
+  width: auto;
+  height: 4.6cqw;
+  align-self: flex-start;
+}
+
+/* 表紙の絵。縦長は題の右に収め、横長は右半分に敷く。 */
+.slide-page-cover:is(.has-figure, .has-wide-figure)
+  > :not(.slide-figure, .slide-foot, .slide-skyline) {
+  max-width: 50cqw;
+}
+
+.slide-page-cover .slide-figure {
+  position: absolute;
+  top: 6cqw;
+  right: 6.5cqw;
+  width: 28cqw;
+  height: 32cqw;
+}
+
+.slide-page-cover.has-wide-figure .slide-figure {
+  top: 0;
+  right: 0;
+  width: 40cqw;
+  height: 100%;
+}
+
+.slide-page-cover.has-wide-figure .slide-figure img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.slide-page-cover:is(.has-figure, .has-wide-figure) .slide-title {
+  font-size: 2.1em;
+}
+
+.slide-page-cover.has-wide-figure .slide-foot {
+  display: none;
+}
+
+.slide-cover-author {
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.slide-cover-event {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1em;
+  font-size: 0.8em;
+  color: var(--color-muted-foreground);
+}
+
+.slide-cover-event time {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 章の扉。紺の方眼の板。`/works` で絵の無い作品の表紙に使っている板と同じ目で、
+ * 細い罫と太い罫の 2 段を、白の薄さだけで重ねる。
+ */
+.slide-page-chapter {
+  justify-content: center;
+  gap: 1cqw;
+  background-color: var(--sheet-ink);
+  background-image:
+    linear-gradient(var(--sheet-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sheet-grid) 1px, transparent 1px),
+    linear-gradient(var(--sheet-grid-fine) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sheet-grid-fine) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size:
+    10cqw 10cqw,
+    10cqw 10cqw,
+    2cqw 2cqw,
+    2cqw 2cqw;
+  color: var(--sheet-on-ink);
+}
+
+.slide-chapter-position {
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--sheet-mono);
+  color: var(--sheet-on-ink-soft);
+}
+
+.slide-page-chapter .slide-foot {
+  color: var(--sheet-on-ink-soft);
+}
+
+.slide-page-chapter .slide-title {
+  font-size: 2.4em;
+}
+
+.slide-references {
+  display: grid;
+  gap: 1cqw;
+  padding-inline-start: 1.4em;
+  list-style: decimal;
+  font-size: 0.75em;
+  align-content: start;
+}
+
+/* ---- 段 (fragment)。隠すのは再生中だけ ---- */
+
+.slide-block,
+.slide-figure,
+.slide-item,
+.slide-block .mdast-prose > ol > li {
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+.slide-deck[data-playing] .is-pending {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(0.6cqw);
+}
+
+/*
+ * 番号付きリストは 1 項目ずつ出す。`data-revealed` がいま出している数で、それより
+ * 後ろの項目を隠す。連続値は使えないので、段階を並べてある (slide-page.tsx の
+ * MAX_REVEALED_ITEMS と揃える)。
+ */
+.slide-deck[data-playing] [data-revealed="0"] .mdast-prose > ol > li:nth-child(n + 1),
+.slide-deck[data-playing] [data-revealed="1"] .mdast-prose > ol > li:nth-child(n + 2),
+.slide-deck[data-playing] [data-revealed="2"] .mdast-prose > ol > li:nth-child(n + 3),
+.slide-deck[data-playing] [data-revealed="3"] .mdast-prose > ol > li:nth-child(n + 4),
+.slide-deck[data-playing] [data-revealed="4"] .mdast-prose > ol > li:nth-child(n + 5),
+.slide-deck[data-playing] [data-revealed="5"] .mdast-prose > ol > li:nth-child(n + 6),
+.slide-deck[data-playing] [data-revealed="6"] .mdast-prose > ol > li:nth-child(n + 7),
+.slide-deck[data-playing] [data-revealed="7"] .mdast-prose > ol > li:nth-child(n + 8),
+.slide-deck[data-playing] [data-revealed="8"] .mdast-prose > ol > li:nth-child(n + 9),
+.slide-deck[data-playing] [data-revealed="9"] .mdast-prose > ol > li:nth-child(n + 10),
+.slide-deck[data-playing] [data-revealed="10"] .mdast-prose > ol > li:nth-child(n + 11),
+.slide-deck[data-playing] [data-revealed="11"] .mdast-prose > ol > li:nth-child(n + 12) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(0.6cqw);
+}
+
+/*
+ * スクリプトが動く環境では、動き出す前から 1 枚目だけを見せる。全ページが並んだ姿から
+ * 1 枚に縮むと、下の題と読み物が大きく跳ねる。動かない環境には、これまでどおり全部見せる。
+ */
+@media (scripting: enabled) {
+  .slide-deck:not([data-playing]) .slide-frame:not(.is-current) {
+    display: none;
+  }
+}
+
+/* ---- 操作の並び ---- */
+
+/* 左に送りと現在地、真ん中につまみ、右に見せ方の切り替え。 */
+.slide-controls {
+  display: flex;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+}
+
+.slide-controls-group {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+/* 絵と短い名前。縁は付けず、載せたときだけ地がごく薄い灰になる (.sheet-go と同じ)。 */
+.slide-control {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--sheet-radius);
+  color: var(--color-muted-foreground);
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+
+.slide-control:hover:not(:disabled) {
+  background: var(--sheet-hover);
+  color: var(--color-base-content);
+}
+
+.slide-control:disabled {
+  opacity: 0.35;
+}
+
+.slide-control-icon {
+  font-size: 1.25rem;
+}
+
+.slide-position {
+  min-width: 4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted-foreground);
+}
+
+.slide-seek {
+  flex: 1;
+  min-width: 0;
+  height: 1.5rem;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* 薄い罫の上を、濃紺の丸が動く。年表 (.slide-timeline) と同じ見立て。 */
+.slide-seek::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--color-base-300);
+}
+
+.slide-seek::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--color-base-300);
+}
+
+.slide-seek::-webkit-slider-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: -0.3125rem;
+  border-radius: 50%;
+  background: var(--color-base-content);
+  appearance: none;
+}
+
+.slide-seek::-moz-range-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-base-content);
+}
+
+/* 狭い画面では絵だけにする。つまみは 1 段目を丸ごと使う。 */
+@media (width < 48rem) {
+  .slide-theatre .slide-controls {
+    flex-wrap: wrap;
+  }
+
+  .slide-theatre .slide-seek {
+    flex-basis: 100%;
+    order: -1;
+  }
+
+  .slide-control-label {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+  }
+}
+
+/* JavaScript の動かない環境では、送る操作が働かない。出さない。 */
+.slide-deck:not([data-playing]) .slide-controls {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  .slide-deck:not([data-playing]) .slide-controls {
+    display: flex;
+  }
+}
+
+/* ---- スライドの個別ページ (routes/slides.$slug.tsx) ---- */
+
+.slide-theatre {
+  gap: 2rem;
+  padding-top: 1.5rem;
+}
+
+/* スライドの下の、題・日付・発表の場。 */
+.slide-about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-inline: auto;
+}
+
+.slide-about .sheet-page-head-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+/* 日付の並びを題の頭に揃える (戻る矢印のぶん下げる)。 */
+.slide-about-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-inline-start: 3rem;
+  font-size: 0.875rem;
+  color: var(--color-muted-foreground);
+}
+
+.slide-about .sheet-page-head-title {
+  word-break: auto-phrase;
+}
+
+/* 狭い画面では、スライドを画面の幅いっぱいに出す。余白のぶんまで字を大きくしたい。 */
+@media (width < 40rem) {
+  .slide-theatre .slide-stage {
+    margin-inline: -1.5rem;
+  }
+
+  .slide-theatre .slide-frame {
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
+/* ---- 発表者画面 (slide-presenter.tsx) ---- */
+
+/* 左にいまのスライド、右に次とノート。窓の高さに収め、スクロールするのはノートだけ。 */
+.slide-presenter {
+  grid-template:
+    "bar bar" auto
+    "now next" auto
+    "now notes" minmax(0, 1fr)
+    / minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  height: 100vh;
+  padding: 1rem 1.5rem;
+}
+
+.slide-presenter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: bar;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.slide-presenter-elapsed,
+.slide-presenter-clock {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.slide-presenter-elapsed {
+  min-width: 4.5rem;
+}
+
+.slide-presenter-clock {
+  margin-inline-start: auto;
+}
+
+/* 繋がっていないときだけ字を濃くする。発表中に目に入ってほしいのはそのときだけ。 */
+.slide-presenter-link {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.slide-presenter-link[data-linked] {
+  font-weight: 400;
+  color: var(--color-muted-foreground);
+}
+
+.slide-presenter-now {
+  display: grid;
+  grid-area: now;
+  gap: 1rem;
+  align-content: start;
+}
+
+.slide-presenter-next {
+  grid-area: next;
+}
+
+.slide-presenter-notes {
+  display: flex;
+  flex-direction: column;
+  grid-area: notes;
+  min-height: 0;
+}
+
+.slide-presenter-heading {
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-muted-foreground);
+}
+
+.slide-presenter-notes-body {
+  overflow-y: auto;
+  min-height: 0;
+  padding-inline-end: 0.5rem;
+}
+
+/* 立って少し離れたところから読む字の大きさ。 */
+.slide-presenter-notes-body .mdast-prose {
+  max-width: none;
+  font-size: 1.375rem;
+  line-height: 1.7;
+}
+
+.slide-presenter-notes-body .mdast-prose > :first-child {
+  margin-top: 0;
+}
+
+.slide-presenter-empty {
+  color: var(--color-muted-foreground);
+}
+
+/* 幅の狭い窓では縦に積み、窓ごとスクロールさせる。 */
+@media (width < 48rem) {
+  .slide-presenter {
+    grid-template: "bar" auto "now" auto "notes" auto "next" auto / minmax(0, 1fr);
+    height: auto;
+  }
+}
+
+/* ---- ページの入れ替え (View Transitions) ---- */
+
+::view-transition-old(slide-stage),
+::view-transition-new(slide-stage) {
+  animation-duration: 0.22s;
+}
+
+/* 章をまたぐときは横に送る。章の中は既定の重ね替えのまま、控えめに。 */
+html:active-view-transition-type(slide-chapter)::view-transition-old(slide-stage) {
+  animation: 0.38s ease both slide-leave;
+}
+
+html:active-view-transition-type(slide-chapter)::view-transition-new(slide-stage) {
+  animation: 0.38s ease both slide-enter;
+}
+
+@keyframes slide-leave {
+  to {
+    opacity: 0;
+    transform: translateX(-6%);
+  }
+}
+
+@keyframes slide-enter {
+  from {
+    opacity: 0;
+    transform: translateX(6%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-block,
+  .slide-figure,
+  .slide-item,
+  .slide-block .mdast-prose > ol > li {
+    transition: none;
+  }
+}
+
+/* ---- 印刷。1 ページ 1 枚、段はすべて出す ---- */
+
+@page slide {
+  size: 13.333in 7.5in;
+  margin: 0;
+}
+
+@media print {
+  /* スライドのページでは、スライドのほかは刷らない (サイトの帯、操作、読み物)。 */
+  .slide-screen-only,
+  .slide-controls {
+    display: none !important;
+  }
+
+  /*
+   * スライドを包む器 (ページの main と article) の余白と幅の上限を外す。余白が残ると、
+   * それだけが載った空の 1 枚が先頭に出る。
+   */
+  .slide-print-root,
+  /* 面の器 (.sheet-page) が、同じ強さで後から余白と幅を足す。重ねて打ち消す。 */
+  .slide-print-root.sheet-page,
+  .slide-print-root .slide-deck,
+  .slide-deck,
+  .slide-stage {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    page: slide;
+  }
+
+  /* 枠を用紙と同じ大きさにする。中身は枠の幅に対する比で組んであるので、そのまま拡大される。 */
+  .slide-deck .slide-frame,
+  .slide-deck:not([data-playing]) .slide-frame:not(.is-current),
+  .slide-deck[data-playing] .slide-frame:not(.is-current) {
+    display: block;
+    /* 図のあるページだけは、上の規則が強い指定で隠している。 */
+    visibility: visible !important;
+    page: slide;
+    break-after: page;
+    break-inside: avoid;
+    width: 13.333in;
+    height: 7.5in;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    /* 既定では地の色が刷られない。章の扉の板が白くなり、白い字ごと消える。 */
+    print-color-adjust: exact;
+  }
+
+  .slide-deck .slide-frame:last-child {
+    break-after: auto;
+  }
+
+  .slide-deck[data-playing] .is-pending,
+  .slide-deck[data-playing] [data-revealed] .mdast-prose > ol > li {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}

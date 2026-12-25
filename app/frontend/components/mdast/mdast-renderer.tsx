@@ -37,6 +37,7 @@ import type {
   FootnoteReference as MdastFootnoteReference,
   Html,
   Paragraph,
+  PhrasingContent,
   Root as MdastRoot,
 } from "mdast";
 import type { Handler, Raw, State } from "mdast-util-to-hast";
@@ -638,6 +639,13 @@ function appendHeadingLinks(tree: HastRoot): void {
   }
 }
 
+/** 見出しの id を外す。rehype-slug が振ったもので、どの深さの見出しにも付いている。 */
+function removeHeadingIds(node: HastRoot | RootContent): void {
+  if (node.type === "element" && /^h[1-6]$/.test(node.tagName)) delete node.properties.id;
+  if (!("children" in node)) return;
+  for (const child of node.children) removeHeadingIds(child);
+}
+
 /**
  * 描く部分。`all` は本文と脚注の一覧、`body` は本文だけ、`list` は脚注の一覧だけ。
  */
@@ -710,6 +718,13 @@ export interface MdastRendererProps {
    * `body` でも、木に定義を添えておけば触ったときのチップは出る。
    */
   readonly footnotePart?: FootnotePart;
+  /**
+   * 見出しに id と、見出し自身へのリンクを付けるか。既定は付ける。
+   *
+   * 同じ本文を 1 つのページに 2 度描くとき (スライドと読み物) に、片方で切る。両方が
+   * 付けると同じ id が並び、リンクが先に出たほうへ飛ぶ。
+   */
+  readonly headingAnchors?: boolean;
 }
 
 /**
@@ -727,6 +742,7 @@ export function MdastRenderer({
   firstImage = "lazy",
   footnoteNumbers,
   footnotePart = "all",
+  headingAnchors = true,
 }: MdastRendererProps): React.JSX.Element {
   const cardsByUrl = useMemo(() => new Map(Object.entries(linkCards ?? {})), [linkCards]);
 
@@ -766,7 +782,8 @@ export function MdastRenderer({
     // リンクの付け替え (press-control・外部リンクの rel) を終えてから印を付ける。
     markPreviewAnchors(transformed, siteOrigin);
     wrapMermaidBlocks(transformed);
-    appendHeadingLinks(transformed);
+    if (headingAnchors) appendHeadingLinks(transformed);
+    else removeHeadingIds(transformed);
     /*
      * 差し込み口は見出しにリンクを足した後に空ける。どちらも根の直下しか見ないので順に
      * 依存は無いが、目次の印を数えないで済むぶん、この順のほうが読みやすい。
@@ -814,6 +831,7 @@ export function MdastRenderer({
     firstImage,
     footnoteNumbers,
     footnotePart,
+    headingAnchors,
   ]);
 
   return (
@@ -827,4 +845,16 @@ export function MdastRenderer({
       </LinkCardsContext>
     </article>
   );
+}
+
+type InlineMathNode = Extract<PhrasingContent, { type: "inlineMath" }>;
+
+/**
+ * 文中の数式 1 つ。本文の器 (`<article>`) を置けない場所 (スライドの題など) で使う。
+ *
+ * 通す道は本文と同じ (同期のときに埋めた MathML を sanitize してから出す)。
+ */
+export function InlineMath({ node }: { readonly node: InlineMathNode }): React.JSX.Element {
+  const tree = hastProcessor.runSync(toHast({ type: "root", children: [node] }) as HastRoot);
+  return toJsxRuntime(tree, { Fragment, jsx, jsxs }) as React.JSX.Element;
 }

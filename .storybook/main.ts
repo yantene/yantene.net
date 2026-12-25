@@ -5,6 +5,9 @@ const config: StorybookConfig = {
 
   addons: ["@storybook/addon-themes"],
 
+  // 見本の画像。本番に配る public/ には置かない。
+  staticDirs: ["./static"],
+
   framework: "@storybook/react-vite",
 
   core: {

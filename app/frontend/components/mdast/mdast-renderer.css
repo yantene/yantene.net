@@ -197,7 +197,8 @@
  * 本文は行間を広く取っている (line-height: 2) が、それを数式にも効かせると
  * 上下の添字が間延びする。数式の中だけ素の行間に戻す。
  */
-.mdast-prose :where(math) {
+.mdast-prose :where(math),
+.slide-page :where(math) {
   font-family: "STIX Two Math", math, serif;
   line-height: normal;
 }

@@ -76,6 +76,41 @@
     "lead": "Software and services I have made.",
     "relatedArticles": "Related articles"
   },
+  "slides": {
+    "title": "Slides",
+    "heading": "Slides",
+    "lead": "Slides from talks. Each deck also reads as an article.",
+    "transcript": "Transcript",
+    "pages": "{{count}} pages",
+    "previous": "Previous",
+    "next": "Next",
+    "seek": "Go to page",
+    "fullscreen": "Fullscreen",
+    "controls": "Slide controls",
+    "presenter": "Presenter view",
+    "print": "Print / PDF",
+    "presenterView": {
+      "fullscreen": "Put slides in fullscreen",
+      "fullscreenRefused": "Could not go fullscreen. Use the button in the slides window.",
+      "upNext": "Up next",
+      "end": "This is the end.",
+      "notes": "Notes",
+      "noNotes": "No notes for this page.",
+      "elapsed": "Elapsed time",
+      "start": "Start timer",
+      "pause": "Pause",
+      "reset": "Reset",
+      "linked": "Connected to the slides.",
+      "unlinked": "The slides window was not found."
+    },
+    "source": "Markdown",
+    "notFound": {
+      "title": "Slides not found",
+      "heading": "Slides not found",
+      "description": "The slides you are looking for do not exist or are no longer available.",
+      "backToList": "Back to slides"
+    }
+  },
   "aboutSub": {
     "back": "Back to About",
     "notFound": {

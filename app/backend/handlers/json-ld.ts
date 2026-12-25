@@ -49,8 +49,9 @@ export function websiteReference(origin: string): JsonLdNode {
 }
 
 /**
- * 中身の言語 (`inLanguage`)。記事 (`BlogPosting`)・`/about`
- * (`ProfilePage`) が、中身の DTO が持つ `language` をそのまま渡す。
+ * 中身の言語 (`inLanguage`)。記事 (`BlogPosting`)・スライド
+ * (`PresentationDigitalDocument`)・`/about` (`ProfilePage`) が、中身の DTO が持つ
+ * `language` をそのまま渡す。
  *
  * **UI の言語 (`<html lang>`) を渡さないこと。** 英語の UI で開いても、本文は書かれた
  * 言語のまま出ている。構造化データが言うのは中身のほうの言語。

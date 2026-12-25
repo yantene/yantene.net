@@ -34,7 +34,14 @@ pnpm exec vp build --mode production
 `cf d1 raw` も `cf d1 migrations apply` も、付け忘れると本物の DB を触る。手元に当てる
 ものは `package.json` の `db:dev:*` を通すこと。
 
-`pnpm dev` は Workers AI をリモートに繋ぐので、**`cf auth login` が済んでいないと立ち上がらない**。
+**手元では Workers AI を既定で外してある。** 手元で動く版が無く、置くと `pnpm dev` が起動のたびに
+リモートへ繋ぎに行き、ログインを求めるため。外れている間、同期は通るが記事のベクトルだけは
+作られず、結果の `embeddings.failed` に載る (関連記事は前の並びのまま)。関連記事を触るときだけ繋ぐ。
+
+```bash
+pnpm exec cf auth login   # 済んでいなければ
+REMOTE_AI=1 pnpm dev
+```
 
 ## ステージング環境の BASIC 認証
 

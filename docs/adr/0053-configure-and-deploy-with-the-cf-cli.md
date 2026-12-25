@@ -62,7 +62,8 @@ wrangler に残す道もある)、そして mode をどう名付けるか。Vite
     ワークフロー・手順書 (product.md) に出る
   - secret を 1 つ入れる `cf workers secrets update` は値を引数で受ける (標準入力から読む口が
     無い)。シェルの履歴に残さないよう、変数に読んでから渡す
-  - `pnpm dev` は Workers AI をリモートに繋ぐので、`cf auth login` が済んでいないと立ち上がらない
+  - Workers AI には手元で動く版が無く、繋ぐと `pnpm dev` の起動に `cf auth login` が要る。手元では
+    既定で外し、`REMOTE_AI=1` を付けたときだけ繋ぐ
 - 検証方法: CI の `cloudflare-config` が 3 つの mode をビルドし、成果物を
   `cf deploy --prebuilt --dry-run` で確かめる
 

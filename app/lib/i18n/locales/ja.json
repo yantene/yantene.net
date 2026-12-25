@@ -76,6 +76,41 @@
     "lead": "作ったソフトウェアやサービスを置いています。",
     "relatedArticles": "Related articles"
   },
+  "slides": {
+    "title": "Slides",
+    "heading": "Slides",
+    "lead": "発表で使ったスライド。同じ中身を、読み物としても読めます。",
+    "transcript": "Transcript",
+    "pages": "{{count}} ページ",
+    "previous": "前へ",
+    "next": "次へ",
+    "seek": "ページを選ぶ",
+    "fullscreen": "全画面",
+    "controls": "スライドの操作",
+    "presenter": "発表者画面",
+    "print": "印刷 / PDF",
+    "presenterView": {
+      "fullscreen": "スライドを全画面にする",
+      "fullscreenRefused": "全画面にできませんでした。スライドの窓のボタンを押してください。",
+      "upNext": "次",
+      "end": "これで終わりです。",
+      "notes": "ノート",
+      "noNotes": "このページにノートはありません。",
+      "elapsed": "経過時間",
+      "start": "計測を始める",
+      "pause": "止める",
+      "reset": "0 に戻す",
+      "linked": "スライドとつながっています。",
+      "unlinked": "スライドの画面が見つかりません。"
+    },
+    "source": "Markdown",
+    "notFound": {
+      "title": "スライドが見つかりません",
+      "heading": "スライドが見つかりません",
+      "description": "お探しのスライドは存在しないか、公開を終えています。",
+      "backToList": "スライドの一覧へ"
+    }
+  },
   "aboutSub": {
     "back": "About へ戻る",
     "notFound": {

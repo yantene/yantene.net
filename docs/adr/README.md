@@ -70,6 +70,7 @@ ADR は「いま、この設計がどうなっていて、なぜそうなのか�
 | [0055](0055-keep-the-design-system-in-the-repository-and-opt-pages-into-it.md) | デザインシステムをリポジトリに置き、ページが選ぶ面にする                              | Proposed   |
 | [0056](0056-show-works-on-one-page-and-link-straight-to-them.md)               | 作品は `/works` の 1 枚に載せ、名前から作品そのものへ送る                             | Proposed   |
 | [0057](0057-tell-the-history-in-the-about-prose.md)                            | 経歴は年表にせず、`/about` の本文で語る                                               | Proposed   |
+| [0058](0058-build-slides-on-the-article-pipeline-with-semantic-markup.md)      | スライドは記事と同じ経路の上に自前で組み、原文には意味だけを書かせる                  | Accepted   |
 
 ## 統合した番号
 
