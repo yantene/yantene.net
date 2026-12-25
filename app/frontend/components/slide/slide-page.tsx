@@ -25,6 +25,8 @@ import {
   StatValue,
 } from "./slide-items";
 import { SlideText } from "./slide-text";
+import CityscapeSvg from "~/frontend/assets/cityscape.svg?react";
+import { Logo } from "~/frontend/components/logo/logo";
 import { mapTree } from "~/backend/services/mdast-tree";
 import { MdastRenderer } from "~/frontend/components/mdast/mdast-renderer";
 import {
@@ -87,6 +89,11 @@ export function SlidePage({ page, number, step, context }: SlidePageProps): Reac
       aria-roledescription="slide"
       aria-label={`${String(number)} / ${String(total)}`}
     >
+      {hasSkyline(page, context.deck) && (
+        <div className="slide-skyline" aria-hidden="true">
+          <CityscapeSvg preserveAspectRatio="xMidYMax slice" />
+        </div>
+      )}
       <PageBody page={page} step={step} context={context} />
       <div className="slide-foot">
         {page.kind === "content" && <FootNote page={page} context={context} />}
@@ -96,6 +103,19 @@ export function SlidePage({ page, number, step, context }: SlidePageProps): Reac
       </div>
     </section>
   );
+}
+
+/**
+ * 街の線画を置くページか。表紙と、**最後の一言のページ** (お礼や締めの言葉)。
+ *
+ * サイトのページがどれも街で終わるのに合わせる。最後が一言でなければ、中身と重なるので
+ * 置かない。
+ */
+function hasSkyline(page: SlidePageModel, deck: SlideDeck): boolean {
+  if (page.kind === "cover") return true;
+  if (page.kind !== "content" || page.layout !== "statement") return false;
+  const contents = deck.pages.filter((each) => each.kind === "content");
+  return contents.length > 1 && contents.at(-1) === page;
 }
 
 /** 下端の左。出典があれば出典を、無ければいまの章の名前を出す。 */
@@ -201,6 +221,7 @@ function Cover({
       {figure !== null && (
         <SlideFigure figure={figureView(figure.node, 1, context)} pending={false} />
       )}
+      <Logo className="slide-cover-logo" />
       <h2 className="slide-title">{context.title}</h2>
       <p className="slide-cover-author">{context.author}</p>
       {event !== null && (

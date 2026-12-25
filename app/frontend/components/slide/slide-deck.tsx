@@ -207,7 +207,7 @@ export function SlideDeck({ context, labels }: SlideDeckProps): React.JSX.Elemen
       <div className="slide-controls" role="group" aria-label={labels.controls}>
         <button
           type="button"
-          className="slide-control press-control"
+          className="slide-control sheet-pill press-control"
           onClick={goPrevious}
           disabled={position.page === 0 && position.step === 0}
         >
@@ -218,13 +218,17 @@ export function SlideDeck({ context, labels }: SlideDeckProps): React.JSX.Elemen
         </p>
         <button
           type="button"
-          className="slide-control press-control"
+          className="slide-control sheet-pill press-control"
           onClick={goNext}
           disabled={isAtEnd(context, position)}
         >
           {labels.next}
         </button>
-        <button type="button" className="slide-control press-control" onClick={toggleFullscreen}>
+        <button
+          type="button"
+          className="slide-control sheet-pill press-control"
+          onClick={toggleFullscreen}
+        >
           {labels.fullscreen}
         </button>
       </div>

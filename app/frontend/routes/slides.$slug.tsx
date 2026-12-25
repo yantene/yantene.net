@@ -13,6 +13,9 @@ import { Footer } from "~/frontend/components/layout/footer";
 import { Header } from "~/frontend/components/layout/header";
 import { MainContent } from "~/frontend/components/layout/main-content";
 import { MdastRenderer } from "~/frontend/components/mdast/mdast-renderer";
+import { PageFoot } from "~/frontend/components/sheet/page-foot";
+import { PageHead } from "~/frontend/components/sheet/page-head";
+import { SectionHead } from "~/frontend/components/sheet/section-head";
 import { SlideDeck } from "~/frontend/components/slide/slide-deck";
 import { AppLayout } from "~/frontend/layouts/app-layout";
 import { buildPageMeta, translationsFor } from "~/frontend/lib/page-meta";
@@ -155,16 +158,16 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
       <div className="slide-screen-only">
         <Header />
       </div>
-      <MainContent className="slide-print-root mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-10">
-        <article className="slide-print-root h-entry flex flex-col gap-10">
-          <header className="slide-screen-only flex flex-col gap-2">
-            <h1
-              className="p-name text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
-              lang={slide.language}
-            >
-              {slide.title}
-            </h1>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/60">
+      <MainContent className="slide-print-root flex flex-1 flex-col">
+        <article className="slide-print-root h-entry sheet-page flex-1">
+          <div className="slide-screen-only flex flex-col gap-2">
+            <PageHead
+              title={slide.title}
+              titleLang={slide.language}
+              titleClassName="p-name"
+              back={{ to: "/slides", label: t("slides.notFound.backToList") }}
+            />
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <time className="dt-published" dateTime={slide.publishedOn}>
                 {slide.publishedOn}
               </time>
@@ -185,7 +188,7 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
                 {t("slides.source")}
               </a>
             </p>
-          </header>
+          </div>
 
           <SlideDeck
             context={context}
@@ -201,10 +204,8 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
             読み物。同じ原文を、記事と同じ描き方で上から下へ読める形にしたもの。
             語り (地の文) はここにだけ出る。
           */}
-          <section className="slide-screen-only mx-auto w-full max-w-3xl">
-            <h2 className="mb-6 text-sm font-semibold uppercase tracking-widest text-base-content/50">
-              {t("slides.transcript")}
-            </h2>
+          <section className="slide-screen-only sheet-section sheet-measure mx-auto">
+            <SectionHead name={t("slides.transcript")} />
             <MdastRenderer
               lang={slide.language}
               // 「間」の印はスライドの時間の話なので、読み物には出さない。
@@ -215,6 +216,9 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
             />
           </section>
         </article>
+        <div className="slide-screen-only">
+          <PageFoot />
+        </div>
       </MainContent>
       <div className="slide-screen-only">
         <Footer copyright={copyright} />

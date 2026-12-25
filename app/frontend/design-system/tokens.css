@@ -38,6 +38,14 @@
   --sheet-radius: 8px;
   --sheet-edge: 1px solid var(--sheet-line);
 
+  /*
+   * スライドの角・罫・街の筆。スライドは枠の幅に対する比 (cqw) で組んであり、px で持つと
+   * 全画面にしたときだけ細く見える。面の値を、幅 1300px ほどの枠で同じに見える比に直したもの。
+   */
+  --slide-radius: 0.6cqw;
+  --slide-edge: 0.1cqw solid var(--sheet-line);
+  --slide-city-stroke: 0.12cqw;
+
   --color-base-100: var(--sheet-paper);
   --color-base-200: var(--sheet-sunk);
   --color-base-300: var(--sheet-line);

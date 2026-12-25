@@ -69,5 +69,8 @@ export const Diagram: Story = { args: { page: pageAt(11), number: 12 } };
 /** 入れ子の列挙。 */
 export const NestedBullets: Story = { args: { page: pageAt(12), number: 13 } };
 
+/** 最後の一言のページ。サイトのページの終わりと同じ街が立つ。 */
+export const Closing: Story = { args: { page: pageAt(13), number: 14 } };
+
 /** 参考。脚注を最後の 1 枚にまとめる。 */
 export const References: Story = { args: { page: pageAt(14), number: 15 } };

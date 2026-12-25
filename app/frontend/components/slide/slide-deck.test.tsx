@@ -57,9 +57,13 @@ describe("SlideDeck のサーバー出力", () => {
   /*
    * 見た目は静的なクラスの段階で持つ。連続値を style 属性に流さない。
    * 数式 (MathML) だけは組んだ側が style を持つ (記事と同じ。ADR 0007 / 0013)。
+   * 表紙のロゴも、書き出した素材 (yantene-character.svg) の中身が持つ。
    */
   it("writes no style attribute of its own", () => {
-    expect(document.querySelectorAll(".slide-deck [style]:not(math, math *)")).toHaveLength(0);
+    const logo = document.querySelector(".slide-cover-logo");
+    expect(logo).not.toBeNull();
+    const styled = [...document.querySelectorAll(".slide-deck [style]:not(math, math *)")];
+    expect(styled.filter((element) => logo?.contains(element) !== true)).toHaveLength(0);
   });
 
   /*
@@ -69,6 +73,16 @@ describe("SlideDeck のサーバー出力", () => {
   it("shows footnote references as plain numbers without ids", () => {
     expect(document.querySelectorAll(".slide-deck [id^='user-content-fn']")).toHaveLength(0);
     expect(document.querySelector(".slide-layout-quote sup")?.textContent).toBe("1");
+  });
+
+  /* サイトのページと同じく、始まり (表紙) と終わり (最後の一言) に街を立てる。 */
+  it("draws the skyline on the cover and on the closing statement only", () => {
+    const pages = [...document.querySelectorAll(".slide-page")];
+    const withSkyline = pages.flatMap((page, index) =>
+      page.querySelector(".slide-skyline") === null ? [] : [index + 1],
+    );
+    expect(withSkyline).toEqual([1, 14]);
+    expect(document.querySelector(".slide-skyline")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("names each page for assistive technology", () => {

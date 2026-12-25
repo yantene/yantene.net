@@ -29,8 +29,8 @@
   aspect-ratio: 16 / 9;
   width: 100%;
   overflow: hidden;
-  border: 1px solid var(--color-base-300);
-  border-radius: 0.5rem;
+  border: var(--sheet-edge);
+  border-radius: var(--sheet-radius);
   background: var(--color-base-100);
   color: var(--color-base-content);
 }
@@ -108,7 +108,6 @@
   text-align: center;
   text-wrap: balance;
   word-break: auto-phrase;
-  color: var(--color-primary);
 }
 
 /* 題の中の強調。題はもともと太いので、太さでも色でもなく線で言う。 */
@@ -184,9 +183,9 @@
   line-height: 1.5;
   letter-spacing: 0.01em;
   --tw-prose-body: var(--color-base-content);
-  --tw-prose-bold: var(--color-primary);
-  --tw-prose-bullets: var(--color-primary);
-  --tw-prose-counters: var(--color-primary);
+  --tw-prose-bold: var(--color-base-content);
+  --tw-prose-bullets: var(--color-muted-foreground);
+  --tw-prose-counters: var(--color-muted-foreground);
 }
 
 .slide-page .mdast-prose > :first-child {
@@ -211,16 +210,16 @@
   font-size: 0.85em;
 }
 
-/* 強調は色で言う (Beamer の \alert)。太さは変えない字面のまま。 */
+/* 強調は太さで言う。明るい紺は押せる字の色なので、押せない字には使わない。 */
 .slide-page .mdast-prose strong {
-  color: var(--color-primary);
+  color: inherit;
   font-weight: 700;
 }
 
 .slide-page .mdast-prose :is(h3, h4, h5, h6) {
   margin-block: 0 0.4em;
   font-size: 1.05em;
-  color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
+  color: var(--color-muted-foreground);
 }
 
 .slide-page .mdast-prose pre {
@@ -258,7 +257,37 @@
   padding: 0.4em 0.8em;
 }
 
+/* 表。/about の表と同じ、薄い灰の外枠と罫、頭の行にごく薄い灰。 */
+.slide-page .mdast-table-scroll {
+  border: var(--slide-edge);
+  border-radius: var(--slide-radius);
+}
+
+.slide-page .mdast-table-scroll > table {
+  width: 100%;
+}
+
+.slide-page .mdast-table-scroll > table th {
+  background: var(--color-base-200);
+  font-size: 0.9em;
+}
+
+.slide-page .mdast-table-scroll > table :is(th, td) {
+  border-bottom: var(--slide-edge);
+  vertical-align: top;
+}
+
+.slide-page .mdast-table-scroll > table tr:last-child td {
+  border-bottom: 0;
+}
+
+.slide-page .mdast-table-scroll > table td:first-child {
+  font-weight: 700;
+}
+
 .slide-page .mdast-prose blockquote {
+  border-inline-start-color: var(--color-base-300);
+  color: inherit;
   margin-block: 0;
   font-style: normal;
   quotes: none;
@@ -589,7 +618,7 @@
   height: auto;
   max-height: 100%;
   object-fit: contain;
-  border-radius: 0.6cqw;
+  border-radius: var(--slide-radius);
 }
 
 /* 説明のある画像は、余りの高さを上に逃がして説明のすぐ上に置く。 */
@@ -703,13 +732,13 @@
 .slide-dialogue .slide-item-body {
   margin-top: 0.2cqw;
   padding: 0.7cqw 1.6cqw;
-  border: 0.12cqw solid var(--color-base-300);
-  border-radius: 0.6cqw;
+  border: var(--slide-edge);
+  border-radius: var(--slide-radius);
   font-size: 0.86em;
 }
 
 .slide-dialogue > [data-side="end"] .slide-item-body {
-  border-color: var(--color-primary);
+  border-color: var(--color-base-content);
 }
 
 /* カード。薄い縁で束ねるだけで、地の色も影も付けない。 */
@@ -724,12 +753,8 @@
 
 :is(.slide-cards, .slide-flow) > .slide-item {
   padding: 1.8cqw 2cqw;
-  border: 0.12cqw solid var(--color-base-300);
-  border-radius: 0.6cqw;
-}
-
-.slide-cards .slide-item-label {
-  color: var(--color-primary);
+  border: var(--slide-edge);
+  border-radius: var(--slide-radius);
 }
 
 .slide-item-image {
@@ -755,8 +780,7 @@
 
 .slide-columns .slide-item-label {
   padding-bottom: 0.8cqw;
-  border-bottom: 0.12cqw solid var(--color-base-300);
-  color: var(--color-primary);
+  border-bottom: var(--slide-edge);
 }
 
 .slide-columns .slide-item-body {
@@ -770,7 +794,7 @@
   gap: 0 2.4cqw;
   align-items: baseline;
   padding-block: 1.2cqw;
-  border-top: 0.12cqw solid var(--color-base-300);
+  border-top: var(--slide-edge);
 }
 
 .slide-rows > .slide-item:first-child {
@@ -799,9 +823,18 @@
 }
 
 .slide-rows[data-ordered] > .slide-item::before {
+  /* サイトの順位 (.sheet-rank) と同じ、濃紺の四角に白い数字。 */
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: calc(var(--slide-radius) / 2);
+  background: var(--color-base-content);
+  font-size: 0.8em;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--color-primary);
+  color: var(--color-base-100);
   content: counter(slide-row);
 }
 
@@ -840,7 +873,7 @@
   width: 3.6cqw;
   text-align: center;
   line-height: 1;
-  color: var(--color-primary);
+  color: var(--color-muted-foreground);
   /* 順番は番号付きリストが言っているので、矢印は読み上げない。 */
   content: "→";
   content: "→" / "";
@@ -875,12 +908,11 @@
   width: 1.1cqw;
   height: 1.1cqw;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: var(--color-base-content);
 }
 
 .slide-timeline .slide-item-label {
   font-variant-numeric: tabular-nums;
-  color: var(--color-primary);
 }
 
 .slide-timeline[data-direction="across"] {
@@ -957,7 +989,6 @@
   line-height: 1.1;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  color: var(--color-primary);
 }
 
 .slide-stats[data-count="2"] .slide-item-label {
@@ -992,24 +1023,67 @@
 
 /* ---- 表紙・章の扉・参考 ---- */
 
+/*
+ * 街の線画。サイトのどのページも、終わりにこの街を置く (.sheet-skyline)。スライドでは
+ * 表紙と、最後の一言のページに立てる。線の太さも枠の幅に対する比で持つ。
+ */
+.slide-skyline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  aspect-ratio: 1539 / 224;
+  color: var(--sheet-city-line);
+  pointer-events: none;
+}
+
+.slide-skyline svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.slide-skyline svg * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: var(--slide-city-stroke);
+}
+
+/* 最後のページの街は、表紙と左右を返す (ヒーローとページの終わりの関係と同じ)。 */
+.slide-page-content .slide-skyline svg {
+  transform: scaleX(-1);
+}
+
+:is(.slide-page-cover, .slide-page-content):has(> .slide-skyline) {
+  isolation: isolate;
+  padding-bottom: 17cqw;
+}
+
+/* 街の上に字を重ねない。 */
+.slide-page:has(> .slide-skyline) .slide-foot {
+  display: none;
+}
+
 .slide-page-cover {
   justify-content: flex-end;
-  gap: 1.5cqw;
-  background: linear-gradient(
-    160deg,
-    var(--color-base-100) 55%,
-    color-mix(in oklch, var(--color-primary) 12%, var(--color-base-100))
-  );
+  gap: 0.8cqw;
 }
 
 .slide-page-cover .slide-title {
   margin-block: auto;
-  font-size: 2.6em;
-  line-height: 1.2;
+  font-size: 2.3em;
+  line-height: 1.3;
+}
+
+.slide-cover-logo {
+  width: auto;
+  height: 4.6cqw;
+  align-self: flex-start;
 }
 
 /* 表紙の絵。縦長は題の右に収め、横長は右半分に敷く。 */
-.slide-page-cover:is(.has-figure, .has-wide-figure) > :not(.slide-figure, .slide-foot) {
+.slide-page-cover:is(.has-figure, .has-wide-figure)
+  > :not(.slide-figure, .slide-foot, .slide-skyline) {
   max-width: 50cqw;
 }
 
@@ -1018,7 +1092,7 @@
   top: 6cqw;
   right: 6.5cqw;
   width: 28cqw;
-  height: 44cqw;
+  height: 32cqw;
 }
 
 .slide-page-cover.has-wide-figure .slide-figure {
@@ -1053,30 +1127,44 @@
   flex-wrap: wrap;
   gap: 0 1em;
   font-size: 0.8em;
-  color: color-mix(in oklch, currentcolor 65%, transparent);
+  color: var(--color-muted-foreground);
 }
 
 .slide-cover-event time {
   font-variant-numeric: tabular-nums;
 }
 
-/* 章の扉。地の色を反転させて、章が変わったことを色で言う。 */
+/*
+ * 章の扉。紺の方眼の板。`/works` で絵の無い作品の表紙に使っている板と同じ目で、
+ * 細い罫と太い罫の 2 段を、白の薄さだけで重ねる。
+ */
 .slide-page-chapter {
   justify-content: center;
   gap: 1cqw;
-  background: var(--color-primary);
-  color: var(--color-primary-content);
+  background-color: var(--sheet-ink);
+  background-image:
+    linear-gradient(var(--sheet-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sheet-grid) 1px, transparent 1px),
+    linear-gradient(var(--sheet-grid-fine) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sheet-grid-fine) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size:
+    10cqw 10cqw,
+    10cqw 10cqw,
+    2cqw 2cqw,
+    2cqw 2cqw;
+  color: var(--sheet-on-ink);
 }
 
 .slide-chapter-position {
   font-size: 0.8em;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  color: color-mix(in oklch, currentcolor 70%, transparent);
+  font-family: var(--sheet-mono);
+  color: var(--sheet-on-ink-soft);
 }
 
 .slide-page-chapter .slide-foot {
-  color: color-mix(in oklch, currentcolor 70%, transparent);
+  color: var(--sheet-on-ink-soft);
 }
 
 .slide-page-chapter .slide-title {
@@ -1140,13 +1228,6 @@
   align-items: center;
   justify-content: center;
   font-size: 0.875rem;
-}
-
-.slide-control {
-  padding: 0.35rem 0.85rem;
-  border: 1px solid var(--color-base-300);
-  border-radius: 0.375rem;
-  background: var(--color-base-100);
 }
 
 .slide-control:disabled {
