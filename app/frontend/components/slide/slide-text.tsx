@@ -1,13 +1,14 @@
 import { Fragment } from "react";
 import { toString as mdastToString } from "mdast-util-to-string";
 import type { PhrasingContent } from "mdast";
+import { InlineMath } from "~/frontend/components/mdast/mdast-renderer";
 
 interface SlideTextProps {
   readonly nodes: readonly PhrasingContent[];
 }
 
 /**
- * 題・見せる一文・項目の名前に出す字。強調とコードだけを残す。
+ * 題・見せる一文・項目の名前に出す字。強調とコードと数式だけを残す。
  *
  * 本文の描画 (`MdastRenderer`) は段落の器ごと出すので、見出しの中には置けない。
  * **リンクは字だけにする。** 題を押すとページが送られるので、押し場所が重なる。
@@ -51,6 +52,9 @@ function renderNode(node: PhrasingContent): React.ReactNode {
     }
     case "inlineCode": {
       return <code>{node.value}</code>;
+    }
+    case "inlineMath": {
+      return <InlineMath node={node} />;
     }
     case "break": {
       return <br />;

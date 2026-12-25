@@ -485,6 +485,8 @@ export function SlideNodes({
       node={root}
       lang={context.language}
       linkCards={context.linkCards}
+      // 同じ見出しを下の読み物も描く。id と、見出しへのリンクは、そちらだけが持つ。
+      headingAnchors={false}
       {...(context.siteOrigin === undefined ? {} : { siteOrigin: context.siteOrigin })}
     />
   );

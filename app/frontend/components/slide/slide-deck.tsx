@@ -69,25 +69,27 @@ export function SlideDeck({ context, labels, presenter }: SlideDeckProps): React
   /*
    * いまの現在地を、キーやクリックのハンドラから読むための写し。state を依存に入れると、
    * 1 つ送るたびに window のリスナーを付け直すことになる。
+   *
+   * **書き換えるのは `apply` だけで、描き終わりを待たない。** View Transitions は入れ替えを
+   * 後から呼ぶので、描画に合わせて写すと、その間に押された分が古い位置から数えられる。
    */
   const positionRef = useRef(position);
-  useEffect(() => {
-    positionRef.current = position;
-  }, [position]);
 
   /** 位置を移す。自分で送ったときも、発表者画面が送ったときも通る。 */
   const apply = useCallback(
     (to: SlidePosition) => {
       const from = positionRef.current;
       if (to.page === from.page && to.step === from.step) return;
+      positionRef.current = to;
       /*
        * 現在地を URL に写す。履歴は積まない (戻るボタンでページを 1 枚ずつ戻らせない)。
        * **書くのは動いたときだけ。** 開いただけで書くと、URL が指していたページや、読み物の
        * 見出しへの行き先を、読む前に消してしまう。
        */
       globalThis.history.replaceState(null, "", hashOf(to));
+      // 後から呼ばれたときに、その間に進んだ分を巻き戻さないよう、呼ばれた時点の位置を描く。
       const update = (): void => {
-        setPosition(to);
+        setPosition(positionRef.current);
       };
       // 段を送るだけならページは替わらない。動かすのは CSS の transition で足りる。
       if (to.page === from.page) {

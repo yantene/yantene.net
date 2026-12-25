@@ -21,7 +21,7 @@ interface SlideKeysOptions {
 export function useSlideKeys({ deck, positionRef, move, isEngaged }: SlideKeysOptions): void {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
-      if (isTyping(event) || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTyping(event) || hasModifier(event)) return;
       // リンクやボタンに焦点があるときの Enter / Space は、その要素のもの。
       if (ACTIVATION_KEYS.has(event.key) && isOnControl(event)) return;
 
@@ -45,6 +45,11 @@ function isTyping(event: KeyboardEvent): boolean {
     if (target.closest("input, textarea, select, [role='dialog'], dialog") !== null) return true;
   }
   return document.querySelector("dialog[open], [role='dialog']") !== null;
+}
+
+/** 修飾キーと一緒か。Shift + 矢印は字を選ぶ範囲を伸ばすキーなので、これも奪わない。 */
+function hasModifier(event: KeyboardEvent): boolean {
+  return event.metaKey || event.ctrlKey || event.altKey || event.shiftKey;
 }
 
 /** 押せる要素 (リンク・ボタン) に焦点があるか。 */

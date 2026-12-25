@@ -71,6 +71,11 @@
 .slide-deck[data-playing] .slide-stage {
   cursor: pointer;
   view-transition-name: slide-stage;
+  /*
+   * 横の払いは送る操作に使う。ブラウザに渡すと、スクロールとみなされて `pointercancel` が
+   * 来て、払い終わり (`pointerup`) が届かない。縦のスクロールと拡大は渡したままにする。
+   */
+  touch-action: pan-y pinch-zoom;
 }
 
 /* 全画面。枠を画面いっぱいに、縦横比は保ったまま。 */
@@ -331,11 +336,6 @@
 
 .slide-page .mdast-prose math[display="block"] {
   font-size: 1.7em;
-}
-
-/* 見出しの脇のリンク (記事用) は、スライドでは出さない。 */
-.slide-page .heading-link {
-  display: none;
 }
 
 /* ---- 置き方 ---- */

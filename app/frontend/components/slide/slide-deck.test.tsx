@@ -1,8 +1,13 @@
+import { readFileSync } from "node:fs";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SlideDeck } from "./slide-deck";
 import { sampleSlideContext, sampleSlideLabels } from "./slide-fixture";
+import { parseMarkdownBody } from "~/backend/services/markdown-body";
+import { MdastRenderer } from "~/frontend/components/mdast/mdast-renderer";
+import { transcriptOf } from "~/lib/slides/deck";
 
 /*
  * サーバーが描く姿。**JavaScript が動かない読み手・クローラー・印刷に届くのはこれ。**
@@ -90,4 +95,123 @@ describe("SlideDeck のサーバー出力", () => {
     expect(first?.getAttribute("aria-roledescription")).toBe("slide");
     expect(first?.getAttribute("aria-label")).toBe("1 / 15");
   });
+});
+
+describe("題・名前・見せる一文の数式", () => {
+  /* 数式ノードの値は LaTeX の原文なので、字として出すと `\\frac` がそのまま見える。 */
+  it.each([
+    ["題", String.raw`## 比 $\frac{a}{b}$`, ".slide-title"],
+    ["見せる一文", "## 題\n\n" + String.raw`**比は $\frac{a}{b}$**`, ".slide-lead"],
+    [
+      "項目の名前",
+      "## 題\n\n" + String.raw`- **$\frac{a}{b}$** 比` + "\n- **差** 引いたもの",
+      ".slide-item-label",
+    ],
+  ])("draws MathML in the %s, not the LaTeX source", (_, markdown, selector) => {
+    const markup = renderToStaticMarkup(
+      <MemoryRouter>
+        <SlideDeck context={sampleSlideContext(markdown)} labels={sampleSlideLabels} />
+      </MemoryRouter>,
+    );
+    const page = parse(markup);
+    // MathML が添える原文の控え。画面には出ない。
+    for (const annotation of page.querySelectorAll("annotation")) annotation.remove();
+    const shown = [...page.querySelectorAll(selector)].find(
+      (element) => element.querySelector("math") !== null,
+    );
+    expect(shown?.querySelectorAll("mfrac")).toHaveLength(1);
+    expect(page.body.textContent).not.toContain(String.raw`\frac`);
+  });
+});
+
+/* 同じ原文を下の読み物も描く。同じ id が並ぶと、見出しへのリンクが隠れたスライドに当たる。 */
+it("leaves the heading ids to the transcript", () => {
+  const markdown = "## 題\n\n### 小見出し\n\n- 項目";
+  const document = parse(
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <SlideDeck context={sampleSlideContext(markdown)} labels={sampleSlideLabels} />
+        <MdastRenderer lang="ja" node={transcriptOf(parseMarkdownBody(markdown).mdast)} />
+      </MemoryRouter>,
+    ),
+  );
+  const owners = document.querySelectorAll('[id="小見出し"]');
+  expect(owners).toHaveLength(1);
+  expect(owners[0]?.closest(".slide-deck")).toBeNull();
+});
+
+describe("ページ送り", () => {
+  /** 溜めておいた、ブラウザがまだ呼んでいない入れ替え。 */
+  let pending: (() => void)[] = [];
+
+  beforeEach(() => {
+    pending = [];
+    globalThis.history.replaceState(null, "", "#1");
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    // 本物と同じく、入れ替えはその場ではなく後から呼ばれる。
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: ({ update }: { readonly update: () => void }) => {
+        pending.push(update);
+      },
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, "startViewTransition");
+    globalThis.history.replaceState(null, "", "#");
+  });
+
+  function start(markdown: string): HTMLElement {
+    return render(
+      <MemoryRouter>
+        <SlideDeck context={sampleSlideContext(markdown)} labels={sampleSlideLabels} />
+      </MemoryRouter>,
+    ).container;
+  }
+  function settle(): void {
+    act(() => {
+      for (const update of pending.splice(0)) update();
+    });
+  }
+  function positionIn(container: HTMLElement): string | null | undefined {
+    return container.querySelector(".slide-position")?.textContent;
+  }
+
+  it("moves two pages when pressed twice before the first transition settles", () => {
+    const container = start("## 1\n\n- a\n\n## 2\n\n- b\n\n## 3\n\n- c");
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    settle();
+    expect(positionIn(container)).toBe("3 / 4");
+  });
+
+  /* 段はその場で進み、ページの入れ替えは後から来る。後から来たほうが段を戻さないこと。 */
+  it("keeps a step taken while the page transition is pending", () => {
+    const container = start("## 1\n\n1. a\n2. b\n3. c");
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    settle();
+    const current = container.querySelector(".slide-frame.is-current [data-revealed]");
+    expect(current?.getAttribute("data-revealed")).toBe("2");
+  });
+
+  /* Shift + 矢印は、読み物の字を選ぶ範囲を伸ばすキー。 */
+  it("leaves Shift + arrow to text selection", () => {
+    const container = start("## 1\n\n- a");
+    fireEvent.keyDown(document.body, { key: "ArrowRight", shiftKey: true });
+    settle();
+    expect(positionIn(container)).toBe("1 / 2");
+  });
+});
+
+/*
+ * 横の払いをブラウザのスクロールに渡すと、`pointercancel` が来て `pointerup` が届かない。
+ * jsdom は指の動きを再現しないので、宣言が在ることだけを見る。
+ */
+it("keeps horizontal swipes for itself while playing", () => {
+  const css = readFileSync("app/frontend/components/slide/slide.css", "utf8");
+  const rule = /\.slide-deck\[data-playing\] \.slide-stage \{([^}]*)\}/.exec(css)?.[1];
+  expect(rule).toContain("touch-action: pan-y pinch-zoom;");
 });
