@@ -195,7 +195,7 @@ function PageBody({
           <ol className="slide-references">
             {page.footnotes.map((footnote) => (
               <li key={footnote.identifier}>
-                <Blocks nodes={footnote.children} context={context} />
+                <SlideNodes nodes={footnote.children} context={context} />
               </li>
             ))}
           </ol>
@@ -322,8 +322,8 @@ function Block({ block, step, narrow, context }: BlockProps<SlideBlock>): React.
       return (
         <div className={`slide-block slide-block-code-pair ${pendingClass(block, step)}`}>
           <SlidePair
-            left={<Blocks nodes={[left]} context={context} />}
-            right={<Blocks nodes={[right]} context={context} />}
+            left={<SlideNodes nodes={[left]} context={context} />}
+            right={<SlideNodes nodes={[right]} context={context} />}
           />
         </div>
       );
@@ -386,8 +386,8 @@ function itemView(
       ) : (
         <SlideText nodes={item.label} />
       ),
-    body: item.body.length === 0 ? null : <Blocks nodes={item.body} context={context} />,
-    image: item.image === null ? null : <Blocks nodes={[item.image]} context={context} />,
+    body: item.body.length === 0 ? null : <SlideNodes nodes={item.body} context={context} />,
+    image: item.image === null ? null : <SlideNodes nodes={[item.image]} context={context} />,
     pending,
   };
 }
@@ -396,7 +396,7 @@ function figureView(node: RootContent, id: number, context: SlideContext): Slide
   const image = node.type === "paragraph" ? imageOf(node) : undefined;
   return {
     id,
-    image: <Blocks nodes={[withoutImageTitle(node)]} context={context} />,
+    image: <SlideNodes nodes={[withoutImageTitle(node)]} context={context} />,
     caption: image?.title ?? null,
   };
 }
@@ -440,12 +440,12 @@ function PlainNode({
     if (attribution !== null) {
       return (
         <SlideQuote attribution={attribution}>
-          <Blocks nodes={[body]} context={context} />
+          <SlideNodes nodes={[body]} context={context} />
         </SlideQuote>
       );
     }
   }
-  return <Blocks nodes={[node]} context={context} />;
+  return <SlideNodes nodes={[node]} context={context} />;
 }
 
 function pendingClass(block: SlideBlock, step: number): string {
@@ -465,7 +465,7 @@ function revealedItems(block: SlideBlock, step: number): number | undefined {
  *
  * リンクの参照定義はページをまたいで効くので、どの塊にも添える。
  */
-function Blocks({
+export function SlideNodes({
   nodes,
   context,
 }: {

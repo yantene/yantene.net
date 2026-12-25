@@ -86,6 +86,19 @@
     "next": "Next",
     "fullscreen": "Fullscreen",
     "controls": "Slide controls",
+    "presenter": "Presenter view",
+    "presenterView": {
+      "upNext": "Up next",
+      "end": "This is the end.",
+      "notes": "Notes",
+      "noNotes": "No notes for this page.",
+      "elapsed": "Elapsed time",
+      "start": "Start timer",
+      "pause": "Pause",
+      "reset": "Reset",
+      "linked": "Connected to the slides.",
+      "unlinked": "The slides window was not found."
+    },
     "source": "Markdown",
     "notFound": {
       "title": "Slides not found",

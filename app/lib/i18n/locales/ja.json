@@ -86,6 +86,19 @@
     "next": "次へ",
     "fullscreen": "全画面",
     "controls": "スライドの操作",
+    "presenter": "発表者画面",
+    "presenterView": {
+      "upNext": "次",
+      "end": "これで終わりです。",
+      "notes": "ノート",
+      "noNotes": "このページにノートはありません。",
+      "elapsed": "経過時間",
+      "start": "計測を始める",
+      "pause": "止める",
+      "reset": "0 に戻す",
+      "linked": "スライドとつながっています。",
+      "unlinked": "スライドの画面が見つかりません。"
+    },
     "source": "Markdown",
     "notFound": {
       "title": "スライドが見つかりません",

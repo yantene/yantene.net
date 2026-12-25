@@ -11,7 +11,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 const meta: Meta<typeof SlideDeck> = {
   title: "Slide/SlideDeck",
   component: SlideDeck,
-  args: { context: sampleSlideContext(), labels: sampleSlideLabels },
+  args: {
+    context: sampleSlideContext(),
+    labels: sampleSlideLabels,
+    presenter: {
+      slug: "sample",
+      // Storybook の中の発表者画面 (slide-presenter.stories.tsx)。
+      href: "/iframe.html?viewMode=story&id=slide-slidepresenter--default",
+    },
+  },
   decorators: [
     (Story) => (
       <div className="w-full max-w-5xl px-6">

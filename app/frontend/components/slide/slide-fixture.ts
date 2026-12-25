@@ -44,5 +44,22 @@ export const sampleSlideLabels = {
   previous: "前へ",
   next: "次へ",
   fullscreen: "全画面",
+  presenter: "発表者画面",
   controls: "スライドの操作",
+};
+
+export const samplePresenterLabels = {
+  previous: "前へ",
+  next: "次へ",
+  controls: "スライドの操作",
+  upNext: "次",
+  end: "これで終わりです。",
+  notes: "ノート",
+  noNotes: "このページにノートはありません。",
+  elapsed: "経過時間",
+  start: "計測を始める",
+  pause: "止める",
+  reset: "0 に戻す",
+  linked: "スライドとつながっています。",
+  unlinked: "スライドの画面が見つかりません。",
 };

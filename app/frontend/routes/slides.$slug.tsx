@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { data, Link } from "react-router";
+import { data, Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/slides.$slug";
 import type { CopyrightData } from "~/backend/handlers/copyright-years";
 import type { SlideDetailPageData } from "~/backend/handlers/slides/pages.handler";
@@ -17,10 +17,14 @@ import { PageFoot } from "~/frontend/components/sheet/page-foot";
 import { PageHead } from "~/frontend/components/sheet/page-head";
 import { SectionHead } from "~/frontend/components/sheet/section-head";
 import { SlideDeck } from "~/frontend/components/slide/slide-deck";
+import { SlidePresenter } from "~/frontend/components/slide/slide-presenter";
 import { AppLayout } from "~/frontend/layouts/app-layout";
 import { buildPageMeta, translationsFor } from "~/frontend/lib/page-meta";
 import { cloudflareContext, localeRouteContext } from "~/frontend/lib/route-context";
 import { paginate, withoutPauses } from "~/lib/slides/deck";
+
+/** 発表者画面で開く印 (`/slides/<slug>?presenter`)。中身は同じで、見せ方だけが違う。 */
+const PRESENTER_PARAM = "presenter";
 
 /*
  * スライド 1 本 (ADR 0058)。
@@ -108,13 +112,15 @@ export const meta: Route.MetaFunction = ({ loaderData, location }) => {
     title: slide.title,
     description: slide.summary === "" ? translations.slides.lead : slide.summary,
     imagePath: `/og/slides/${slide.slug}`,
-    noindex,
+    // 発表者画面は、同じ中身の別の見せ方。検索結果に 2 つ並べない。
+    noindex: noindex || new URLSearchParams(location.search).has(PRESENTER_PARAM),
     ...(jsonLd === null ? {} : { jsonLd }),
   });
 };
 
 export default function SlideShow({ loaderData }: Route.ComponentProps): React.JSX.Element {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
   const { slide, mdast, linkCards, author, origin, copyright } = loaderData;
 
   /*
@@ -148,6 +154,37 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
           </Link>
         </MainContent>
         <Footer copyright={copyright} />
+      </AppLayout>
+    );
+  }
+
+  if (searchParams.has(PRESENTER_PARAM)) {
+    return (
+      <AppLayout tone="sheet">
+        <MainContent>
+          <h1 className="sr-only" lang={slide.language}>
+            {slide.title}
+          </h1>
+          <SlidePresenter
+            slug={slide.slug}
+            context={context}
+            labels={{
+              previous: t("slides.previous"),
+              next: t("slides.next"),
+              controls: t("slides.controls"),
+              upNext: t("slides.presenterView.upNext"),
+              end: t("slides.presenterView.end"),
+              notes: t("slides.presenterView.notes"),
+              noNotes: t("slides.presenterView.noNotes"),
+              elapsed: t("slides.presenterView.elapsed"),
+              start: t("slides.presenterView.start"),
+              pause: t("slides.presenterView.pause"),
+              reset: t("slides.presenterView.reset"),
+              linked: t("slides.presenterView.linked"),
+              unlinked: t("slides.presenterView.unlinked"),
+            }}
+          />
+        </MainContent>
       </AppLayout>
     );
   }
@@ -197,6 +234,11 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
               next: t("slides.next"),
               fullscreen: t("slides.fullscreen"),
               controls: t("slides.controls"),
+              presenter: t("slides.presenter"),
+            }}
+            presenter={{
+              slug: slide.slug,
+              href: `/slides/${slide.slug}?${PRESENTER_PARAM}`,
             }}
           />
 

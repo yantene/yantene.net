@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { SlidePage, numbered } from "./slide-page";
+import { INTERACTIVE, useSlideKeys } from "./use-slide-keys";
+import { useSlideSync } from "./use-slide-sync";
 import {
   FIRST_POSITION,
   crossesChapter,
@@ -8,7 +10,6 @@ import {
   next,
   positionFromHash,
   previous,
-  targetForKey,
 } from "./slide-navigation";
 import type { SlideContext } from "./slide-page";
 import type { SlidePosition } from "./slide-navigation";
@@ -17,6 +18,8 @@ export interface SlideDeckLabels {
   readonly previous: string;
   readonly next: string;
   readonly fullscreen: string;
+  /** 発表者画面を開くボタン。 */
+  readonly presenter: string;
   /** 操作の並びの名前 (読み上げ用)。 */
   readonly controls: string;
 }
@@ -24,16 +27,15 @@ export interface SlideDeckLabels {
 export interface SlideDeckProps {
   readonly context: SlideContext;
   readonly labels: SlideDeckLabels;
+  /** 発表者画面。渡さなければ、開くボタンを出さず、繋ぎもしない。 */
+  readonly presenter?: {
+    readonly slug: string;
+    readonly href: string;
+  };
 }
 
 /** 指で払ったとみなす、横の動きの下限 (px)。 */
 const SWIPE_THRESHOLD = 40;
-
-/** 焦点のある要素を働かせるキー。押せる要素に焦点がある間は、送るのに使わない。 */
-const ACTIVATION_KEYS = new Set(["Enter", " "]);
-
-/** 押したときにページを送らない場所。そこ自身の働き (リンク・拡大・コピー) を優先する。 */
-const INTERACTIVE = "a, button, summary, input, textarea, select, [role='dialog']";
 
 /**
  * スライドを再生する (ADR 0058)。
@@ -45,7 +47,7 @@ const INTERACTIVE = "a, button, summary, input, textarea, select, [role='dialog'
  * 現在地は URL のハッシュ (`#3`) に持つ。サーバーはハッシュを見られないので、最初の
  * 描画は必ず 1 ページ目で、ハッシュを読むのは描いたあと (hydration で食い違わせない)。
  */
-export function SlideDeck({ context, labels }: SlideDeckProps): React.JSX.Element {
+export function SlideDeck({ context, labels, presenter }: SlideDeckProps): React.JSX.Element {
   const { deck } = context;
   const [position, setPosition] = useState<SlidePosition>(FIRST_POSITION);
   // サーバーでは偽、ブラウザで動き出したら真。再生に切り替える合図になる。
@@ -60,7 +62,8 @@ export function SlideDeck({ context, labels }: SlideDeckProps): React.JSX.Elemen
     positionRef.current = position;
   }, [position]);
 
-  const move = useCallback(
+  /** 位置を移す。自分で送ったときも、発表者画面が送ったときも通る。 */
+  const apply = useCallback(
     (to: SlidePosition) => {
       const from = positionRef.current;
       if (to.page === from.page && to.step === from.step) return;
@@ -75,6 +78,21 @@ export function SlideDeck({ context, labels }: SlideDeckProps): React.JSX.Elemen
       transition(update, crossesChapter(deck, from, to) ? "slide-chapter" : "slide-page");
     },
     [deck],
+  );
+  const { publish } = useSlideSync({
+    role: "deck",
+    slug: presenter?.slug,
+    deck,
+    positionRef,
+    onMove: apply,
+  });
+  /** 自分で送る。発表者画面が開いていれば、そちらも連れて行く。 */
+  const move = useCallback(
+    (to: SlidePosition) => {
+      apply(to);
+      publish(to);
+    },
+    [apply, publish],
   );
 
   /*
@@ -124,23 +142,11 @@ export function SlideDeck({ context, labels }: SlideDeckProps): React.JSX.Elemen
     };
   }, []);
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent): void {
-      if (isTyping(event) || event.metaKey || event.ctrlKey || event.altKey) return;
-      // リンクやボタンに焦点があるときの Enter / Space は、その要素のもの。
-      if (ACTIVATION_KEYS.has(event.key) && isOnControl(event)) return;
-
-      const engaged = engagedRef.current || document.fullscreenElement !== null;
-      const target = targetForKey(deck, positionRef.current, event.key, engaged);
-      if (target === undefined) return;
-      event.preventDefault();
-      move(target);
-    }
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      globalThis.removeEventListener("keydown", onKeyDown);
-    };
-  }, [deck, move]);
+  const isEngaged = useCallback(
+    () => engagedRef.current || document.fullscreenElement !== null,
+    [],
+  );
+  useSlideKeys({ deck, positionRef, move, isEngaged });
 
   const goNext = useCallback(() => {
     move(next(deck, positionRef.current));
@@ -231,6 +237,18 @@ export function SlideDeck({ context, labels }: SlideDeckProps): React.JSX.Elemen
         >
           {labels.fullscreen}
         </button>
+        {presenter !== undefined && (
+          <button
+            type="button"
+            className="slide-control sheet-pill press-control"
+            onClick={() => {
+              // 名前を付けて開くので、もう一度押しても窓は増えない。
+              globalThis.open(presenter.href, "slide-presenter", "popup,width=1280,height=800");
+            }}
+          >
+            {labels.presenter}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -251,21 +269,6 @@ function isOnServer(): boolean {
 function isAtEnd(context: SlideContext, position: SlidePosition): boolean {
   const end = next(context.deck, position);
   return end.page === position.page && end.step === position.step;
-}
-
-/** 字を打っている最中か、何かが前に開いているか。そのときはキーを奪わない。 */
-function isTyping(event: KeyboardEvent): boolean {
-  const target = event.target;
-  if (target instanceof HTMLElement) {
-    if (target.isContentEditable) return true;
-    if (target.closest("input, textarea, select, [role='dialog'], dialog") !== null) return true;
-  }
-  return document.querySelector("dialog[open], [role='dialog']") !== null;
-}
-
-/** 押せる要素 (リンク・ボタン) に焦点があるか。 */
-function isOnControl(event: KeyboardEvent): boolean {
-  return event.target instanceof Element && event.target.closest(INTERACTIVE) !== null;
 }
 
 /**

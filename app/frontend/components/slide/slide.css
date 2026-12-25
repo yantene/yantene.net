@@ -1246,6 +1246,109 @@
   display: none;
 }
 
+/* ---- 発表者画面 (slide-presenter.tsx) ---- */
+
+/* 左にいまのスライド、右に次とノート。窓の高さに収め、スクロールするのはノートだけ。 */
+.slide-presenter {
+  grid-template:
+    "bar bar" auto
+    "now next" auto
+    "now notes" minmax(0, 1fr)
+    / minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  height: 100vh;
+  padding: 1rem 1.5rem;
+}
+
+.slide-presenter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: bar;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.slide-presenter-elapsed,
+.slide-presenter-clock {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.slide-presenter-elapsed {
+  min-width: 4.5rem;
+}
+
+.slide-presenter-clock {
+  margin-inline-start: auto;
+}
+
+/* 繋がっていないときだけ字を濃くする。発表中に目に入ってほしいのはそのときだけ。 */
+.slide-presenter-link {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.slide-presenter-link[data-linked] {
+  font-weight: 400;
+  color: var(--color-muted-foreground);
+}
+
+.slide-presenter-now {
+  display: grid;
+  grid-area: now;
+  gap: 1rem;
+  align-content: start;
+}
+
+.slide-presenter-next {
+  grid-area: next;
+}
+
+.slide-presenter-notes {
+  display: flex;
+  flex-direction: column;
+  grid-area: notes;
+  min-height: 0;
+}
+
+.slide-presenter-heading {
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-muted-foreground);
+}
+
+.slide-presenter-notes-body {
+  overflow-y: auto;
+  min-height: 0;
+  padding-inline-end: 0.5rem;
+}
+
+/* 立って少し離れたところから読む字の大きさ。 */
+.slide-presenter-notes-body .mdast-prose {
+  max-width: none;
+  font-size: 1.375rem;
+  line-height: 1.7;
+}
+
+.slide-presenter-notes-body .mdast-prose > :first-child {
+  margin-top: 0;
+}
+
+.slide-presenter-empty {
+  color: var(--color-muted-foreground);
+}
+
+/* 幅の狭い窓では縦に積み、窓ごとスクロールさせる。 */
+@media (width < 48rem) {
+  .slide-presenter {
+    grid-template: "bar" auto "now" auto "notes" auto "next" auto / minmax(0, 1fr);
+    height: auto;
+  }
+}
+
 /* ---- ページの入れ替え (View Transitions) ---- */
 
 ::view-transition-old(slide-stage),
