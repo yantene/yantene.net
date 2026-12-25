@@ -1,5 +1,5 @@
 .DS_Store
-.env
+.env*
 /tmp
 /node_modules/
 .pnpm-store
