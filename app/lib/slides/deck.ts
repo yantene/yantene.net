@@ -7,6 +7,7 @@ import type {
   Code,
   Definition,
   FootnoteDefinition,
+  Heading,
   Image,
   Nodes,
   List,
@@ -95,6 +96,8 @@ export interface PlainBlock extends BlockBase {
   readonly form: "plain";
   /** 文だけが並ぶリストか。項目の印を出さず、文として見せる。 */
   readonly sentences?: boolean;
+  /** 短い項目が少しだけ並ぶ、ページに 1 つきりのリストか。字を大きくして余白を埋める。 */
+  readonly roomy?: boolean;
 }
 
 /** 名前の付いた項目の並び。 */
@@ -203,6 +206,9 @@ const FRAME_RATIOS = { min: 1.55, max: 2 };
 
 /** 大きく見せる引用の字数の上限。これより長い引用は、ふつうの字の大きさで読ませる。 */
 const SHORT_QUOTE = 100;
+
+/** 字を大きくしてよいリストの上限。どの項目も 1 行に収まる量にする。 */
+const ROOMY_LIST = { items: 4, width: 22 };
 
 /** 大きく見せるコードの上限。 */
 const LARGE_CODE = { lines: 8, width: 46 };
@@ -325,7 +331,7 @@ function finish(page: Draft, footnotes: readonly FootnoteDefinition[]): SlidePag
   const layoutWithFigure = figure === null ? null : figureLayoutOf(figure, others, bleed !== null);
   const codeBeside = figure === null && isCodeBesideList(others);
   const narrow = layoutWithFigure === "figure-beside" || codeBeside;
-  const blocks = formed(others, { narrow });
+  const blocks = enlarged(formed(others, { narrow }), figure === null);
   // 題の代わりの画像を収めて見せるときは、一文を画像の下に添える (上に置くと題に見える)。
   const captioned = bleed !== null && layoutWithFigure === "figure" && takeaway === null;
 
@@ -420,6 +426,18 @@ function withSentences(block: PlainBlock): PlainBlock {
       /[。．.!?！？」』”]$/u.test(mdastToString(item).trim()),
   );
   return sentences ? { ...block, sentences } : block;
+}
+
+/** ページに 1 つきりの短いリストに、字を大きくする印を付ける。 */
+function enlarged(blocks: readonly SlideBlock[], hasWholePage: boolean): readonly SlideBlock[] {
+  const [only] = blocks;
+  if (!hasWholePage || blocks.length !== 1 || only?.form !== "plain") return blocks;
+  if (only.node.type !== "list" || only.node.children.length > ROOMY_LIST.items) return blocks;
+  const short = only.node.children.every(
+    (item) =>
+      item.children.length === 1 && fullWidthLength(mdastToString(item)) <= ROOMY_LIST.width,
+  );
+  return short ? [{ ...only, roomy: true }] : blocks;
 }
 
 /** 長めのコード 1 つと箇条書き 1 つだけか。積むと入らないので、左右に並べる。 */
@@ -611,13 +629,25 @@ export function titleTextOf(page: SlidePage): string {
 }
 
 /**
- * 「間」の印 (`. . .`) を除いた原文。読み物として描くときに使う。
+ * 読み物として描くための原文。スライドの下に置く。
  *
- * 間はスライドの時間の話で、上から下へ読む文章には意味が無い。残すと `. . .` が
- * 字としてそのまま出る。
+ * - 「間」の印 (`. . .`) を除く。間はスライドの時間の話で、上から下へ読む文章には意味が無い。
+ *   残すと `. . .` が字としてそのまま出る
+ * - 見出しを 1 段下げる。原文の `#` は章だが、ページの中には題 (h1) が既に在る。そのまま
+ *   描くと、題より大きな見出しが何度も出て、見出しの階層も壊れる
  */
-export function withoutPauses(mdast: Root): Root {
-  return { ...mdast, children: mdast.children.filter((node) => !isPause(node)) };
+export function transcriptOf(mdast: Root): Root {
+  return {
+    ...mdast,
+    children: mdast.children
+      .filter((node) => !isPause(node))
+      .map((node) => (node.type === "heading" ? demoted(node) : node)),
+  };
+}
+
+function demoted(heading: Heading): Heading {
+  const depth = Math.min(heading.depth + 1, 6) as Heading["depth"];
+  return { ...heading, depth };
 }
 
 /**

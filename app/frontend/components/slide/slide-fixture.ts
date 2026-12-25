@@ -43,6 +43,7 @@ export function withSampleImageSizes(mdast: Root): Root {
 export const sampleSlideLabels = {
   previous: "前へ",
   next: "次へ",
+  seek: "ページを選ぶ",
   fullscreen: "全画面",
   presenter: "発表者画面",
   print: "印刷 / PDF",

@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import {
+  HiChevronLeft,
+  HiChevronRight,
+  HiOutlineArrowsPointingOut,
+  HiOutlinePresentationChartBar,
+  HiOutlinePrinter,
+} from "react-icons/hi2";
 import { SlidePage, numbered } from "./slide-page";
 import { INTERACTIVE, useSlideKeys } from "./use-slide-keys";
 import { FULLSCREEN_REQUEST } from "./slide-sync";
@@ -7,6 +14,7 @@ import { useSlideSync } from "./use-slide-sync";
 import {
   FIRST_POSITION,
   crossesChapter,
+  goTo,
   hashOf,
   next,
   positionFromHash,
@@ -18,6 +26,8 @@ import type { SlidePosition } from "./slide-navigation";
 export interface SlideDeckLabels {
   readonly previous: string;
   readonly next: string;
+  /** ページを選ぶつまみの名前 (読み上げ用)。 */
+  readonly seek: string;
   readonly fullscreen: string;
   /** 発表者画面を開くボタン。 */
   readonly presenter: string;
@@ -70,6 +80,12 @@ export function SlideDeck({ context, labels, presenter }: SlideDeckProps): React
     (to: SlidePosition) => {
       const from = positionRef.current;
       if (to.page === from.page && to.step === from.step) return;
+      /*
+       * 現在地を URL に写す。履歴は積まない (戻るボタンでページを 1 枚ずつ戻らせない)。
+       * **書くのは動いたときだけ。** 開いただけで書くと、URL が指していたページや、読み物の
+       * 見出しへの行き先を、読む前に消してしまう。
+       */
+      globalThis.history.replaceState(null, "", hashOf(to));
       const update = (): void => {
         setPosition(to);
       };
@@ -113,19 +129,6 @@ export function SlideDeck({ context, labels, presenter }: SlideDeckProps): React
       globalThis.removeEventListener("hashchange", followHash);
     };
   }, [deck, move]);
-
-  // 現在地を URL に写す。履歴は積まない (戻るボタンでページを 1 枚ずつ戻らせない)。
-  useEffect(() => {
-    if (!playing) return;
-    /*
-     * ページ番号でないハッシュ (読み物の見出しや脚注への行き先) で開いたときは、最初の
-     * ページに居る間は書き換えない。書き換えると、その行き先へ飛べなくなる。
-     */
-    const isAnchor = !/^#?\d*$/.test(globalThis.location.hash);
-    if (isAnchor && position.page === 0 && position.step === 0) return;
-    const hash = hashOf(position);
-    if (globalThis.location.hash !== hash) globalThis.history.replaceState(null, "", hash);
-  }, [playing, position]);
 
   /*
    * 読み手がスライドに向き合っているか。最後に押した場所がスライドの中なら真。
@@ -239,55 +242,97 @@ export function SlideDeck({ context, labels, presenter }: SlideDeckProps): React
       </div>
 
       <div className="slide-controls" role="group" aria-label={labels.controls}>
-        <button
-          type="button"
-          className="slide-control sheet-pill press-control"
-          onClick={goPrevious}
-          disabled={position.page === 0 && position.step === 0}
-        >
-          {labels.previous}
-        </button>
-        <p className="slide-position" aria-live="polite">
-          {position.page + 1} / {deck.pages.length}
-        </p>
-        <button
-          type="button"
-          className="slide-control sheet-pill press-control"
-          onClick={goNext}
-          disabled={isAtEnd(context, position)}
-        >
-          {labels.next}
-        </button>
-        <button
-          type="button"
-          className="slide-control sheet-pill press-control"
-          onClick={toggleFullscreen}
-        >
-          {labels.fullscreen}
-        </button>
-        {presenter !== undefined && (
-          <button
-            type="button"
-            className="slide-control sheet-pill press-control"
-            onClick={() => {
-              // 名前を付けて開くので、もう一度押しても窓は増えない。
-              globalThis.open(presenter.href, "slide-presenter", "popup,width=1280,height=800");
-            }}
-          >
-            {labels.presenter}
-          </button>
-        )}
-        <button
-          type="button"
-          className="slide-control sheet-pill press-control"
-          onClick={() => {
-            globalThis.print();
+        <div className="slide-controls-group">
+          <Control
+            label={labels.previous}
+            icon={<HiChevronLeft />}
+            iconOnly
+            onClick={goPrevious}
+            disabled={position.page === 0 && position.step === 0}
+          />
+          <p className="slide-position" aria-live="polite">
+            {position.page + 1} / {deck.pages.length}
+          </p>
+          <Control
+            label={labels.next}
+            icon={<HiChevronRight />}
+            iconOnly
+            onClick={goNext}
+            disabled={isAtEnd(context, position)}
+          />
+        </div>
+        {/* いま全体のどこに居るか。つまんで飛べる。 */}
+        <input
+          type="range"
+          className="slide-seek"
+          aria-label={labels.seek}
+          min={1}
+          max={deck.pages.length}
+          value={position.page + 1}
+          onChange={(event) => {
+            move(goTo(deck, Number(event.target.value) - 1));
           }}
-        >
-          {labels.print}
-        </button>
+          // 焦点が残ると、矢印キーがつまみのものになり、段を飛ばして送ってしまう。
+          onPointerUp={(event) => {
+            event.currentTarget.blur();
+          }}
+        />
+        <div className="slide-controls-group">
+          <Control
+            label={labels.fullscreen}
+            icon={<HiOutlineArrowsPointingOut />}
+            onClick={toggleFullscreen}
+          />
+          {presenter !== undefined && (
+            <Control
+              label={labels.presenter}
+              icon={<HiOutlinePresentationChartBar />}
+              onClick={() => {
+                // 名前を付けて開くので、もう一度押しても窓は増えない。
+                globalThis.open(presenter.href, "slide-presenter", "popup,width=1280,height=800");
+              }}
+            />
+          )}
+          <Control
+            label={labels.print}
+            icon={<HiOutlinePrinter />}
+            onClick={() => {
+              globalThis.print();
+            }}
+          />
+        </div>
       </div>
     </div>
+  );
+}
+
+/** 操作 1 つ。狭い画面では絵だけになるので、名前は必ず読み上げと吹き出しに残す。 */
+function Control({
+  label,
+  icon,
+  iconOnly = false,
+  onClick,
+  disabled = false,
+}: {
+  readonly label: string;
+  readonly icon: React.ReactNode;
+  readonly iconOnly?: boolean;
+  readonly onClick: () => void;
+  readonly disabled?: boolean;
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      className="slide-control press-control"
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      <span className="slide-control-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className={iconOnly ? "sr-only" : "slide-control-label"}>{label}</span>
+    </button>
   );
 }
 

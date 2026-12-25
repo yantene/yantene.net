@@ -419,7 +419,7 @@ function PlainContent({
 }: Omit<BlockProps<PlainBlock>, "narrow">): React.JSX.Element {
   return (
     <div
-      className={`slide-block slide-block-${block.node.type} ${block.sentences === true ? "is-sentences" : ""} ${pendingClass(block, step)}`}
+      className={`slide-block slide-block-${block.node.type} ${block.sentences === true ? "is-sentences" : ""} ${block.roomy === true ? "is-roomy" : ""} ${pendingClass(block, step)}`}
       // 番号付きリストは 1 項目ずつ出す。いくつ目まで出すかを段階で渡し、隠すのは CSS。
       data-revealed={revealedItems(block, step)}
     >

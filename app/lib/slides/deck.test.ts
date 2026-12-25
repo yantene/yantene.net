@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { footnoteNumbers, paginate, splitAttribution, titleTextOf, withoutPauses } from "./deck";
+import { footnoteNumbers, paginate, splitAttribution, titleTextOf, transcriptOf } from "./deck";
 import { findOverfull } from "./overfull";
 import { LAYOUT_SAMPLES, LAYOUT_SAMPLES_MARKDOWN } from "./layout-samples";
 import { SAMPLE_SLIDE_MARKDOWN } from "./sample-deck";
@@ -244,11 +244,11 @@ describe("findOverfull", () => {
   });
 });
 
-describe("withoutPauses / footnoteNumbers", () => {
+describe("transcriptOf / footnoteNumbers", () => {
   /* 間はスライドの時間の話。読み物に `. . .` を字として出さない。 */
   it("drops pause markers for the reading view and keeps everything else", () => {
     const mdast = parseMarkdownBody("## 題\n\n- 前\n\n. . .\n\n- 後\n\n語り。\n").mdast;
-    const reading = withoutPauses(mdast);
+    const reading = transcriptOf(mdast);
 
     expect(reading.children.map((node) => node.type)).toEqual([
       "heading",
@@ -256,6 +256,8 @@ describe("withoutPauses / footnoteNumbers", () => {
       "list",
       "paragraph",
     ]);
+    // 題 (h1) がページに在るので、原文の見出しは 1 段下げる。
+    expect(reading.children[0]).toMatchObject({ depth: 3 });
     // 元の木は変えない。
     expect(mdast.children).toHaveLength(5);
   });
@@ -474,5 +476,19 @@ describe("paginate: 人気のデッキにあって足りなかった形", () => 
     const { body, attribution } = splitAttribution(quoteOf("## 題\n\n> 言葉\n>\n> — 誰か\n"));
     expect([body.children.length, attribution]).toEqual([1, "誰か"]);
     expect(splitAttribution(quoteOf("## 題\n\n> 言葉\n")).attribution).toBeNull();
+  });
+});
+
+describe("paginate: 短いリストだけのページ", () => {
+  const roomyIn = (markdown: string): unknown => {
+    const block = contentPages(deckOf(markdown))[0]?.blocks[0];
+    return block?.form === "plain" && block.roomy;
+  };
+
+  it("enlarges a few short items, but not many, long or accompanied ones", () => {
+    expect(roomyIn("## 題\n\n- 甲\n- 乙\n")).toBe(true);
+    expect(roomyIn("## 題\n\n- 甲\n- 乙\n- 丙\n- 丁\n- 戊\n")).toBeUndefined();
+    expect(roomyIn(`## 題\n\n- ${"あ".repeat(23)}\n`)).toBeUndefined();
+    expect(roomyIn("## 題\n\n- 甲\n\n![図](./a.png)\n")).toBeUndefined();
   });
 });

@@ -142,7 +142,7 @@ export function SlidePresenter({ slug, context, labels }: SlidePresenterProps): 
         <div className="slide-controls" role="group" aria-label={labels.controls}>
           <button
             type="button"
-            className="slide-control sheet-pill press-control"
+            className="sheet-pill press-control"
             onClick={() => {
               move(previous(deck, position));
             }}
@@ -155,7 +155,7 @@ export function SlidePresenter({ slug, context, labels }: SlidePresenterProps): 
           </p>
           <button
             type="button"
-            className="slide-control sheet-pill press-control"
+            className="sheet-pill press-control"
             onClick={() => {
               move(upcoming);
             }}

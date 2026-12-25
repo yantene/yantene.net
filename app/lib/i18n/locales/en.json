@@ -84,6 +84,7 @@
     "pages": "{{count}} pages",
     "previous": "Previous",
     "next": "Next",
+    "seek": "Go to page",
     "fullscreen": "Fullscreen",
     "controls": "Slide controls",
     "presenter": "Presenter view",

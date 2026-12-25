@@ -21,7 +21,7 @@ import { SlidePresenter } from "~/frontend/components/slide/slide-presenter";
 import { AppLayout } from "~/frontend/layouts/app-layout";
 import { buildPageMeta, translationsFor } from "~/frontend/lib/page-meta";
 import { cloudflareContext, localeRouteContext } from "~/frontend/lib/route-context";
-import { paginate, withoutPauses } from "~/lib/slides/deck";
+import { paginate, transcriptOf } from "~/lib/slides/deck";
 
 /** 発表者画面で開く印 (`/slides/<slug>?presenter`)。中身は同じで、見せ方だけが違う。 */
 const PRESENTER_PARAM = "presenter";
@@ -140,7 +140,7 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
     };
   }, [slide, mdast, author, linkCards, origin]);
 
-  const transcript = useMemo(() => (mdast === null ? null : withoutPauses(mdast)), [mdast]);
+  const transcript = useMemo(() => (mdast === null ? null : transcriptOf(mdast)), [mdast]);
 
   if (slide === null || mdast === null || context === null || transcript === null) {
     return (
@@ -198,15 +198,33 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
         <Header />
       </div>
       <MainContent className="slide-print-root flex flex-1 flex-col">
-        <article className="slide-print-root h-entry sheet-page flex-1">
-          <div className="slide-screen-only flex flex-col gap-2">
+        <article className="slide-print-root h-entry sheet-page slide-theatre flex-1">
+          <SlideDeck
+            context={context}
+            labels={{
+              previous: t("slides.previous"),
+              next: t("slides.next"),
+              seek: t("slides.seek"),
+              fullscreen: t("slides.fullscreen"),
+              controls: t("slides.controls"),
+              presenter: t("slides.presenter"),
+              print: t("slides.print"),
+            }}
+            presenter={{
+              slug: slide.slug,
+              href: `/slides/${slide.slug}?${PRESENTER_PARAM}`,
+            }}
+          />
+
+          {/* 題はスライドの下。表紙に同じ題が大きく出るので、先に見せるのはスライドのほう。 */}
+          <div className="slide-screen-only slide-about sheet-measure">
             <PageHead
               title={slide.title}
               titleLang={slide.language}
               titleClassName="p-name"
               back={{ to: "/slides", label: t("slides.notFound.backToList") }}
             />
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <p className="slide-about-meta">
               <time className="dt-published" dateTime={slide.publishedOn}>
                 {slide.publishedOn}
               </time>
@@ -229,22 +247,6 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
             </p>
           </div>
 
-          <SlideDeck
-            context={context}
-            labels={{
-              previous: t("slides.previous"),
-              next: t("slides.next"),
-              fullscreen: t("slides.fullscreen"),
-              controls: t("slides.controls"),
-              presenter: t("slides.presenter"),
-              print: t("slides.print"),
-            }}
-            presenter={{
-              slug: slide.slug,
-              href: `/slides/${slide.slug}?${PRESENTER_PARAM}`,
-            }}
-          />
-
           {/*
             読み物。同じ原文を、記事と同じ描き方で上から下へ読める形にしたもの。
             語り (地の文) はここにだけ出る。
@@ -253,9 +255,8 @@ export default function SlideShow({ loaderData }: Route.ComponentProps): React.J
             <SectionHead name={t("slides.transcript")} />
             <MdastRenderer
               lang={slide.language}
-              // 「間」の印はスライドの時間の話なので、読み物には出さない。
               node={transcript}
-              className="e-content"
+              className="e-content sheet-prose"
               linkCards={linkCards}
               siteOrigin={origin}
             />

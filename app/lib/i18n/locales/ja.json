@@ -84,6 +84,7 @@
     "pages": "{{count}} ページ",
     "previous": "前へ",
     "next": "次へ",
+    "seek": "ページを選ぶ",
     "fullscreen": "全画面",
     "controls": "スライドの操作",
     "presenter": "発表者画面",

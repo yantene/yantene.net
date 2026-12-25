@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -182,6 +183,42 @@ describe("発表者画面からの全画面", () => {
       new MessageEvent("message", { data: FULLSCREEN_REQUEST, origin: "https://evil.example" }),
     );
     expect(stage.requestFullscreen).not.toHaveBeenCalled();
+  });
+});
+
+describe("URL のハッシュ", () => {
+  /* StrictMode は副作用を 2 回走らせる。読む前に書き戻すと、2 回目に 1 ページ目へ戻る。 */
+  it("opens on the page the hash points at", () => {
+    globalThis.history.replaceState(null, "", "/slides/sample#3");
+    render(
+      <StrictMode>
+        <MemoryRouter>{deckOf("deck")}</MemoryRouter>
+      </StrictMode>,
+    );
+    expect(positionIn("deck")).toBe("3 / 4");
+    expect(globalThis.location.hash).toBe("#3");
+  });
+
+  /* 開いただけでは URL を変えない。読み物の見出しへの行き先 (`#動機`) も消さない。 */
+  it("leaves the hash alone until the slides move", () => {
+    globalThis.history.replaceState(null, "", "/slides/sample#heading");
+    render(<MemoryRouter>{deckOf("deck")}</MemoryRouter>);
+    expect(globalThis.location.hash).toBe("#heading");
+    press("deck", "次へ");
+    expect(globalThis.location.hash).toBe("#2");
+  });
+});
+
+describe("ページを選ぶつまみ", () => {
+  it("jumps to the chosen page and takes the presenter along", () => {
+    render(
+      <MemoryRouter>
+        {deckOf("deck")}
+        {presenter}
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "4" } });
+    expect([positionIn("deck"), positionIn("presenter")]).toEqual(["4 / 4", "4 / 4"]);
   });
 });
 

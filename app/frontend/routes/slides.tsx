@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { Route } from "./+types/slides";
 import type { CopyrightData } from "~/backend/handlers/copyright-years";
 import type { SlidesPageData } from "~/backend/handlers/slides/pages.handler";
@@ -9,6 +8,7 @@ import { loadSlidesPage } from "~/backend/handlers/slides/pages.handler";
 import { ComingSoon } from "~/frontend/components/coming-soon/coming-soon";
 import { Footer } from "~/frontend/components/layout/footer";
 import { Header } from "~/frontend/components/layout/header";
+import { SlideShelf } from "~/frontend/components/slide/slide-shelf";
 import { PageFoot } from "~/frontend/components/sheet/page-foot";
 import { PageHead } from "~/frontend/components/sheet/page-head";
 import { AppLayout } from "~/frontend/layouts/app-layout";
@@ -68,37 +68,7 @@ export default function SlidesIndex({ loaderData }: Route.ComponentProps): React
           <div className="sheet-page flex-1">
             <PageHead name={t("slides.heading")}>{t("slides.lead")}</PageHead>
 
-            {/*
-              新しい順。行き先は題だけが持つ (行全体を押し場所にしない。発表の場の
-              リンクが中に入るので、入れ子の押し場所になる)。
-            */}
-            <ul className="slide-list h-feed">
-              {slides.map((slide) => (
-                <li key={slide.slug} className="slide-list-item h-entry">
-                  <time className="slide-list-date dt-published" dateTime={slide.publishedOn}>
-                    {slide.publishedOn}
-                  </time>
-                  <div className="slide-list-body">
-                    <Link
-                      to={`/slides/${slide.slug}`}
-                      className="slide-list-title p-name u-url press-control"
-                      lang={slide.language}
-                    >
-                      {slide.title}
-                    </Link>
-                    {slide.event !== null && <p className="slide-list-event">{slide.event.name}</p>}
-                    {slide.summary !== "" && (
-                      <p className="slide-list-summary p-summary" lang={slide.language}>
-                        {slide.summary}
-                      </p>
-                    )}
-                  </div>
-                  <p className="slide-list-pages">
-                    {t("slides.pages", { count: slide.pageCount })}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <SlideShelf slides={slides} />
           </div>
         )}
         {slides.length > 0 && <PageFoot />}

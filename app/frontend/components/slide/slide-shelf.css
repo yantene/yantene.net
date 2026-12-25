@@ -1,0 +1,96 @@
+/*
+ * スライドの一覧 (slide-shelf.tsx)。組み方は `/works` に揃える。いちばん新しい 1 本を全幅の
+ * 横長 (表紙が左、説明が右) に、残りを 2 列に並べる。表紙の中身は slide.css が持つ。
+ */
+.slide-shelf {
+  display: grid;
+  gap: 2.5rem 2rem;
+}
+
+.slide-shelf-item {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* 当たりは表紙の全体。行き先は題のリンク 1 つ。 */
+.slide-shelf-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+/* 縮図では、題が街の上の余白の真ん中に来る。 */
+.slide-shelf .slide-page-cover .slide-title {
+  font-size: 2.6em;
+}
+
+.slide-shelf-link:focus-visible {
+  outline: none;
+}
+
+.slide-shelf-link:focus-visible::after {
+  /* 枠が中身を切るので、内側に引く。 */
+  outline: 2px solid var(--sheet-link);
+  outline-offset: -4px;
+  border-radius: var(--sheet-radius);
+}
+
+.slide-shelf-item:hover .slide-shelf-link {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.2em;
+}
+
+.slide-shelf-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.slide-shelf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sheet-ink-soft);
+}
+
+.slide-shelf-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  color: var(--sheet-ink-soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* 同じ街が並ぶので、1 枚おきに左右を返す。 */
+.slide-shelf-item:nth-child(even) .slide-skyline {
+  transform: scaleX(-1);
+}
+
+@media (width >= 40rem) {
+  .slide-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .slide-shelf-item:first-child {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 2.5rem;
+    align-items: center;
+  }
+
+  .slide-shelf-item:first-child .slide-shelf-summary {
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+}
