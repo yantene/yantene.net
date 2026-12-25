@@ -187,6 +187,10 @@
   text-overflow: ellipsis;
 }
 
+.slide-sources br {
+  display: none;
+}
+
 .slide-sources > li:nth-child(n + 3) {
   display: none;
 }
@@ -511,7 +515,7 @@
   font-size: 1.45em;
   line-height: 1.5;
   font-style: normal;
-  font-weight: 500;
+  font-weight: 400;
   quotes: none;
 }
 
@@ -1170,7 +1174,7 @@
 
 .slide-cover-author {
   font-size: 1em;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .slide-cover-event {

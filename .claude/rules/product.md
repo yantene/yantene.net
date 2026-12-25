@@ -871,8 +871,8 @@ React の外から引けないため。ja.json を書き換えたらあちらも
   長い自己紹介、作品では名前・概要・本文
 - **`document.body` の下に出すもの (脚注のチップとドロワー) は器から外れる**ので、
   言語を継げない。中身に付け直す (`PreviewLayer`)
-- 機械向けにも同じ値を言う。JSON-LD の `BlogPosting` / `ProfilePage` に
-  `inLanguage` (`json-ld.ts` の `inLanguage`)、Atom の `<entry>` に `xml:lang`
+- 機械向けにも同じ値を言う。JSON-LD の `BlogPosting` / `PresentationDigitalDocument` /
+  `ProfilePage` に `inLanguage` (`json-ld.ts` の `inLanguage`)、Atom の `<entry>` に `xml:lang`
 - 作品の役割 (`role`)、スクリーンショットの `alt`、名前にはまだ付けていない
 
 ### フィードは種別ごとに分かれている

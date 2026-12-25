@@ -8,6 +8,7 @@ import { slidePath, SlideSlug } from "~/backend/domain/slide";
 import { shouldKeepResponsePrivate } from "~/backend/handlers/articles/article-read-access";
 import {
   collectionPageJsonLd,
+  inLanguage,
   personReference,
   websiteReference,
 } from "~/backend/handlers/json-ld";
@@ -130,6 +131,7 @@ function slideJsonLd(
     ...(slide.summary.length === 0 ? {} : { description: slide.summary }),
     url: `${origin}${slidePath(slide.slug)}`,
     datePublished: slide.publishedOn,
+    ...inLanguage(slide.language),
     // 書き手は、記事の筆者や `/about` と同じ 1 人 (ADR 0048)。同じ `@id` で指す。
     author,
     isPartOf: websiteReference(origin),

@@ -12,7 +12,7 @@ import type {
 import type { SlideItem } from "~/lib/slides/item-forms";
 import type { SlideFigureView } from "./slide-figures";
 import type { SlideItemView } from "./slide-items";
-import type { Nodes, Paragraph, Root, RootContent } from "mdast";
+import type { Nodes, Paragraph, PhrasingContent, Root, RootContent } from "mdast";
 import { SlideFigure, SlideGallery, SlidePair, SlideQuote } from "./slide-figures";
 import {
   SlideCards,
@@ -132,7 +132,8 @@ function FootNote({
       <ul className="slide-sources">
         {page.sources.map((source) => (
           <li key={source.identifier}>
-            <sup>{numbers.get(source.identifier)}</sup> {mdastToString(source)}
+            <sup>{numbers.get(source.identifier)}</sup>{" "}
+            <SlideText nodes={source.children.flatMap((node) => inlineOf(node))} />
           </li>
         ))}
       </ul>
@@ -145,6 +146,13 @@ function FootNote({
       <SlideText nodes={chapter} />
     </p>
   );
+}
+
+/** 出典の塊を 1 行に並べる字にほどく。別行立ての数式も、文中の数式として続ける。 */
+function inlineOf(node: RootContent): readonly PhrasingContent[] {
+  if (node.type === "paragraph") return node.children;
+  if (node.type === "math") return [{ ...node, type: "inlineMath" }];
+  return [{ type: "text", value: mdastToString(node) }];
 }
 
 /** 並びに 1 始まりの番号を添える。並べ替わらない並びの、要素の身元になる。 */

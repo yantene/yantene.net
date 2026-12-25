@@ -220,6 +220,7 @@ describe("loadSlideDetailPage: JSON-LD", () => {
       description: "語りの書き出し。",
       url: `${ORIGIN}/slides/semantic-slides`,
       datePublished: "2026-11-14",
+      inLanguage: "ja",
       isPartOf: { "@id": `${ORIGIN}/#website` },
     });
   });

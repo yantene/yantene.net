@@ -124,6 +124,35 @@ describe("題・名前・見せる一文の数式", () => {
   });
 });
 
+/* 下端の出典も、題と同じく LaTeX の原文を字として出さない。 */
+it.each([
+  ["文中", String.raw`比は $\frac{a}{b}$ による。`],
+  ["別行立て", "比は次による。\n\n    $$\n    " + String.raw`\frac{a}{b}` + "\n    $$"],
+])("draws MathML in the sources at the foot (%s)", (_, note) => {
+  const page = parse(
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <SlideDeck
+          context={sampleSlideContext(`## 題\n\n- 項目[^1]\n\n[^1]: ${note}`)}
+          labels={sampleSlideLabels}
+        />
+      </MemoryRouter>,
+    ),
+  );
+  for (const annotation of page.querySelectorAll("annotation")) annotation.remove();
+  const source = page.querySelector(".slide-sources > li");
+  expect(source?.querySelectorAll("mfrac")).toHaveLength(1);
+  expect(source?.textContent).toContain("による。");
+  expect(source?.textContent).not.toContain(String.raw`\frac`);
+});
+
+/* 読み込む Noto Sans JP は 400 と 700 だけ (ADR 0017)。間の太さはどちらかに丸められる。 */
+it("uses only the font weights that are loaded", () => {
+  const css = readFileSync("app/frontend/components/slide/slide.css", "utf8");
+  const weights = [...css.matchAll(/font-weight: ([^;]+);/g)].map((match) => match[1]);
+  expect(new Set(weights)).toEqual(new Set(["400", "700"]));
+});
+
 /* 同じ原文を下の読み物も描く。同じ id が並ぶと、見出しへのリンクが隠れたスライドに当たる。 */
 it("leaves the heading ids to the transcript", () => {
   const markdown = "## 題\n\n### 小見出し\n\n- 項目";
